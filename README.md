@@ -186,6 +186,21 @@ Przycisk „Zaloguj się przez Google” pojawia się dopiero, gdy ustawione są
 
 ## Wdrożenie na VPS (Ubuntu/Debian, nginx, systemd)
 
+**Najprościej: skrypt instalacyjny.** Na świeżym VPS z Ubuntu albo Debianem, zalogowany jako root:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MrFischoeder/Miasto_nocy_vtt/main/deploy/install.sh -o install.sh
+bash install.sh
+```
+
+Skrypt pyta o domenę (rekord A domeny musi już wskazywać na IP serwera), e-mail do certyfikatu, kod rejestracji
+i dane skrzynki SMTP. Instaluje Node.js, nginx, certyfikat HTTPS (Let's Encrypt), zaporę i codzienne kopie bazy
+(`/var/backups/miasto-nocy`, 14 dni), a na końcu może wysłać list testowy. Ustawienia trafiają do
+`/etc/miasto-nocy/env` (tylko root). Aktualizacja gry: `bash /opt/miasto-nocy/deploy/update.sh`. List testowy
+później: `node /opt/miasto-nocy/deploy/test-mail.js adres@przyklad.pl`.
+
+Ręcznie, krok po kroku:
+
 ```bash
 # 1. Node.js (22 LTS) i nginx
 sudo apt update && sudo apt install -y nginx

@@ -74,6 +74,14 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   przesuwać, zmieniać rozmiar, otworzyć kilka naraz albo przyciskiem **↗ osobne okno** przenieść do osobnego okna
   przeglądarki (np. na drugi monitor). Teczka ma foldery, wyszukiwarkę i filtr „tylko nowe” – wszystko, co gracz
   dostał, zostaje w niej, dopóki MG tego nie zabierze.
+  **Mgła wojny, ping, linijka, czat.** MG włącza i wyłącza mgłę przyciskiem „🌫 mgła” pod mapą i maluje ją
+  pędzlami „odsłoń”/„zasłoń” (1×1, 3×3, 5×5; Shift – prostokąt), może też odsłonić pola wokół postaci albo całą mapę.
+  Odsłonięte pola zostają zapamiętane także po wyłączeniu mgły. Żetonów NPC stojących we mgle serwer w ogóle nie wysyła
+  graczom, więc nie da się ich podejrzeć w przeglądarce. Dwuklik w puste pole (na telefonie przytrzymanie) to ping widoczny
+  dla drużyny; MG z Shiftem przyciąga do niego widok graczy. „📏 linijka” mierzy odległość w polach (jak zasięg broni),
+  w metrach, jeśli MG poda „metry na pole” w „tło i siatka”, i ostrzega o ścianie na linii. Każda drużyna ma czat
+  („💬 Czat” w górnym pasku): wiadomości do wszystkich, szepty (lista adresatów albo `/w nick`, `/mg`) i akcje `/me`.
+  Szept widzi tylko nadawca i adresat, także MG nie czyta cudzych szeptów.
   **Szablony handoutów** (`public/handouts.js`, wygląd w `public/handout.css`): MG wpisuje tylko tekst i kilka pól,
   a szablon nadaje oprawę. Jest 12 szablonów: e-mail korporacyjny, prywatna wiadomość z komunikatora, wiadomość
   hakera, portal informacyjny, brukowiec, podziemny zin, raport policyjny, dokument wojskowy, zlecenie od fixera,

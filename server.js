@@ -534,7 +534,22 @@ function cleanCat(d) {
   for (const k of Object.keys(o)) if (o[k] === '' || o[k] === 0 && !['price', 'cp'].includes(k)) delete o[k];
   return o;
 }
-const GCOLL = /^g\/([\w-]{1,40})\/(toks|log|table|book)$/;
+const GCOLL = /^g\/([\w-]{1,40})\/(toks|log|table|book|chat)$/;
+const CHAT_CAP = 300;
+// mgła wojny: czy pole jest odsłonięte na mapie drużyny (mapa bez mgły = wszystko widać)
+function fogOpen(g, grp, x, y) {
+  const m = g.colls[`g/${grp}/table`]?.map;
+  if (!m || !m.fog) return true;
+  const w = Math.min(60, Math.max(8, Math.round(+m.w || 24))), h = Math.min(40, Math.max(6, Math.round(+m.h || 16))), s = String(m.fogc || '');
+  if (s.length !== w * h) return false;
+  x = Math.round(+x || 0); y = Math.round(+y || 0);
+  return x >= 0 && y >= 0 && x < w && y < h && s[y * w + x] === '1';
+}
+function cleanChat(g, grp, d, uid) {
+  // adresat szeptu musi widzieć czat tej drużyny (MG albo gracz z postacią w drużynie)
+  const to = Array.isArray(d.to) ? [...new Set(d.to.map(String))].filter(u => u !== uid && isMember(g, u) && myGroups(g, u).has(grp)).slice(0, 12) : [];
+  return { text: str(d.text, 1000), to, me: !!d.me, as: str(d.as, 40), uid, name: db.users[uid]?.login || '?', t: Date.now() };
+}
 const isMember = (g, uid) => g.gm === uid || g.members.includes(uid);
 
 function myGroups(g, uid) {
@@ -556,7 +571,12 @@ function charVisible(g, uid, id, mg) {
   return c.game === g.id && mg.has(c.group);
 }
 function docVisible(g, uid, coll, doc, mg) {
+  const cm = coll.match(GCOLL);
+  // szepty widzi tylko nadawca i adresaci – także MG nie czyta cudzych szeptów
+  if (cm && cm[2] === 'chat') return (g.gm === uid || mg.has(cm[1])) && (!(doc.to || []).length || doc.uid === uid || doc.to.includes(uid));
   if (g.gm === uid) return true;
+  // żeton we mgle wojny: gracze go nie dostają (chyba że to postać gracza)
+  if (cm && cm[2] === 'toks' && !doc.char && !fogOpen(g, cm[1], doc.x, doc.y)) return false;
   if (coll in GM_ONLY) return false;
   if (coll === 'pnotes') return doc.id === uid;
   if (coll === 'groups') return mg.has(doc.id);
@@ -569,8 +589,7 @@ function docVisible(g, uid, coll, doc, mg) {
     const w = g.colls.world[doc.entry];
     return !!w && docVisible(g, uid, 'world', { ...w, id: doc.entry }, mg);
   }
-  const m = coll.match(GCOLL);
-  return !!m && mg.has(m[1]);
+  return !!cm && mg.has(cm[1]);
 }
 
 const clients = new Set();
@@ -729,6 +748,20 @@ function handle(ws, m) {
       ledger.set(token, { uid, vals, t: Date.now() });
       return send(ws, { op: 'rolled', q: m.q, token, vals });
     }
+    case 'cast': {
+      // chwilowe znaki na mapie (ping, linijka): nie trafiają do bazy, idą tylko do drużyny i MG
+      const g = db.games[ws.game], grp = String(m.team || '');
+      if (!g || !g.colls.groups[grp] || !myGroups(g, uid).has(grp)) return;
+      const now = Date.now();
+      if (now - (ws.castT || 0) > 1000) { ws.castT = now; ws.castN = 0; }
+      if (++ws.castN > 25) return;
+      const n = v => Math.round(Math.min(200, Math.max(-5, +v || 0)) * 100) / 100;
+      const k = ['ping', 'rul'].includes(m.k) ? m.k : null;
+      if (!k) return;
+      const o = { op: 'cast', k, team: grp, uid, name: db.users[uid]?.login || '?', x: n(m.x), y: n(m.y), x2: n(m.x2), y2: n(m.y2), end: !!m.end, focus: !!m.focus && g.gm === uid, gm: g.gm === uid };
+      for (const c of clients) if (c.game === g.id && c !== ws && myGroups(g, c.uid).has(grp)) send(c, o);
+      return;
+    }
     case 'gameCreate': {
       const name = str(m.name, 60);
       if (!name) return fail(ws, 'Podaj nazwę gry.');
@@ -800,6 +833,18 @@ function handle(ws, m) {
       if (!mm || !g.colls.groups[mm[1]]) return fail(ws, 'Nieznana kolekcja.');
       if (!gm && !mg.has(mm[1])) return denied('To nie twoja drużyna.');
       if (mm[2] === 'table' && !gm && id !== 'init') return denied('Mapę zmienia MG.');
+      if (mm[2] === 'chat') {
+        const old = g.colls[coll]?.[id];
+        if (!doc) { if (old && old.uid !== uid && !gm) return denied('Cudzą wiadomość usuwa MG.'); }
+        else {
+          if (old) return denied('Wiadomości nie da się zmienić.');
+          const asked = Array.isArray(doc.to) && doc.to.length > 0;
+          doc = cleanChat(g, mm[1], doc, uid);
+          if (!doc.text) return fail(ws, 'Pusta wiadomość.');
+          // szept bez ważnego adresata nie może stać się wiadomością do wszystkich
+          if (asked && !doc.to.length) return fail(ws, 'Ten adresat nie widzi czatu tej drużyny – szept nie został wysłany.');
+        }
+      }
       if (mm[2] === 'book') {
         // wspólna księga drużyny: autora i edytujących zapisuje serwer, nie da się ich podrobić
         const old = g.colls[coll]?.[id], who = { uid, name: db.users[uid]?.login || '?', t: Date.now() };
@@ -822,10 +867,13 @@ function handle(ws, m) {
     const store = g.colls[coll] ??= {};
     if (doc) store[id] = doc; else delete store[id];
     if (coll === 'groups' && !doc) {
-      for (const k of ['toks', 'log', 'table', 'book']) delete g.colls[`g/${id}/${k}`];
+      for (const k of ['toks', 'log', 'table', 'book', 'chat']) delete g.colls[`g/${id}/${k}`];
       unassign(c => c.game === g.id && c.group === id).forEach(lobbyFor);
     }
     if (coll.endsWith('/log')) trim(store, LOG_CAP);
+    if (coll.endsWith('/chat')) trim(store, CHAT_CAP);
+    // zmiana mgły: gracze dostają albo tracą żetony stojące w zasłoniętych polach
+    if (coll.endsWith('/table') && id === 'map') { save(); const tk = `${coll.slice(0, -6)}/toks`; for (const t of Object.keys(g.colls[tk] || {})) broadcastDoc(g, tk, t); }
     if (coll === 'chron') trim(store, CHRON_CAP);
     save();
     if (full) return resnapGame(g);

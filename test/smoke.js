@@ -253,6 +253,43 @@ function client(cookie) {
   await p1.wait(() => p1.cache[`g/${g1}/table`]?.map?.bg === f2.id, 'tło mapy');
   assert.strictEqual(await get(p1C, f2), 200, 'drużyna widzi tło swojej mapy');
   assert.strictEqual(await get(p2C, f2), 404, 'inna drużyna nie widzi cudzej mapy');
+  // mgła wojny: NPC w zasłoniętym polu znika graczom, postać gracza zostaje
+  const tk = `g/${g1}/toks`, mp = { ...gm.cache[`g/${g1}/table`].map };
+  gm.send({ op: 'put', coll: tk, id: 'npc1', doc: { name: 'Ochroniarz', x: 5, y: 5, side: 'wróg' } });
+  gm.send({ op: 'put', coll: tk, id: 'pc1', doc: { char: 'c1', x: 6, y: 6 } });
+  await p1.wait(() => p1.cache[tk]?.npc1 && p1.cache[tk]?.pc1, 'żetony bez mgły');
+  const fc = '0'.repeat(600).split('');
+  gm.send({ op: 'put', coll: `g/${g1}/table`, id: 'map', doc: { ...mp, fog: true, fogc: fc.join('') } });
+  await p1.wait(() => !p1.cache[tk].npc1, 'NPC znika we mgle');
+  assert.ok(p1.cache[tk].pc1 && gm.cache[tk].npc1, 'postać gracza widać, MG widzi wszystko');
+  fc[5 * 30 + 5] = '1';
+  gm.send({ op: 'put', coll: `g/${g1}/table`, id: 'map', doc: { ...mp, fog: true, fogc: fc.join('') } });
+  await p1.wait(() => p1.cache[tk].npc1, 'odsłonięte pole pokazuje NPC');
+  gm.send({ op: 'put', coll: tk, id: 'npc1', doc: { name: 'Ochroniarz', x: 7, y: 7, side: 'wróg' } });
+  await p1.wait(() => !p1.cache[tk].npc1, 'NPC wchodzi w mgłę');
+  gm.send({ op: 'put', coll: `g/${g1}/table`, id: 'map', doc: { ...mp, fog: false, fogc: fc.join('') } });
+  await p1.wait(() => p1.cache[tk].npc1, 'wyłączona mgła pokazuje wszystko');
+  // czat i szepty
+  const ch = `g/${g1}/chat`, gmid = gm.game.gm;
+  p1.send({ op: 'put', coll: ch, id: 'm1', doc: { text: 'Cześć', uid: 'podrobiony', name: 'ktoś' } });
+  await gm.wait(() => gm.cache[ch]?.m1, 'MG widzi czat drużyny');
+  assert.strictEqual(gm.cache[ch].m1.name, 'gracz1', 'autora wpisuje serwer');
+  assert.ok(!p2.cache[ch]?.m1, 'inna drużyna nie widzi czatu');
+  gm.send({ op: 'put', coll: ch, id: 'm2', doc: { text: 'tylko dla ciebie', to: [p1id] } });
+  await p1.wait(() => p1.cache[ch]?.m2, 'szept MG do gracza');
+  p1.send({ op: 'put', coll: ch, id: 'm3', doc: { text: 'do MG', to: [gmid] } });
+  await gm.wait(() => gm.cache[ch]?.m3, 'szept gracza do MG');
+  e0 = gm.msgs.filter(m => m.op === 'err').length;
+  gm.send({ op: 'put', coll: ch, id: 'm4', doc: { text: 'do obcej drużyny', to: [p2id] } });
+  await gm.wait(() => gm.msgs.filter(m => m.op === 'err').length > e0, 'szept do kogoś spoza drużyny odrzucony');
+  e0 = p1.msgs.filter(m => m.op === 'err').length;
+  p1.send({ op: 'put', coll: ch, id: 'm1', doc: { text: 'zmieniona' } });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'wiadomości nie da się zmienić');
+  // ping: tylko do drużyny
+  p1.send({ op: 'cast', team: g1, k: 'ping', x: 3.5, y: 2 });
+  await gm.wait(() => gm.msgs.some(m => m.op === 'cast' && m.k === 'ping' && m.name === 'gracz1'), 'MG dostaje ping');
+  await sleep(100);
+  assert.ok(!p2.msgs.some(m => m.op === 'cast'), 'inna drużyna nie dostaje pingu');
   e0 = p1.msgs.filter(m => m.op === 'err').length;
   p1.send({ op: 'put', coll: 'hand', id: 'h2', doc: { title: 'x', to: 'all', sent: true } });
   await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'gracz nie rozdaje handoutów');

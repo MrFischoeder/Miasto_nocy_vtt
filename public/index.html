@@ -70,7 +70,41 @@ main{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax
 .hwbody{flex:1;overflow:auto;padding:10px 12px}.hwi img{max-width:100%;display:block;margin:0 auto 8px;cursor:zoom-in}.hwi.zoom img{max-width:none;cursor:zoom-out}
 .hwx{white-space:pre-wrap;line-height:1.55}
 .hfold{margin:6px 0 12px}.hfold summary{cursor:pointer;font-weight:700;margin-bottom:8px}
-#hFolder.warn{border-color:var(--warn);color:var(--warn)}
+#hFolder.warn,#chatB.warn{border-color:var(--warn);color:var(--warn)}
+#map .c.fg{background:#05030b;box-shadow:none;border-color:#05030b}
+#map.gmfog .c.fg{background:repeating-linear-gradient(135deg,#000a 0 5px,#0007 5px 10px);box-shadow:inset 0 0 0 1px #b14cff22;border-color:transparent}
+#map.gmfog .tok.infog{opacity:.5;filter:saturate(.3)}
+#map.ruling,#map.ruling .tok{cursor:crosshair}
+#fogT.on{border-color:#b14cff;color:#d79bff;box-shadow:0 0 10px #b14cff66}
+#mapfx{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:20}
+#rsvg{position:absolute;left:0;top:0;overflow:visible}
+#rsvg line{stroke:#05d9e8;stroke-width:3;stroke-dasharray:8 5;filter:drop-shadow(0 0 3px #000)}
+#rsvg circle{fill:#05d9e8;stroke:#000;stroke-width:1}
+#rsvg text{fill:#05d9e8;font:700 13px system-ui,sans-serif;paint-order:stroke;stroke:#000;stroke-width:4px}
+#rsvg .gm line{stroke:#f9f002}#rsvg .gm circle,#rsvg .gm text{fill:#f9f002}
+#rsvg .fade{opacity:.45;transition:opacity 2s}
+.ping{position:absolute;width:0;height:0}
+.ping i{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border:3px solid #05d9e8;border-radius:50%;opacity:0;animation:pg 1s ease-out 3;box-shadow:0 0 12px #05d9e8}
+.ping i+i{animation-delay:.35s}
+.ping.gm i{border-color:#f9f002;box-shadow:0 0 12px #f9f002}
+.ping b{position:absolute;left:14px;top:-30px;white-space:nowrap;background:#000c;color:#05d9e8;padding:1px 6px;font:700 12px system-ui,sans-serif;border:1px solid currentColor;animation:pgb 3.2s forwards}
+.ping.gm b{color:#f9f002}
+@keyframes pg{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.5);opacity:0}}
+@keyframes pgb{0%,80%{opacity:1}100%{opacity:0}}
+#chat{position:fixed;right:12px;bottom:12px;width:min(380px,calc(100vw - 24px));height:min(520px,70vh);z-index:900;display:flex;flex-direction:column;background:#0b0718;border:1px solid #05d9e8;box-shadow:0 0 30px #05d9e855,0 10px 40px #000c;resize:both;overflow:hidden;min-width:260px;min-height:220px}
+#chat.hide{display:none}
+#chat .hwbar{cursor:default}
+#chatL{flex:1;overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.cm{line-height:1.4;overflow-wrap:anywhere;position:relative;padding-right:18px}
+.cm .ct{color:var(--mut);font-size:11px}
+.cm b{color:var(--acc2)}.cm.gmm b{color:var(--warn)}
+.cm.wh{background:#b14cff1a;border-left:3px solid #b14cff;padding:4px 18px 4px 8px}
+.cm .wl{color:#d79bff;font-size:12px}
+.cm.emote .tx{font-style:italic;color:#ffc6e4}
+.cm [data-cdel]{position:absolute;right:0;top:0;background:none;border:0;color:var(--mut);cursor:pointer;opacity:.25;padding:0 4px}.cm:hover [data-cdel]{opacity:1}
+.chatf{display:flex;flex-direction:column;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.chatf textarea{resize:none}
+@media (max-width:640px){#chat{left:4px;right:4px;bottom:4px;width:auto;height:65vh}}
 @media (max-width:640px){.hwin{left:4px!important;right:4px;width:auto!important;top:56px!important;height:70vh!important}}
 #map .c{position:absolute;border-right:1px solid #05d9e81f;border-bottom:1px solid #05d9e81f}
 #map .c.p{background:#05d9e830;box-shadow:inset 0 0 0 1px #05d9e866}
@@ -279,6 +313,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <select id="team" style="width:auto"></select></label>
       <span id="day" class="badge"></span>
       <button class="sm" id="hFolder" title="Teczka z handoutami od MG">📁 Teczka <span class="n"></span></button>
+      <button class="sm" id="chatB" title="Czat drużyny i szepty">💬 Czat <span class="n"></span></button>
       <label class="f0" style="display:flex;gap:6px;align-items:center">Gram jako
         <select id="who" style="width:auto"></select></label>
     </span>
@@ -394,7 +429,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     </div>
     <div class="mapwrap" style="margin-top:10px"><div id="map"></div></div>
     <div class="tools">
-      <span class="mut">Przeciągnij token, aby go przesunąć.</span>
+      <span class="mut">Przeciągnij token, aby go przesunąć. Dwuklik w puste pole (na telefonie: przytrzymaj) – ping.</span>
+      <button class="sm" id="rulB" title="Mierzy odległość w polach; widzą ją wszyscy w drużynie">📏 linijka</button>
       <span class="gmonly tools" style="margin:0">
         <span class="mut">Pędzel MG:</span>
         <button class="sm" data-b="-">brak</button>
@@ -408,6 +444,17 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <button class="sm" id="addTok">+ token NPC</button>
         <button class="sm" id="clrMap">wyczyść teren</button>
       </span>
+    </div>
+    <div class="tools gmonly fogbar">
+      <span class="mut">Mgła wojny:</span>
+      <button class="sm" id="fogT" title="Włącza i wyłącza mgłę u graczy. Odsłonięte pola pamiętają się także po wyłączeniu.">🌫 mgła: wyłączona</button>
+      <button class="sm" data-b="R" title="Pędzel: odsłania pola">👁 odsłoń</button>
+      <button class="sm" data-b="F" title="Pędzel: zasłania pola">▦ zasłoń</button>
+      <select id="fogSz" class="f0" style="width:auto" title="Rozmiar pędzla mgły"><option value="1">pędzel 1×1</option><option value="3" selected>pędzel 3×3</option><option value="5">pędzel 5×5</option></select>
+      <button class="sm" id="fogPc">odsłoń wokół postaci</button>
+      <button class="sm" id="fogAll">odsłoń wszystko</button>
+      <button class="sm" id="fogNone">zasłoń wszystko</button>
+      <span class="mut">Shift + przeciągnięcie = prostokąt. Shift + dwuklik = ping, który przyciąga widok graczy.</span>
     </div>
   </div>
 
@@ -792,6 +839,9 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <ul><li>Pod mapą: „🖼 tło i siatka” – własny obrazek mapy i liczba pól; „biblioteka map” – zapis i wczytywanie gotowych map.</li>
   <li>Zakładka „Teczka”: tekst i/lub obrazek dla wszystkich albo wybranych graczy, w folderach. „Wyślij i pokaż na ekranie” otwiera go od razu u odbiorców w oknie, „schowaj” zamyka.</li>
   <li>Szablony: e-mail korporacyjny i prywatny, haker, portal, brukowiec, zin, raport policyjny, dokument wojskowy, zlecenie fixera, karta medyczna, list gończy, notatka. W tekście: # śródtytuł, - lista, **pogrubienie**, [[zaczernienie]].</li>
+  <li>Mgła wojny: przycisk „🌫 mgła” włącza ją i wyłącza. Pędzlami „odsłoń”/„zasłoń” malujesz pola (Shift – prostokąt). MG widzi mgłę jako przyciemnienie, gracze – jako czerń. Żetony NPC we mgle znikają graczom; postacie graczy widać zawsze.</li>
+  <li>Ping: dwuklik w puste pole (na telefonie przytrzymaj palec). MG z Shiftem przyciąga widok wszystkich do tego miejsca. „📏 linijka” mierzy pola (jak zasięg broni), pokazuje metry, jeśli MG ustawił je w „tło i siatka”, i ostrzega o ścianie na linii.</li>
+  <li>„💬 Czat”: wiadomości dla drużyny i MG. Szept: wybierz adresata z listy albo wpisz /w nick tekst, /mg tekst. /me tekst – akcja postaci. Szept widzi tylko nadawca i adresat (MG też nie czyta cudzych szeptów).</li>
   <li>Gracz: „📁 Teczka” w górnym pasku. Okno handoutu przesuwasz za pasek, powiększasz za róg, „↗ osobne okno” przenosi je do osobnego okna przeglądarki.</li></ul>
   <h3>Dragi i leki</h3>
   <ul><li>Zażywasz przyciskiem „zażyj” w Ekwipunku. Efekt trafia do karty i sam dolicza się do rzutów (tacka, walka, CUF, inicjatywa); na tokenie pojawia się ⚗ (zielony – działa, fioletowy – zjazd).</li>
@@ -812,6 +862,15 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 </div>
 <div id="toast" role="status"></div>
 <div id="hwins"></div>
+<div id="chat" class="hide" role="dialog" aria-label="Czat drużyny">
+  <div class="hwbar"><b id="chatT" style="flex:1">Czat</b><button class="sm gmonly" id="chatClr" title="Usuń wiadomości z czatu tej drużyny">wyczyść</button><button class="sm" id="chatX" title="Zamknij (Esc)">×</button></div>
+  <div id="chatL"></div>
+  <div class="chatf">
+    <select id="chatTo" title="Do kogo"></select>
+    <textarea id="chatIn" rows="2" maxlength="1000" placeholder="Wiadomość… Enter wysyła, Shift+Enter – nowa linia. /w nick – szept, /mg – szept do MG, /me – akcja."></textarea>
+    <button class="sm" id="chatS">wyślij</button>
+  </div>
+</div>
 <dialog id="dlg"><form method="dialog" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB" style="margin:10px 0"></div><div class="tools"><button value="ok" class="pri">OK</button><button value="no">Anuluj</button></div></form></dialog>
 
 <script src="/fx.js"></script>

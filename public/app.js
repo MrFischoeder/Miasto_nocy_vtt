@@ -48,6 +48,7 @@ function onMsg(m){
  if(m.op==='err'){toast(m.msg);if(bookPend&&/fragment|Za duży/.test(m.msg))bookConflict(m.msg);return}
  if(m.op==='fx'){if(GAME){GAME.fx=m.fx;FX.apply(m.fx);renderFx()}return}
  if(m.op==='glitch'){FX.glitch(m.seed,m.power);return}
+ if(m.op==='cast'){onCast(m);return}
  if(m.op==='catDone'){toast(`Katalog: dodano ${m.added}, razem ${m.total} pozycji.`);return}}
 let games=[];
 /* ---------- drużyny (grupy w grze) ---------- */
@@ -75,7 +76,8 @@ function attach(){unsub.forEach(f=>f&&f());unsub=[
  S.doc(tp('table/map'),d=>{map=d||{cells:'',scene:''};applyMapSize();renderMap()}),
  S.doc(tp('table/init'),d=>{const pr=ini.round;ini=d||{list:[],cur:-1,round:0};if(GM&&pr&&ini.round>pr)advClock((ini.round-pr)*RND);renderIni()}),
  S.doc(tp('table/clock'),d=>{clock=d||{s:8*3600};renderClock()}),
- S.col(tp('book'),a=>{book=a;renderBook()})]}
+ S.col(tp('book'),a=>{book=a;renderBook()}),
+ S.col(tp('chat'),a=>{chat=a;renderChat()},200)]}
 
 /* ---------- kości ---------- */
 const up=l=>LV[Math.min(3,LV.indexOf(l)+1)],dn=l=>LV[LV.indexOf(l)-1];
@@ -147,7 +149,7 @@ function renderChars(){const grp=chars.filter(inTeam).sort((a,b)=>mineC(b)-mineC
  $('#pick').innerHTML=pickL.map(c=>`<option value="${esc(c.id)}">${lab(c)}</option>`).join('')||'<option value="">—</option>';
  cur=pickL.some(c=>c.id===p)?p:(pickL.some(c=>c.id===cur)?cur:(pickL.find(mineC)?.id||pickL[0]?.id||null));if(cur)$('#pick').value=cur;
  $('#ally').innerHTML='<option value="">brak</option>'+grp.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
- renderSheet();talentHint();renderMap();renderCat()}
+ renderSheet();talentHint();renderMap();renderCat();renderChat()}
 $('#pick').onchange=()=>{cur=$('#pick').value;renderSheet()};
 $('#who').onchange=talentHint;
 function lvlSel(v,path,empty){return`<select data-k="${path}">${empty?'<option value="">–</option>':''}${LV.slice().reverse().map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</select>`}
@@ -213,37 +215,117 @@ $('#tokC').onclick=()=>{const c=byId(cur);if(!c||noTeam())return;if(!inTeam(c))r
 /* ---------- mapa ---------- */
 function cells(){const s=map.cells||'';return s.length===W*H?s:'-'.repeat(W*H)}
 function renderMap(){const m=$('#map'),box=m.parentElement.clientWidth||700;CS=Math.max(18,Math.min(44,Math.floor(box/W)));
- m.style.width=W*CS+'px';m.style.height=H*CS+'px';m.style.backgroundImage=map.bg?`url("${upUrl(map.bg,map.bgx)}")`:'';m.style.backgroundSize=map.fit==='contain'?'contain':'100% 100%';m.classList.toggle('nogrid',map.grid===0);const cs=cells();
- let h='';for(let i=0;i<W*H;i++)h+=`<div class="c ${cs[i]==='-'?'':cs[i]}" style="left:${i%W*CS}px;top:${Math.floor(i/W)*CS}px;width:${CS}px;height:${CS}px"></div>`;
+ m.style.width=W*CS+'px';m.style.height=H*CS+'px';const fg=fogShow()?fogs():'';m.classList.toggle('gmfog',GM);m.style.backgroundImage=map.bg?`url("${upUrl(map.bg,map.bgx)}")`:'';m.style.backgroundSize=map.fit==='contain'?'contain':'100% 100%';m.classList.toggle('nogrid',map.grid===0);const cs=cells();
+ let h='';for(let i=0;i<W*H;i++)h+=`<div class="c ${cs[i]==='-'?'':cs[i]}${fg&&fg[i]==='0'?' fg':''}" style="left:${i%W*CS}px;top:${Math.floor(i/W)*CS}px;width:${CS}px;height:${CS}px"></div>`;
  const act=ini.list?.[ini.cur]?.id;
  h+=toks.map(t=>{const c=t.char?byId(t.char):null;const name=c?.name||t.name||'?';const mh=c?maxH(c):+t.max||0,dm=c?c.dmg:+t.dmg||0;
   const side=t.side||(t.char?'pc':'wróg'),inc=mh>0&&dm>=mh;
-  return`<div class="tok ${act===t.id?'act':''} ${side==='wróg'?'foe':''} ${inc?'incap':''} ${t.pr?'prone':''} ${FS.t===t.id?'tgt':''}" data-id="${esc(t.id)}" title="${esc(name)}${inc?' – obezwładniony':''}${t.pr?' – leży':''}${t.sup?' – przygwożdżony':''}" style="left:${t.x*CS+2}px;top:${t.y*CS+2}px;width:${CS-4}px;height:${CS-4}px;background:${esc(c?.color||t.color||'#555')}">${esc(name.slice(0,2))}${mh?`<span class="hb"><i style="width:${Math.max(0,100*(mh-dm)/mh)}%"></i></span>`:''}${t.sup?'<span class="tb sup" title="przygwożdżony">!</span>':''}${t.cuf?'<span class="tb cuf" title="czeka na test CUF">?</span>':''}${c?.fx?.length?`<span class="tb drug ${c.fx.some(f=>f.ph==='main')?'':'down'}" title="${esc(c.fx.map(f=>f.n+(f.ph==='down'?' (zjazd)':'')).join(', '))}">⚗</span>`:''}</div>`}).join('');
+  return`<div class="tok ${act===t.id?'act':''} ${fg&&GM&&fg[t.y*W+t.x]==='0'?'infog':''} ${side==='wróg'?'foe':''} ${inc?'incap':''} ${t.pr?'prone':''} ${FS.t===t.id?'tgt':''}" data-id="${esc(t.id)}" title="${esc(name)}${inc?' – obezwładniony':''}${t.pr?' – leży':''}${t.sup?' – przygwożdżony':''}" style="left:${t.x*CS+2}px;top:${t.y*CS+2}px;width:${CS-4}px;height:${CS-4}px;background:${esc(c?.color||t.color||'#555')}">${esc(name.slice(0,2))}${mh?`<span class="hb"><i style="width:${Math.max(0,100*(mh-dm)/mh)}%"></i></span>`:''}${t.sup?'<span class="tb sup" title="przygwożdżony">!</span>':''}${t.cuf?'<span class="tb cuf" title="czeka na test CUF">?</span>':''}${c?.fx?.length?`<span class="tb drug ${c.fx.some(f=>f.ph==='main')?'':'down'}" title="${esc(c.fx.map(f=>f.n+(f.ph==='down'?' (zjazd)':'')).join(', '))}">⚗</span>`:''}</div>`}).join('');
  const ar=toks.filter(t=>t.tg&&T(t.tg)&&t.tg!==t.id).map(t=>{const o=T(t.tg),c=v=>v*CS+CS/2,fx=c(t.x),fy=c(t.y),tx=c(o.x),ty=c(o.y),L=Math.hypot(tx-fx,ty-fy)||1,k=Math.max(0,L-CS*.45)/L;
   return`<line x1="${fx}" y1="${fy}" x2="${fx+(tx-fx)*k}" y2="${fy+(ty-fy)*k}" class="${(t.side||(t.char?'pc':'wróg'))==='wróg'?'foe':''}" marker-end="url(#ah${(t.side||(t.char?'pc':'wróg'))==='wróg'?'f':''})"/>`}).join('');
  if(ar)h+=`<svg class="arrows" width="${W*CS}" height="${H*CS}"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#05d9e8"/></marker><marker id="ahf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff2a6d"/></marker></defs>${ar}</svg>`;
- m.innerHTML=h;$('#sceneT').textContent=map.scene||'Scena';if(document.activeElement!==$('#scene'))$('#scene').value=map.scene||'';
+ m.innerHTML=h;m.appendChild(FXL);drawRulers();if(GM){$('#fogT').textContent=map.fog?'🌫 mgła: włączona':'🌫 mgła: wyłączona';$('#fogT').classList.toggle('on',!!map.fog)}$('#sceneT').textContent=map.scene||'Scena';if(document.activeElement!==$('#scene'))$('#scene').value=map.scene||'';
  if(document.activeElement!==$('#fCov'))$('#fCov').value=coverAr();renderFight()}
 let drag=null,paint=null;
 $('#map').addEventListener('pointerdown',e=>{const t=e.target.closest('.tok'),r=$('#map').getBoundingClientRect();
  if(FS.pick){if(t)fightPick(t.dataset.id);else{FS.pick=null;$('#map').classList.remove('picking')}return}
+ if(RUL){const c=cellOf(e,r);rul={x:c.x,y:c.y,x2:c.x,y2:c.y};$('#map').setPointerCapture(e.pointerId);rulers.set(ME.id,{...rul,name:ME.login,gm:GM,t:Date.now()});drawRulers();castRul();return}
+ if(!t&&!(GM&&brush)&&e.pointerType!=='mouse'){const x0=e.clientX,y0=e.clientY;lp={x0,y0,tm:setTimeout(()=>{lp=null;doPing((x0-r.left)/CS,(y0-r.top)/CS,false)},600)}}
+ if(GM&&fogBrush()){const c=cellOf(e,r);const a=fogs().split('');fogP={a,base:a.slice(),sx:c.x,sy:c.y};paintAt(e,r);$('#map').setPointerCapture(e.pointerId);return}
  if(t&&!(GM&&brush)){drag={el:t,id:t.dataset.id,ox:e.clientX-t.offsetLeft,oy:e.clientY-t.offsetTop};t.classList.add('drag');t.setPointerCapture(e.pointerId);return}
  if(GM&&brush){paint=cells().split('');paintAt(e,r);$('#map').setPointerCapture(e.pointerId)}});
 function paintAt(e,r){const x=Math.floor((e.clientX-r.left)/CS),y=Math.floor((e.clientY-r.top)/CS);if(x<0||y<0||x>=W||y>=H)return;
+ if(fogP)return fogPaint(x,y,e.shiftKey);if(!paint)return;
  const i=y*W+x;if(paint[i]===brush)return;paint[i]=brush;const el=$('#map').children[i];el.className='c '+(brush==='-'?'':brush)}
-$('#map').addEventListener('pointermove',e=>{if(drag){drag.el.style.left=e.clientX-drag.ox+'px';drag.el.style.top=e.clientY-drag.oy+'px'}else if(paint)paintAt(e,$('#map').getBoundingClientRect())});
-$('#map').addEventListener('pointerup',e=>{if(drag){const t=toks.find(t=>t.id===drag.id);const x=Math.max(0,Math.min(W-1,Math.round((drag.el.offsetLeft-2)/CS))),y=Math.max(0,Math.min(H-1,Math.round((drag.el.offsetTop-2)/CS)));
+$('#map').addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x0,e.clientY-lp.y0)>8){clearTimeout(lp.tm);lp=null}
+ if(rul){const c=cellOf(e,$('#map').getBoundingClientRect());if(c.x!==rul.x2||c.y!==rul.y2){rul.x2=c.x;rul.y2=c.y;rulers.set(ME.id,{...rul,name:ME.login,gm:GM,t:Date.now()});drawRulers();castRul()}return}
+ if(drag){drag.el.style.left=e.clientX-drag.ox+'px';drag.el.style.top=e.clientY-drag.oy+'px'}else if(paint||fogP)paintAt(e,$('#map').getBoundingClientRect())});
+$('#map').addEventListener('pointerup',e=>{if(lp){clearTimeout(lp.tm);lp=null}
+ if(rul){rul=null;clearTimeout(rulT);rulT=null;const o=rulers.get(ME.id);cast({k:'rul',...o,end:true});endRuler(ME.id);return}
+ if(fogP){S.put(tp('table/map'),{...map,fogc:fogP.a.join('')});fogP=null;return}
+ if(drag){const t=toks.find(t=>t.id===drag.id);const x=Math.max(0,Math.min(W-1,Math.round((drag.el.offsetLeft-2)/CS))),y=Math.max(0,Math.min(H-1,Math.round((drag.el.offsetTop-2)/CS)));
   drag=null;if(t){const{id,...r}=t;S.put(tp('toks/')+id,{...r,x,y})}else renderMap()}
  if(paint){S.put(tp('table/map'),{...map,cells:paint.join('')});paint=null}});
-$('#map').addEventListener('dblclick',async e=>{const t=e.target.closest('.tok');if(!t)return;const k=toks.find(x=>x.id===t.dataset.id);if(!k)return;
+$('#map').addEventListener('dblclick',async e=>{const t=e.target.closest('.tok');if(!t){if(RUL||(GM&&brush))return;const r=$('#map').getBoundingClientRect();return doPing((e.clientX-r.left)/CS,(e.clientY-r.top)/CS,GM&&e.shiftKey)}const k=toks.find(x=>x.id===t.dataset.id);if(!k)return;
  if(k.char){cur=k.char;$('#pick').value=cur;renderSheet();tab('sheet',1);return}
  const r=await form('Token NPC',[['name','Nazwa',k.name],['dmg','Rany',k.dmg||0],['max','Obrażenia maks.',k.max||3]],'Usuń token');
  if(r==='del')return S.del(tp('toks/')+k.id);if(r){const{id,...o}=k;S.put(tp('toks/')+id,{...o,...r,dmg:+r.dmg,max:+r.max})}});
-$$('[data-b]').forEach(b=>b.onclick=()=>{brush=b.dataset.b;$$('[data-b]').forEach(x=>x.classList.toggle('on',x===b))});
+$$('[data-b]').forEach(b=>b.onclick=()=>{brush=b.dataset.b;$$('[data-b]').forEach(x=>x.classList.toggle('on',x===b));renderMap()});
 $('#addTok').onclick=async()=>{const r=await form('Nowy token NPC',[['name','Nazwa','Ochroniarz'],['max','Obrażenia maks.',3]]);if(r&&r!=='del')S.put(tp('toks/')+rid(),{name:r.name,max:+r.max,dmg:0,x:W-2,y:1+toks.length%H,color:'#6b6b8a',side:'wróg',sk:{R:'C',gun:'D',melee:'D',throw:'',cuf:'C'},cb:gearGuess('')})};
 $('#clrMap').onclick=async()=>{if(await ask('Wyczyścić teren?','Tokeny zostaną.'))S.put(tp('table/map'),{...map,cells:''})};
 $('#scene').onchange=()=>S.put(tp('table/map'),{...map,scene:$('#scene').value});
 new ResizeObserver(()=>renderMap()).observe($('.mapwrap'));
+
+/* ---------- mgła wojny, ping, linijka ---------- */
+// mgła: map.fog włącza ją dla graczy, map.fogc to pola ('1' odsłonięte, '0' zasłonięte); żetony NPC we mgle serwer ukrywa przed graczami
+var fogP=null,RUL=false,rul=null,rulT=null,lp=null;const rulers=new Map();
+const FXL=document.createElement('div');FXL.id='mapfx';FXL.innerHTML='<svg id="rsvg"></svg>';
+function fogs(){const s=map.fogc||'';return s.length===W*H?s:'0'.repeat(W*H)}
+function fogBrush(){return brush==='R'||brush==='F'}
+function fogShow(){return!!map.fog||(GM&&fogBrush())}
+function cellOf(e,r){return{x:Math.max(0,Math.min(W-1,Math.floor((e.clientX-r.left)/CS))),y:Math.max(0,Math.min(H-1,Math.floor((e.clientY-r.top)/CS)))}}
+function fogPaint(x,y,rect){const v=brush==='R'?'1':'0',a=fogP.a;
+ if(rect){fogP.a=fogP.base.slice();const x0=Math.min(x,fogP.sx),x1=Math.max(x,fogP.sx),y0=Math.min(y,fogP.sy),y1=Math.max(y,fogP.sy);for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++)fogP.a[yy*W+xx]=v}
+ else{const k=+$('#fogSz').value||1,h=k>>1;for(let yy=y-h;yy<=y+h;yy++)for(let xx=x-h;xx<=x+h;xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H)a[yy*W+xx]=v;fogP.base=a.slice()}
+ const ch=$('#map').children;for(let i=0;i<W*H;i++)ch[i].classList.toggle('fg',fogP.a[i]==='0')}
+const fogPut=(o,msg)=>{if(noTeam())return;S.put(tp('table/map'),{...map,...o});if(msg)toast(msg)};
+$('#fogT').onclick=()=>{const on=!map.fog;fogPut({fog:on,fogc:fogs()},on?'Mgła wojny włączona – gracze widzą tylko odsłonięte pola i postacie graczy.':'Mgła wojny wyłączona – gracze widzą całą mapę.')};
+$('#fogAll').onclick=()=>fogPut({fogc:'1'.repeat(W*H)},'Odsłonięto całą mapę.');
+$('#fogNone').onclick=async()=>{if(await ask('Zasłonić całą mapę?','Wszystkie pola znikną graczom pod mgłą (o ile mgła jest włączona).'))fogPut({fogc:'0'.repeat(W*H)})};
+$('#fogPc').onclick=()=>{const a=fogs().split(''),R=3;let n=0;for(const t of toks.filter(t=>t.char||t.side==='pc')){n++;for(let y=t.y-R;y<=t.y+R;y++)for(let x=t.x-R;x<=t.x+R;x++)if(x>=0&&y>=0&&x<W&&y<H)a[y*W+x]='1'}
+ if(!n)return toast('Na mapie nie ma żetonów postaci graczy.');fogPut({fogc:a.join('')},'Odsłonięto pola wokół postaci graczy.')};
+function cast(o){if(TEAM&&ws&&ws.readyState===1)ws.send(JSON.stringify({op:'cast',team:TEAM,...o}))}
+function doPing(x,y,focus){showPing(x,y,ME.login,GM,false);cast({k:'ping',x,y,focus});if(focus)toast('Przyciągnięto widok wszystkich w drużynie do tego miejsca.')}
+function showPing(x,y,name,gm,focus){const d=document.createElement('div');d.className='ping'+(gm?' gm':'');d.style.left=x*CS+'px';d.style.top=y*CS+'px';
+ d.innerHTML=`<i></i><i></i><b>${esc(gm?'MG':name)}</b>`;FXL.appendChild(d);setTimeout(()=>d.remove(),3300);
+ if(focus){const w=$('.mapwrap');w.scrollTo({left:x*CS-w.clientWidth/2,top:y*CS-w.clientHeight/2,behavior:'smooth'});const b=w.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)w.scrollIntoView({behavior:'smooth',block:'center'})}}
+$('#rulB').onclick=()=>{RUL=!RUL;$('#rulB').classList.toggle('on',RUL);$('#map').classList.toggle('ruling',RUL);if(RUL)toast('Linijka: przeciągnij po mapie. Widzą ją wszyscy w drużynie.')};
+function castRul(){if(rulT)return;rulT=setTimeout(()=>{rulT=null;const o=rulers.get(ME.id);if(o&&rul)cast({k:'rul',...o})},90)}
+function endRuler(uid){const o=rulers.get(uid);if(!o)return;o.end=Date.now();setTimeout(()=>{const p=rulers.get(uid);if(p&&p.end&&Date.now()-p.end>=2400){rulers.delete(uid);drawRulers()}},2500)}
+function rulTxt(o){const a={x:o.x,y:o.y},b={x:o.x2,y:o.y2},d=dist(a,b),mpc=+map.mpc||0;
+ return`${d} ${d===1?'pole':d%10>=2&&d%10<=4&&(d%100<10||d%100>=20)?'pola':'pól'}${mpc?` · ${Math.round(d*mpc*10)/10} m`:''}${d&&!los(a,b)?' · ściana na linii':''}`}
+function drawRulers(){const s=FXL.firstChild;if(!s)return;s.setAttribute('width',W*CS);s.setAttribute('height',H*CS);const c=v=>(v+.5)*CS;
+ s.innerHTML=[...rulers.entries()].map(([u,o])=>{const x1=c(o.x),y1=c(o.y),x2=c(o.x2),y2=c(o.y2),me=u===ME.id;
+  return`<g class="${o.gm?'gm':''} ${o.end?'fade':''}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x1}" cy="${y1}" r="4"/><circle cx="${x2}" cy="${y2}" r="6"/><text x="${x2+10}" y="${y2-10}">${esc(rulTxt(o))}${me?'':' – '+esc(o.gm?'MG':o.name)}</text></g>`}).join('')}
+setInterval(()=>{let ch=false;for(const[u,o]of rulers)if(u!==ME?.id&&!o.end&&Date.now()-o.t>6000){rulers.delete(u);ch=true}if(ch)drawRulers()},2000);
+function onCast(m){if(m.team!==TEAM)return;
+ if(m.k==='ping')return showPing(m.x,m.y,m.name,m.gm,m.focus);
+ if(m.k==='rul'){rulers.set(m.uid,{x:m.x,y:m.y,x2:m.x2,y2:m.y2,name:m.name,gm:m.gm,t:Date.now()});drawRulers();if(m.end)endRuler(m.uid)}}
+
+/* ---------- czat drużyny i szepty ---------- */
+// czat: g/<drużyna>/chat; szept (to: [uid]) widzą tylko nadawca i adresaci – pilnuje tego serwer
+let chat=[],chatOpen=false,chatSig='';const chatNote=new Set(),chatT0=Date.now();
+const chatKey=()=>'mn-chat-'+(GAME?.id||'')+'-'+(TEAM||'');
+const mName=u=>{const m=members.find(x=>x.id===u);return m?(m.gm?'MG':m.login):'?'};
+function chatTargets(){return members.filter(m=>m.id!==ME?.id&&(m.gm||chars.some(c=>c.owner===m.id&&c.group===TEAM)))}
+const chatHtml=t=>esc(t).replace(/\n/g,'<br>');
+function renderChat(){const l=chat.slice().reverse(),box=$('#chatL'),gmId=members.find(m=>m.gm)?.id;
+ let seen=0;try{seen=+localStorage.getItem(chatKey())||0}catch(e){}
+ const last=l.length?l[l.length-1].t||0:0;if(chatOpen&&last>seen){seen=last;try{localStorage.setItem(chatKey(),String(seen))}catch(e){}}
+ const unread=l.filter(x=>(x.t||0)>seen&&x.uid!==ME?.id).length;$('#chatB .n').textContent=unread?String(unread):'';$('#chatB').classList.toggle('warn',!!unread);
+ for(const x of l)if(!chatOpen&&!chatNote.has(x.id)&&x.uid!==ME?.id&&(x.t||0)>chatT0&&(x.t||0)>seen){chatNote.add(x.id);if(x.to?.length)toast(`Szept od ${x.uid===gmId?'MG':x.name}: ${x.text.slice(0,80)}`)}
+ const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+ box.innerHTML=l.map(x=>{const wh=x.to?.length,mine=x.uid===ME?.id,gm=x.uid===gmId;
+  const who=`<b>${esc(gm?'MG':x.name||'?')}</b>${x.as&&x.as!==x.name?` <span class="mut">(${esc(x.as)})</span>`:''}`;
+  const wl=wh?`<span class="wl">${mine?'szept do '+esc(x.to.map(mName).join(', ')):'szepcze do '+esc(x.to.map(u=>u===ME?.id?'ciebie':mName(u)).join(', '))}</span> `:'';
+  return`<div class="cm ${wh?'wh':''} ${gm?'gmm':''} ${x.me?'emote':''}"><span class="ct">${new Date(x.t||0).toLocaleTimeString('pl',{hour:'2-digit',minute:'2-digit'})}</span> ${wl}${x.me?`<span class="tx">* ${who} ${chatHtml(x.text)}</span>`:`${who}: <span class="tx">${chatHtml(x.text)}</span>`}${GM||mine?`<button data-cdel="${esc(x.id)}" title="Usuń wiadomość">×</button>`:''}</div>`}).join('')||'<p class="mut">Brak wiadomości. Napisz pierwszą – zobaczy ją cała drużyna i MG.</p>';
+ if(atEnd||chatOpen&&box.dataset.n!==String(l.length))box.scrollTop=box.scrollHeight;box.dataset.n=l.length;
+ const tg=chatTargets(),sig=tg.map(m=>m.id+m.login).join();if(sig!==chatSig){chatSig=sig;const v=$('#chatTo').value;
+  $('#chatTo').innerHTML='<option value="">do wszystkich w drużynie</option>'+tg.map(m=>`<option value="${esc(m.id)}">szept do: ${esc(m.gm?'MG ('+m.login+')':m.login)}</option>`).join('');$('#chatTo').value=tg.some(m=>m.id===v)?v:''}
+ $('#chatT').textContent='Czat: '+(TEAM?team(TEAM).name:'brak drużyny')}
+function chatToggle(on){chatOpen=on??!chatOpen;$('#chat').classList.toggle('hide',!chatOpen);if(chatOpen){renderChat();$('#chatL').scrollTop=$('#chatL').scrollHeight;$('#chatIn').focus()}}
+function sendChat(){let t=$('#chatIn').value.trim();if(!t||noTeam())return;let to=$('#chatTo').value?[$('#chatTo').value]:[],me=false,mm;
+ const tg=chatTargets();
+ if((mm=t.match(/^\/(?:w|s|szept)\s+(\S+)\s+([\s\S]+)/i))){const n=mm[1].toLowerCase(),u=tg.find(m=>m.login.toLowerCase()===n||(m.gm&&n==='mg'));if(!u)return toast(`Nikt o nazwie „${mm[1]}” nie widzi czatu tej drużyny.`);to=[u.id];t=mm[2]}
+ else if((mm=t.match(/^\/mg\s+([\s\S]+)/i))){const g=tg.find(m=>m.gm);if(!g)return toast('Jesteś MG – wybierz gracza z listy albo użyj /w nick.');to=[g.id];t=mm[1]}
+ else if((mm=t.match(/^\/me\s+([\s\S]+)/i))){me=true;t=mm[1]}
+ else if(/^\/(w|s|szept|mg|me)\b/i.test(t))return toast('Komendy: /w nick tekst – szept, /mg tekst – szept do MG, /me tekst – akcja postaci.');
+ const c=!GM&&byId($('#who').value);
+ S.put(tp('chat/')+rid(),{text:t.slice(0,1000),to,me,as:c?.name||'',uid:ME.id,name:ME.login,t:Date.now()});$('#chatIn').value=''}
+$('#chatB').onclick=()=>chatToggle();$('#chatX').onclick=()=>chatToggle(false);$('#chatS').onclick=sendChat;
+$('#chatIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendChat()}if(e.key==='Escape'){e.stopPropagation();chatToggle(false)}});
+$('#chatL').onclick=async e=>{const b=e.target.closest('[data-cdel]');if(b&&await ask('Usunąć wiadomość?','Zniknie u wszystkich.'))S.del(tp('chat/')+b.dataset.cdel)};
+$('#chatClr').onclick=async()=>{if(!GM||noTeam()||!chat.length)return;if(await ask('Wyczyścić czat drużyny?',`Usunie ${chat.length} widocznych dla ciebie wiadomości (cudzych szeptów MG nie widzi i one zostaną).`))chat.forEach(x=>S.del(tp('chat/')+x.id))};
 
 /* ---------- inicjatywa ---------- */
 const tokName=id=>{const t=toks.find(t=>t.id===id);return t?(t.char?byId(t.char)?.name:t.name)||'?':'(usunięty)'};
@@ -732,13 +814,14 @@ const fileOpts=sel=>'<option value="">— bez obrazka —</option>'+files.slice(
 // ---- tło i rozmiar mapy
 const clampI=(v,lo,hi,d)=>Math.max(lo,Math.min(hi,Math.round(+v||d)));
 function applyMapSize(){W=clampI(map.w,8,60,24);H=clampI(map.h,6,40,16)}
-function resizeCells(s,ow,oh,nw,nh){let o='';for(let y=0;y<nh;y++)for(let x=0;x<nw;x++)o+=x<ow&&y<oh&&s.length===ow*oh?s[y*ow+x]:'-';return o}
+function resizeCells(s,ow,oh,nw,nh,pad='-'){let o='';for(let y=0;y<nh;y++)for(let x=0;x<nw;x++)o+=x<ow&&y<oh&&s.length===ow*oh?s[y*ow+x]:pad;return o}
 async function mapDlg(){$('#dlgT').textContent='Mapa: tło i siatka';
  $('#dlgB').innerHTML=`<div class="wiz"><p class="mut">Wgraj własną mapę (PNG, JPG, WEBP, GIF do 10 MB) albo wybierz wcześniej wgraną. Ustaw liczbę pól tak, żeby siatka pasowała do kratek na obrazku. Gracze widzą tło tylko na mapie swojej drużyny.</p>
  <label>Nowy obrazek<input type="file" id="mdF" accept="image/png,image/jpeg,image/webp,image/gif"></label>
  <label>Albo wybierz z plików<select id="mdS">${fileOpts(map.bg)}</select></label>
  <div class="kgrid"><label>Kolumny (8–60)<input id="mdW" type="number" min="8" max="60" value="${W}"></label><label>Wiersze (6–40)<input id="mdH" type="number" min="6" max="40" value="${H}"></label>
  <label>Dopasowanie<select id="mdFit"><option value="fill" ${map.fit!=='contain'?'selected':''}>rozciągnij na całą siatkę</option><option value="contain" ${map.fit==='contain'?'selected':''}>zachowaj proporcje</option></select></label>
+ <label>Metry na pole (linijka; 0 = nie pokazuj)<input id="mdM" type="number" min="0" max="1000" step="0.5" value="${+map.mpc||0}"></label>
  <label>Siatka<select id="mdG"><option value="1" ${map.grid!==0?'selected':''}>widoczna</option><option value="0" ${map.grid===0?'selected':''}>ukryta (tylko osłony)</option></select></label></div>
  <div class="tools"><button type="button" class="sm" id="mdA">dopasuj wiersze do proporcji obrazka</button></div><div id="mdP" class="mdprev"></div></div>`;
  const prev=()=>{const f=fileOf($('#mdS').value);$('#mdP').innerHTML=f?`<img src="${esc(upUrl(f.id,f.ext))}" alt="">`:''};prev();
@@ -746,13 +829,13 @@ async function mapDlg(){$('#dlgT').textContent='Mapa: tło i siatka';
  $('#mdF').onchange=async()=>{const j=await uploadImg($('#mdF').files[0]);if(!j)return;files=[...files.filter(f=>f.id!==j.id),{id:j.id,ext:j.ext,size:j.size,name:$('#mdF').files[0].name,t:Date.now()}];$('#mdS').innerHTML=fileOpts(j.id);prev()};
  $('#mdA').onclick=()=>{const im=$('#mdP img');if(!im?.naturalWidth)return toast('Najpierw wybierz obrazek.');$('#mdH').value=clampI(+$('#mdW').value*im.naturalHeight/im.naturalWidth,6,40,16)};
  dlg.returnValue='';dlg.showModal();dlg.onclose=()=>{if(dlg.returnValue!=='ok')return;const f=fileOf($('#mdS').value),nw=clampI($('#mdW').value,8,60,24),nh=clampI($('#mdH').value,6,40,16);
-  const m={...map,cells:resizeCells(cells(),W,H,nw,nh),w:nw,h:nh,fit:$('#mdFit').value,grid:+$('#mdG').value,bg:f?.id||'',bgx:f?.ext||''};S.put(tp('table/map'),m)}}
+  const m={...map,cells:resizeCells(cells(),W,H,nw,nh),fogc:resizeCells(fogs(),W,H,nw,nh,'0'),mpc:Math.max(0,Math.min(1000,+$('#mdM').value||0)),w:nw,h:nh,fit:$('#mdFit').value,grid:+$('#mdG').value,bg:f?.id||'',bgx:f?.ext||''};S.put(tp('table/map'),m)}}
 async function mapsDlg(){const r=await form('Biblioteka map MG',[['act','Co robisz?','save','select',[['save','zapisz obecną mapę jako projekt'],...mapsLib.map(x=>['load|'+x.id,`wczytaj: ${x.name}`]),...mapsLib.map(x=>['del|'+x.id,`usuń z biblioteki: ${x.name}`])]],['name','Nazwa (przy zapisie)',map.scene||'Mapa']]);
  if(!r||r==='del')return;const[a,id]=r.act.split('|');
- if(a==='save'){const{cells:cs,w,h,fit,grid,bg,bgx,scene,cov}=map;return S.put('maps/'+rid(),{name:(r.name||'Mapa').slice(0,80),cells:cells(),w:W,h:H,fit,grid,bg,bgx,scene,cov,t:Date.now()}).then(()=>toast('Zapisano w bibliotece map.'))}
+ if(a==='save'){const{fit,grid,bg,bgx,scene,cov,mpc}=map;return S.put('maps/'+rid(),{name:(r.name||'Mapa').slice(0,80),cells:cells(),w:W,h:H,fit,grid,bg,bgx,scene,cov,mpc:mpc||0,t:Date.now()}).then(()=>toast('Zapisano w bibliotece map.'))}
  const x=mapsLib.find(m=>m.id===id);if(!x)return;
  if(a==='del'){if(await ask('Usunąć projekt mapy?',`„${esc(x.name)}” zniknie z biblioteki (obrazek zostaje w plikach).`))S.del('maps/'+id);return}
- if(await ask('Wczytać mapę?',`„${esc(x.name)}” zastąpi mapę drużyny (osłony, tło, rozmiar). Tokeny zostają.`)){const{id:_,t,name,...m}=x;S.put(tp('table/map'),{...m,scene:m.scene||name})}}
+ if(await ask('Wczytać mapę?',`„${esc(x.name)}” zastąpi mapę drużyny (osłony, tło, rozmiar). Tokeny zostają.`)){const{id:_,t,name,...m}=x;S.put(tp('table/map'),{...m,scene:m.scene||name,fog:!!map.fog,fogc:''})}}
 $('#mapBg').onclick=mapDlg;$('#mapLib').onclick=mapsDlg;
 
 // ---- handouty
@@ -894,7 +977,7 @@ function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o
 /* ---------- drużyny, świat, kronika ---------- */
 function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
  S.col('chars',a=>{chars=a.map(c=>({...c,attr:{...blank().attr,...(c.attr||{})}})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv()}),
- S.col('members',a=>{members=a;renderMembers();renderAssign();renderNotes();renderHand()}),
+ S.col('members',a=>{members=a;renderMembers();renderAssign();renderNotes();renderHand();renderChat()}),
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv()}),
  S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),

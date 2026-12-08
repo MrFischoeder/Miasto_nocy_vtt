@@ -545,6 +545,14 @@ function fogOpen(g, grp, x, y) {
   x = Math.round(+x || 0); y = Math.round(+y || 0);
   return x >= 0 && y >= 0 && x < w && y < h && s[y * w + x] === '1';
 }
+// propozycja NPC od gracza: znajomy z przeszłości jego postaci; MG przyjmuje ją do kartoteki albo odrzuca
+const NPROP_ST = ['oczekuje', 'przyjęty', 'odrzucony'];
+function cleanNprop(d) {
+  const att = Math.max(-3, Math.min(3, Math.round(+d.att || 0)));
+  return { char: str(d.char, 40), name: str(d.name, 80), rel: str(d.rel, 120), role: str(d.role, 120), faction: str(d.faction, 120),
+    where: str(d.where, 120), desc: str(d.desc, 3000), how: str(d.how, 3000), secret: str(d.secret, 2000), att,
+    status: NPROP_ST.includes(d.status) ? d.status : 'oczekuje', reply: str(d.reply, 1000), npc: str(d.npc, 40), uid: str(d.uid, 40), by: str(d.by, 60), t: +d.t || Date.now() };
+}
 function cleanChat(g, grp, d, uid) {
   // adresat szeptu musi widzieć czat tej drużyny (MG albo gracz z postacią w drużynie)
   const to = Array.isArray(d.to) ? [...new Set(d.to.map(String))].filter(u => u !== uid && isMember(g, u) && myGroups(g, u).has(grp)).slice(0, 12) : [];
@@ -582,6 +590,7 @@ function docVisible(g, uid, coll, doc, mg) {
   if (coll === 'groups') return mg.has(doc.id);
   if (coll === 'world') return !(doc.vis || []).length || doc.vis.some(x => mg.has(x));
   if (coll === 'cat') return !doc.hid;
+  if (coll === 'nprop') return doc.uid === uid;
   if (coll === 'hand') return !!doc.sent && (doc.to === 'all' || (doc.to || []).includes(uid));
   if (coll === 'chron') {
     if (mg.has(doc.team)) return true;
@@ -816,6 +825,22 @@ function handle(ws, m) {
       const store = g.colls.hand ??= {};
       if (doc && !store[id] && Object.keys(store).length >= 1000) return fail(ws, 'Osiągnięto limit handoutów (1000).');
       if (doc) doc = cleanHand(g, doc);
+    } else if (coll === 'nprop') {
+      const store = g.colls.nprop ??= {}, old = store[id];
+      if (!gm) {
+        // gracz zmienia albo wycofuje swoją propozycję, dopóki MG jej nie przyjął (odrzuconą może poprawić i wysłać ponownie)
+        if (old && (old.uid !== uid || old.status === 'przyjęty')) return denied(old.uid === uid ? 'MG już przyjął ten NPC do kartoteki.' : 'To nie twoja propozycja.');
+        if (doc) {
+          const c = db.chars[String(doc.char || '')];
+          if (!c || c.owner !== uid || c.game !== g.id) return denied('NPC proponujesz dla własnej postaci w tej grze.');
+          if (!old && Object.values(store).filter(x => x.uid === uid).length >= 40) return fail(ws, 'Masz już 40 propozycji NPC.');
+          doc = cleanNprop({ ...doc, status: 'oczekuje', reply: '', npc: '', uid, by: db.users[uid]?.login || '?', t: old?.t || Date.now() });
+          if (!doc.name) return fail(ws, 'Podaj imię albo ksywę NPC.');
+        }
+      } else if (doc) {
+        if (!old && Object.keys(store).length >= 1000) return fail(ws, 'Za dużo propozycji NPC.');
+        doc = cleanNprop(old ? { ...old, status: doc.status, reply: doc.reply, npc: doc.npc } : doc);
+      }
     } else if (coll in GM_ONLY) {
       if (!gm) return fail(ws, 'To notatki MG.');
       const store = g.colls[coll] ??= {};

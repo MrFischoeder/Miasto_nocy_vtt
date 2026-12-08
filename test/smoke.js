@@ -285,6 +285,27 @@ function client(cookie) {
   e0 = p1.msgs.filter(m => m.op === 'err').length;
   p1.send({ op: 'put', coll: ch, id: 'm1', doc: { text: 'zmieniona' } });
   await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'wiadomości nie da się zmienić');
+  // propozycje NPC od graczy: gracz widzi tylko swoje, MG wszystkie i tylko MG je rozpatruje
+  p1.send({ op: 'put', coll: 'nprop', id: 'np1', doc: { char: 'c1', name: 'Lina', rel: 'siostra', att: 9, status: 'przyjęty', uid: 'ktoś' } });
+  await gm.wait(() => gm.cache.nprop?.np1, 'MG widzi propozycję NPC');
+  assert.strictEqual(gm.cache.nprop.np1.status, 'oczekuje', 'gracz nie zatwierdza sam');
+  assert.strictEqual(gm.cache.nprop.np1.att, 3, 'stosunek w skali −3..+3');
+  assert.strictEqual(gm.cache.nprop.np1.by, 'gracz1', 'autora wpisuje serwer');
+  await sleep(100);
+  assert.ok(!p2.cache.nprop?.np1, 'inny gracz nie widzi cudzej propozycji');
+  e0 = p2.msgs.filter(m => m.op === 'err').length;
+  p2.send({ op: 'put', coll: 'nprop', id: 'np2', doc: { char: 'c1', name: 'Podróba' } });
+  await p2.wait(() => p2.msgs.filter(m => m.op === 'err').length > e0, 'propozycja tylko dla własnej postaci');
+  gm.send({ op: 'put', coll: 'nprop', id: 'np1', doc: { ...gm.cache.nprop.np1, status: 'przyjęty', npc: 'n9', reply: 'Wchodzi do gry', name: 'zmienione' } });
+  await p1.wait(() => p1.cache.nprop?.np1?.status === 'przyjęty', 'gracz widzi decyzję MG');
+  assert.strictEqual(p1.cache.nprop.np1.name, 'Lina', 'MG zmienia tylko decyzję, nie treść gracza');
+  e0 = p1.msgs.filter(m => m.op === 'err').length;
+  p1.send({ op: 'put', coll: 'nprop', id: 'np1', doc: { char: 'c1', name: 'Lina 2' } });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'przyjętej propozycji gracz nie zmienia');
+  gm.send({ op: 'put', coll: 'nprop', id: 'np3', doc: { char: 'c1', name: 'Wąż', uid: p1id, status: 'odrzucony', reply: 'nie pasuje' } });
+  await p1.wait(() => p1.cache.nprop?.np3, 'odrzucona propozycja u gracza');
+  p1.send({ op: 'put', coll: 'nprop', id: 'np3', doc: { char: 'c1', name: 'Wąż 2' } });
+  await gm.wait(() => gm.cache.nprop.np3.status === 'oczekuje' && gm.cache.nprop.np3.name === 'Wąż 2', 'poprawiona wraca do MG');
   // ping: tylko do drużyny
   p1.send({ op: 'cast', team: g1, k: 'ping', x: 3.5, y: 2 });
   await gm.wait(() => gm.msgs.some(m => m.op === 'cast' && m.k === 'ping' && m.name === 'gracz1'), 'MG dostaje ping');

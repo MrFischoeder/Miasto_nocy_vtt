@@ -26,6 +26,13 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   waga NPC (kluczowy – pełna karta ze śledzeniem obrażeń i stresu; typowy – cechy i kilka umiejętności; statysta –
   uproszczony), losowanie imienia i drobnych różnic w cechach. Z karty MG rzuca cechą, umiejętnością albo testem
   opanowania (wynik trafia do dziennika drużyny z imieniem NPC) i wystawia tokeny na mapę, także całą grupę statystów.
+  **Propozycje NPC od graczy.** Na karcie postaci, w części „Znajomi z przeszłości (NPC)”, gracz proponuje kogoś
+  z historii swojej postaci: kim jest dla niej (np. siostra, dawny wspólnik), czym się zajmuje, gdzie bywa, jak działa
+  (co może zrobić, czego chce w zamian, jak się z nim kontaktować), stosunek do postaci i sekret znany tylko jemu i MG.
+  MG widzi w górnym pasku licznik „propozycji NPC”, a w zakładce Przygoda → NPC listę propozycji: **Przyjmij do kartoteki**
+  tworzy z niej zwykłego NPC (ze stosunkiem do tej postaci i wpisem w historii relacji), **Przyjmij i popraw** od razu
+  otwiera edycję, **Odrzuć** prosi o komentarz. Gracz widzi decyzję i komentarz MG; odrzuconą propozycję może
+  poprawić i wysłać ponownie. Propozycję widzi tylko jej autor i MG.
   Przycisk **👁 Pokaż graczom** zamienia NPC albo scenę we wpis w zakładce *Świat* (bez sekretów MG,
   z wyborem drużyn, które go zobaczą); kolejne kliknięcie aktualizuje ten sam wpis.
 - **Notatki.** *Księga drużyny*: wspólne notatki z sesji, które dopisują i poprawiają wszyscy w drużynie oraz MG.

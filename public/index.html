@@ -184,6 +184,12 @@ dialog::backdrop{background:#07040fcc;backdrop-filter:blur(3px)}
 ::selection{background:var(--acc);color:#fff}
 .chip{display:inline-block;border:1px solid var(--c);color:var(--c);padding:0 7px;font:12px "Share Tech Mono",monospace;white-space:nowrap;text-shadow:0 0 6px color-mix(in srgb,var(--c) 60%,transparent)}
 .badge.warn{border-color:var(--warn);color:var(--warn)}
+#npend{border-color:var(--warn);color:var(--warn);box-shadow:0 0 12px #f9f00255}
+.npprops{border:1px dashed #f9f00266;padding:10px 12px;margin-bottom:14px;background:#f9f0020a}
+.npprops>h3{margin:0 0 8px}.npprops details>summary{cursor:pointer;color:var(--mut);margin:6px 0}
+.npp{border-color:#f9f00255}
+.npi{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.npi .grow{flex:1}
+.npc.flash{animation:hwf .9s ease-out}
 #pend.has{border-color:var(--warn);color:var(--warn);box-shadow:0 0 12px #f9f00255}
 .went p{margin:8px 0}.went details{margin-top:8px;font-size:14px}.went summary{cursor:pointer;color:var(--acc2)}
 .went ul{padding-left:18px;margin:6px 0}
@@ -309,6 +315,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
       <span id="gameN" class="badge on"></span>
       <span id="role" class="badge">gracz</span>
       <button class="sm gmonly hide" id="pend" title="Zgłoszone zmiany czekające na MG">0 do zatwierdzenia</button>
+      <button class="sm hide" id="npend" title="NPC zaproponowani przez graczy – czekają na decyzję MG">0 propozycji NPC</button>
       <label class="f0" style="display:flex;gap:6px;align-items:center">Drużyna
         <select id="team" style="width:auto"></select></label>
       <span id="day" class="badge"></span>
@@ -797,6 +804,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
       <div class="f0"><button id="nAdd">+ NPC</button></div>
       <div class="f0"><button class="pri" id="nGen">+ NPC z kreatora</button></div>
     </div>
+    <div id="npL"></div>
     <div id="nL"></div>
   </div>
   <div id="adv-rel" class="hide">
@@ -842,6 +850,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <li>Mgła wojny: przycisk „🌫 mgła” włącza ją i wyłącza. Pędzlami „odsłoń”/„zasłoń” malujesz pola (Shift – prostokąt). MG widzi mgłę jako przyciemnienie, gracze – jako czerń. Żetony NPC we mgle znikają graczom; postacie graczy widać zawsze.</li>
   <li>Ping: dwuklik w puste pole (na telefonie przytrzymaj palec). MG z Shiftem przyciąga widok wszystkich do tego miejsca. „📏 linijka” mierzy pola (jak zasięg broni), pokazuje metry, jeśli MG ustawił je w „tło i siatka”, i ostrzega o ścianie na linii.</li>
   <li>„💬 Czat”: wiadomości dla drużyny i MG. Szept: wybierz adresata z listy albo wpisz /w nick tekst, /mg tekst. /me tekst – akcja postaci. Szept widzi tylko nadawca i adresat (MG też nie czyta cudzych szeptów).</li>
+  <li>Propozycje NPC: gracz na karcie postaci („Znajomi z przeszłości”) opisuje kogoś z historii postaci. MG dostaje licznik „propozycji NPC” w górnym pasku i w Przygoda → NPC przyjmuje go do kartoteki albo odrzuca z komentarzem.</li>
   <li>Gracz: „📁 Teczka” w górnym pasku. Okno handoutu przesuwasz za pasek, powiększasz za róg, „↗ osobne okno” przenosi je do osobnego okna przeglądarki.</li></ul>
   <h3>Dragi i leki</h3>
   <ul><li>Zażywasz przyciskiem „zażyj” w Ekwipunku. Efekt trafia do karty i sam dolicza się do rzutów (tacka, walka, CUF, inicjatywa); na tokenie pojawia się ⚗ (zielony – działa, fioletowy – zjazd).</li>

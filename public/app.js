@@ -184,9 +184,10 @@ function renderSheet(){const ae=document.activeElement;if(ae&&$('#sheet').contai
  <div class="card" style="grid-column:1/-1"><h3>Ekwipunek</h3><table>${(c.items||[]).map((t,i)=>`<tr><td style="width:40%"><input data-it="${i}|n" value="${esc(t.n)}"></td><td style="width:64px"><input data-it="${i}|q" type="number" min="0" value="${esc(t.q??1)}" title="ilość"></td><td><input data-it="${i}|note" value="${esc(t.note||'')}" placeholder="uwagi"></td><td style="white-space:nowrap">${(e=>e&&(e.fx||e.kind==='drug'))(catl.find(x=>x.id===t.ref))?`<button class="sm pri" data-take="${i}" title="${esc(fxSum(catl.find(x=>x.id===t.ref).fx)||'')}">zażyj</button>`:''}<button class="sm" data-ix="${i}">×</button></td></tr>`).join('')}</table>
  <div class="tools"><button class="sm" id="addIt">+ przedmiot</button><button class="sm" data-cat="">+ z katalogu</button></div></div>
  <div class="card"><h3>Sprzęt – notatki</h3><textarea data-k="gear">${esc(c.gear)}</textarea></div>
- <div class="card"><h3>Notatki, fobie, uzależnienia</h3><textarea data-k="notes">${esc(c.notes)}</textarea></div></div>`;
+ <div class="card"><h3>Notatki, fobie, uzależnienia</h3><textarea data-k="notes">${esc(c.notes)}</textarea></div>
+ <div class="card" style="grid-column:1/-1"><h3>Znajomi z przeszłości (NPC)</h3><div id="npSheet"></div></div></div>`;
  const info2=`<p class="mut">Właściciel: <b>${esc(c.ownerLogin)}</b> · ${c.game?`gra „${esc(c.gameName)}”, drużyna „${esc(c.groupName||'—')}”`:'nieprzydzielona do żadnej gry'}${editable(c)?'':' · tylko podgląd'}</p>`;
- $('#sheet').innerHTML=info2+`<fieldset class="ro" ${editable(c)?'':'disabled'}>`+$('#sheet').innerHTML+'</fieldset>'}
+ $('#sheet').innerHTML=info2+`<fieldset class="ro" ${editable(c)?'':'disabled'}>`+$('#sheet').innerHTML+'</fieldset>';renderNpSheet()}
 function save(c){if(!editable(byId(c.id))&&byId(c.id))return toast('To nie twoja postać.');S.put('chars/'+c.id,(({id,...r})=>r)(c))}
 const clone=c=>JSON.parse(JSON.stringify(c));
 $('#sheet').addEventListener('change',e=>{const c=clone(byId(cur));if(!c)return;const t=e.target;
@@ -981,7 +982,7 @@ function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv()}),
  S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),
- S.col('cat',a=>{catl=a;renderCat()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('pnotes',a=>{pnotes=a;renderNotes()}),
+ S.col('cat',a=>{catl=a;renderCat()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('nprop',a=>{nprop=a;renderNprop()}),S.col('pnotes',a=>{pnotes=a;renderNotes()}),
  S.col('hand',a=>{handl=a;renderHand();popHand()}),S.col('files',a=>{files=a;renderHand()}),S.col('maps',a=>{mapsLib=a.sort((x,y)=>(x.name||'').localeCompare(y.name||'','pl'))})]}
 function setTeam(id){TEAM=id;bookEdit=null;bookPend=null;try{localStorage.setItem(lsKey(),id)}catch(e){}
  toks=[];logs=[];lastRoll=null;$('#push').disabled=true;$('#last').innerHTML='';attach();renderTeams();renderChars()}
@@ -1249,13 +1250,14 @@ $('#pQ').oninput=$('#pT').onchange=$('#pS').onchange=()=>renderPlot();
 $('#pS').innerHTML='<option value="">każdy stan</option>'+PSTAT.map(s=>`<option>${s}</option>`).join('');
 
 /* ---- NPC ---- */
-function renderNpcs(){const q=$('#nQ').value.toLowerCase();
+function renderNpcs(){const q=$('#nQ').value.toLowerCase();$('#npL').innerHTML=npGmHtml();
  const l=npcs.filter(n=>!q||[n.name,n.role,n.faction,n.where,n.desc].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
  const tg=targets();
  $('#nL').innerHTML=l.map(n=>{const att=n.att||{},scenes=plot.filter(p=>(p.npcs||[]).includes(n.id)||attChangesFor(p.id).some(x=>x.n.id===n.id));
   return`<article class="card npc" data-npc="${esc(n.id)}">
   <div class="nh"><h3>${esc(n.name)}</h3><span class="badge ${n.status==='martwy'?'gm':n.status==='żyje'?'on':''}">${esc(n.status||'żyje')}</span></div>
   <div class="mut">${[n.role,n.faction,n.where&&'⌖ '+n.where].filter(Boolean).map(esc).join(' · ')}</div>
+  ${n.src?`<div class="mut">✦ z przeszłości postaci <b>${esc(npChar({char:n.src.char}))}</b> – propozycja gracza ${esc(n.src.by||'?')}</div>`:''}
   ${n.desc?`<p style="white-space:pre-wrap">${esc(n.desc)}</p>`:''}
   ${n.secret?`<details><summary>Sekrety i plany</summary><p style="white-space:pre-wrap">${esc(n.secret)}</p></details>`:''}
   ${sheetHtml(n)}
@@ -1284,6 +1286,74 @@ $('#nL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.npub)return showToPlayers('npc',npcs.find(x=>x.id===b.dataset.npub));
  if(b.dataset.att){const[id,k,d]=b.dataset.att.split('|');changeAtt(id,k,+d)}});
 $('#nAdd').onclick=()=>editNpc(null);$('#nQ').oninput=()=>renderNpcs();
+/* ---------- propozycje NPC od graczy ----------
+   Gracz na karcie postaci opisuje znajomego z jej przeszłości (siostra, dawny wspólnik, fixer).
+   Propozycja trafia do MG (zakładka Przygoda → NPC); przyjęta staje się zwykłym NPC w kartotece
+   z ustawionym stosunkiem do tej postaci. Gracz widzi tylko swoje propozycje (pilnuje serwer). */
+var nprop=[];const npSeen=new Map();
+const NP_ATT=[3,2,1,0,-1,-2,-3].map(v=>[String(v),`${v>0?'+':''}${v} ${attL(v)[0]}`]);
+function npChar(p){const c=chars.find(x=>x.id===p.char);return c?c.name:'(postać usunięta)'}
+function renderNprop(){
+ const pend=nprop.filter(p=>p.status==='oczekuje').length;
+ $('#npend').textContent=pend+(pend===1?' propozycja NPC':pend%10>=2&&pend%10<=4&&(pend%100<10||pend%100>=20)?' propozycje NPC':' propozycji NPC');$('#npend').classList.toggle('hide',!GM||!pend);
+ // gracz: powiadomienie, gdy MG rozpatrzy jego propozycję
+ for(const p of nprop){const was=npSeen.get(p.id);if(!GM&&was==='oczekuje'&&p.status!=='oczekuje')toast(`MG ${p.status==='przyjęty'?'przyjął':'odrzucił'} twojego NPC „${p.name}”${p.reply?': '+p.reply:''}`);npSeen.set(p.id,p.status)}
+ renderNpSheet();if(GM&&advView==='npc')renderNpcs()}
+function renderNpSheet(){const box=$('#npSheet');if(!box)return;const c=byId(cur);if(!c)return;
+ const l=nprop.filter(p=>p.char===c.id).sort((a,b)=>(b.t||0)-(a.t||0)),can=mineC(c)&&GAME&&c.game===GAME.id;
+ box.innerHTML=(l.map(p=>`<div class="npi"><div class="grow"><b>${esc(p.name)}</b>${p.rel?` – ${esc(p.rel)}`:''} <span class="badge ${p.status==='oczekuje'?'warn':p.status==='przyjęty'?'on':''}">${esc(p.status==='przyjęty'?'w kartotece MG':p.status)}</span>
+   <div class="mut">${[p.role,p.faction,p.where&&'⌖ '+p.where].filter(Boolean).map(esc).join(' · ')}${p.role||p.faction||p.where?' · ':''}stosunek: <span style="color:${attL(p.att)[1]}">${attL(p.att)[0]}</span></div>
+   ${p.reply?`<div class="mut">MG: ${esc(p.reply)}</div>`:''}</div>
+   ${can&&p.status==='oczekuje'?`<button class="sm" data-npe="${esc(p.id)}">edytuj</button><button class="sm" data-npd="${esc(p.id)}">wycofaj</button>`:''}${can&&p.status==='odrzucony'?`<button class="sm" data-npe="${esc(p.id)}">popraw i wyślij ponownie</button><button class="sm" data-npd="${esc(p.id)}">usuń</button>`:''}</div>`).join('')
+  ||`<p class="mut">${can?'Brak. Ktoś z przeszłości twojej postaci? Zaproponuj go – MG zdecyduje, czy i jak pojawi się w grze.':GAME?'Tu pojawią się NPC zaproponowani przez gracza tej postaci.':'NPC zaproponujesz po wejściu do gry, w której gra ta postać.'}</p>`)
+  +(can?'<div class="tools"><button class="sm pri" data-npadd="1">+ zaproponuj NPC</button></div>':'')}
+async function npForm(p,charId){const b=p||{att:0};
+ const r=await form(p?'Edytuj propozycję NPC':'Zaproponuj NPC z przeszłości postaci',[
+  ['name','Imię / ksywa',b.name||''],['rel','Kim jest dla twojej postaci (np. siostra, były wspólnik, fixer z dzieciństwa)',b.rel||''],
+  ['role','Czym się zajmuje',b.role||''],['faction','Frakcja, gang albo pracodawca',b.faction||''],['where','Gdzie bywa',b.where||''],
+  ['att','Jak odnosi się do twojej postaci',String(b.att??0),'select',NP_ATT],
+  ['desc','Wygląd i charakter',b.desc||'','area'],
+  ['how','Jak działa: co może dla ciebie zrobić, czego chce w zamian, jak się z nim kontaktujesz',b.how||'','area'],
+  ['secret','Coś, co wiecie tylko ty i MG (opcjonalnie)',b.secret||'','area']]);
+ if(!r||r==='del')return;if(!r.name.trim())return info('Brak imienia','Podaj imię albo ksywę NPC.');
+ await S.put('nprop/'+(p?.id||rid()),{...r,name:r.name.trim(),att:+r.att,char:charId,status:'oczekuje',t:p?.t||Date.now()});
+ toast(p?.status==='odrzucony'?'Poprawiona propozycja wróciła do MG.':p?'Zapisano zmiany.':'Propozycja wysłana do MG. Zobaczysz tu, czy ją przyjął.')}
+$('#sheet').addEventListener('click',async e=>{const b=e.target.closest('[data-npadd],[data-npe],[data-npd]');if(!b||b.closest('fieldset[disabled]'))return;const c=byId(cur);if(!c)return;
+ if(b.dataset.npadd)return npForm(null,c.id);
+ const p=nprop.find(x=>x.id===(b.dataset.npe||b.dataset.npd));if(!p)return;
+ if(b.dataset.npe)return npForm(p,c.id);
+ if(await ask(p.status==='odrzucony'?'Usunąć propozycję?':'Wycofać propozycję?',`„${esc(p.name)}” zniknie z listy.`))S.del('nprop/'+p.id)});
+// MG: lista propozycji nad kartoteką NPC
+function npGmHtml(){const pend=nprop.filter(p=>p.status==='oczekuje').sort((a,b)=>(a.t||0)-(b.t||0)),done=nprop.filter(p=>p.status!=='oczekuje').sort((a,b)=>(b.t||0)-(a.t||0));
+ if(!nprop.length)return'';
+ const card=p=>`<article class="card npc npp" data-np="${esc(p.id)}"><div class="nh"><h3>${esc(p.name)}</h3><span class="badge ${p.status==='oczekuje'?'warn':p.status==='przyjęty'?'on':''}">${esc(p.status)}</span></div>
+  <div class="mut">od gracza <b>${esc(p.by||'?')}</b> · postać <b>${esc(npChar(p))}</b> · ${fmtT(p.t)}</div>
+  ${p.rel?`<p><b>Kim jest dla postaci:</b> ${esc(p.rel)}</p>`:''}
+  <div class="mut">${[p.role,p.faction,p.where&&'⌖ '+p.where].filter(Boolean).map(esc).join(' · ')}</div>
+  <p>Stosunek do postaci: <b style="color:${attL(p.att)[1]}">${attL(p.att)[0]}</b> (${p.att>0?'+':''}${p.att})</p>
+  ${p.desc?`<p style="white-space:pre-wrap">${esc(p.desc)}</p>`:''}${p.how?`<p style="white-space:pre-wrap"><b>Jak działa:</b> ${esc(p.how)}</p>`:''}
+  ${p.secret?`<details><summary>Tylko dla MG</summary><p style="white-space:pre-wrap">${esc(p.secret)}</p></details>`:''}
+  ${p.reply?`<div class="mut">Twoja odpowiedź: ${esc(p.reply)}</div>`:''}
+  <div class="tools">${p.status==='oczekuje'?`<button class="sm pri" data-npok="${esc(p.id)}">Przyjmij do kartoteki</button><button class="sm" data-npoke="${esc(p.id)}">Przyjmij i popraw</button><button class="sm" data-npno="${esc(p.id)}">Odrzuć</button>`
+   :p.status==='przyjęty'&&npcs.some(n=>n.id===p.npc)?`<button class="sm" data-npgo="${esc(p.npc)}">Pokaż w kartotece</button>`:''}<button class="sm" data-npx="${esc(p.id)}" title="Usuń propozycję z listy (NPC w kartotece zostaje)">usuń</button></div></article>`;
+ return`<div class="npprops"><h3>Propozycje NPC od graczy ${pend.length?`<span class="badge warn">${pend.length} czeka</span>`:''}</h3>
+  ${pend.length?pend.map(card).join(''):'<p class="mut">Wszystkie propozycje rozpatrzone.</p>'}
+  ${done.length?`<details><summary>Rozpatrzone (${done.length})</summary>${done.map(card).join('')}</details>`:''}</div>`}
+async function npAccept(p,edit){const r=await form(`Przyjąć „${p.name}”?`,[['reply','Komentarz dla gracza (opcjonalnie)','']]);if(!r||r==='del')return;
+ const k='c:'+p.char,cn=npChar(p);
+ const n={id:rid(),name:p.name,role:[p.role,p.rel&&`${p.rel} (${cn})`].filter(Boolean).join(' · '),faction:p.faction||'',where:p.where||'',status:'żyje',
+  desc:[p.desc,p.how&&'Jak działa: '+p.how].filter(Boolean).join('\n\n'),secret:p.secret?`Od gracza ${p.by}: ${p.secret}`:'',
+  att:{[k]:+p.att||0},hist:[{t:Date.now(),target:k,from:0,to:+p.att||0,why:`Znajomy z przeszłości postaci – propozycja gracza ${p.by}${p.rel?': '+p.rel:''}`}],src:{prop:p.id,char:p.char,by:p.by}};
+ await putNpc(n);await S.put('nprop/'+p.id,{...p,status:'przyjęty',npc:n.id,reply:r.reply.trim()});toast(`„${p.name}” jest w kartotece NPC.`);
+ if(edit)editNpc(npcs.find(x=>x.id===n.id)||n)}
+async function npReject(p){const r=await form(`Odrzucić „${p.name}”?`,[['reply','Dlaczego? Gracz zobaczy ten komentarz','']]);if(!r||r==='del')return;
+ await S.put('nprop/'+p.id,{...p,status:'odrzucony',reply:r.reply.trim()})}
+$('#npL').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.npok||b.dataset.npoke||b.dataset.npno||b.dataset.npx,p=nprop.find(x=>x.id===id);
+ if(b.dataset.npgo){const el=$(`#nL [data-npc="${CSS.escape(b.dataset.npgo)}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}return}
+ if(!p)return;if(b.dataset.npok)return npAccept(p,false);if(b.dataset.npoke)return npAccept(p,true);if(b.dataset.npno)return npReject(p);
+ if(b.dataset.npx&&await ask('Usunąć propozycję?',p.status==='przyjęty'?'NPC zostaje w kartotece, znika tylko propozycja (gracz też jej już nie zobaczy).':'Gracz nie zobaczy już tej propozycji.'))S.del('nprop/'+p.id)});
+$('#npend').onclick=()=>{tab('adv',1);advTab('npc');setTimeout(()=>$('#npL').scrollIntoView({behavior:'smooth',block:'start'}),150)};
+
 
 /* ---------- Kreator kart NPC ----------
    Mechanika jak dla postaci graczy: 4 cechy (k6–k12), umiejętności, wytrzymałość i odporność na stres z cech.

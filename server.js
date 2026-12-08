@@ -56,7 +56,9 @@ function checkPass(u, pass) {
   const a = crypto.scryptSync(pass, u.salt, 64), b = Buffer.from(u.hash, 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const findUser = login => Object.entries(db.users).find(([, u]) => u.login.toLowerCase() === String(login).toLowerCase());
+const findUser = login => Object.entries(db.users).find(([, u]) => u.login.toLowerCase() === String(login).trim().toLowerCase());
+const findEmail = email => Object.entries(db.users).find(([, u]) => u.email && u.email.toLowerCase() === String(email).trim().toLowerCase());
+const findAccount = x => String(x).includes('@') ? findEmail(x) : findUser(x);
 // sprawdzenie hasła trwa tyle samo, gdy loginu nie ma – nie zdradza, które loginy istnieją
 const DUMMY = hashPass('x');
 
@@ -133,15 +135,16 @@ const GOOGLE = {
 };
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const googleOn = () => !!(GOOGLE.id && GOOGLE.secret && PUBLIC_URL);
-const LOGIN_RE = /^[\p{L}\d_.-]{3,24}$/u;
-const LOGIN_MSG = 'Login: 3–24 znaki – litery, cyfry, _ . -';
+const LOGIN_RE = /^[\p{L}\d_.\- ]{3,24}$/u;
+const LOGIN_MSG = 'Nazwa gracza: 3–24 znaki – litery, cyfry, spacje, _ . -';
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@.]{2,}$/;
 
 function setCookie(name, val, maxAge) {
   return `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${COOKIE_SECURE ? '; Secure' : ''}`;
 }
 function userInfo(id) {
   const u = db.users[id];
-  return { id, login: u.login, email: u.email || '', google: !!u.google, hasPass: !!u.hash };
+  return { id, login: u.login, email: u.email || '', googleEmail: u.google ? (u.googleEmail || u.email || '') : '', google: !!u.google, hasPass: !!u.hash };
 }
 function pendingOf(req) {
   const t = parseCookies(req).pend, p = t && db.pending[t];
@@ -196,14 +199,17 @@ async function googleRoute(req, res, p, q) {
   if (mode === 'link') {
     if (!me) return redirect(res, '/#blad-google-stan', [clear]);
     if (owner && owner[0] !== me.id) return redirect(res, '/#blad-google-zajete', [clear]);
-    Object.assign(db.users[me.id], { google: sub, email });
+    const rec = db.users[me.id];
+    Object.assign(rec, { google: sub, googleEmail: email });
+    if (!rec.email && !findEmail(email)) rec.email = email;
     save();
     return redirect(res, '/#konto-polaczone', [clear]);
   }
   if (owner) {
-    db.users[owner[0]].email = email; save();
+    db.users[owner[0]].googleEmail = email; save();
     return redirect(res, '/', [clear, cookie(newSession(owner[0]), SESSION_DAYS * 86400), setCookie('pend', '', 0)]);
   }
+  if (findEmail(email)) return redirect(res, '/#blad-google-email-zajety', [clear]);
   const t = crypto.randomBytes(24).toString('base64url');
   db.pending[t] = { sub, email, name, exp: Date.now() + 15 * 60000 };
   save();
@@ -236,32 +242,34 @@ async function api(req, res, p) {
   if (limited(ipOf(req))) return json(req, res, 429, { error: 'Za dużo prób. Odczekaj kilka minut.' });
   const login = str(b.login, 40), pass = String(b.pass || '');
   const passErr = pw => pw.length < 8 || pw.length > 200 ? 'Hasło musi mieć co najmniej 8 znaków.' : '';
-  const loginErr = l => !LOGIN_RE.test(l) ? LOGIN_MSG : findUser(l) ? 'Ten login jest zajęty.' : '';
+  const loginErr = l => !LOGIN_RE.test(l) ? LOGIN_MSG : findUser(l) ? 'Ta nazwa gracza jest zajęta.' : '';
+  const email = str(b.email, 254);
+  const emailErr = e => !EMAIL_RE.test(e) ? 'Podaj poprawny adres e-mail.' : findEmail(e) ? 'Konto z tym adresem e-mail już istnieje – zaloguj się.' : '';
   const codeErr = () => REGISTER_CODE && String(b.code || '') !== REGISTER_CODE ? 'Zły kod zaproszenia.' : '';
   const signIn = (id, extra = []) => json(req, res, 200, { user: userInfo(id) }, { 'Set-Cookie': [cookie(newSession(id), SESSION_DAYS * 86400), ...extra] });
 
   if (p === '/api/register') {
-    const e = codeErr() || loginErr(login) || passErr(pass) || (b.pass2 !== undefined && b.pass2 !== pass ? 'Hasła się różnią.' : '');
+    const e = codeErr() || emailErr(email) || loginErr(login) || passErr(pass) || (b.pass2 !== undefined && b.pass2 !== pass ? 'Hasła się różnią.' : '');
     if (e) return json(req, res, 400, { error: e });
     const id = rid();
-    db.users[id] = { login, ...hashPass(pass), created: Date.now() };
+    db.users[id] = { login, email, ...hashPass(pass), created: Date.now() };
     return signIn(id);
   }
   if (p === '/api/login') {
-    const f = findUser(login);
-    if (f && !f[1].hash) return json(req, res, 401, { error: 'To konto loguje się przez Google.' });
-    if (!f) { checkPass(DUMMY, pass); return json(req, res, 401, { error: 'Zły login lub hasło.' }); }
-    if (!checkPass(f[1], pass)) return json(req, res, 401, { error: 'Zły login lub hasło.' });
+    const f = findAccount(email || login);
+    if (f && !f[1].hash) return json(req, res, 401, { error: 'To konto loguje się przez Google – użyj przycisku Google.' });
+    if (!f) { checkPass(DUMMY, pass); return json(req, res, 401, { error: 'Zły e-mail lub hasło.' }); }
+    if (!checkPass(f[1], pass)) return json(req, res, 401, { error: 'Zły e-mail lub hasło.' });
     return signIn(f[0]);
   }
   if (p === '/api/google/finish') {
     const pend = pendingOf(req);
     if (!pend) return json(req, res, 400, { error: 'Logowanie przez Google wygasło. Spróbuj jeszcze raz.' });
     if (Object.values(db.users).some(u => u.google === pend.sub)) return json(req, res, 409, { error: 'To konto Google ma już konto w grze.' });
-    const e = codeErr() || loginErr(login);
+    const e = codeErr() || loginErr(login) || (findEmail(pend.email) ? 'Konto z tym adresem e-mail już istnieje.' : '');
     if (e) return json(req, res, 400, { error: e });
     const id = rid();
-    db.users[id] = { login, google: pend.sub, email: pend.email, created: Date.now() };
+    db.users[id] = { login, email: pend.email, google: pend.sub, googleEmail: pend.email, created: Date.now() };
     delete db.pending[pend.token];
     return signIn(id, [setCookie('pend', '', 0)]);
   }
@@ -278,9 +286,25 @@ async function api(req, res, p) {
     save();
     return json(req, res, 200, { ok: true, user: userInfo(u.id) });
   }
+  if (p === '/api/profile') {
+    if (login && login.toLowerCase() !== rec.login.toLowerCase()) {
+      const e = loginErr(login);
+      if (e) return json(req, res, 400, { error: e });
+    }
+    if (email && email.toLowerCase() !== (rec.email || '').toLowerCase()) {
+      if (rec.hash && !checkPass(rec, String(b.old || ''))) return json(req, res, 403, { error: 'Do zmiany e-maila podaj obecne hasło.' });
+      const e = emailErr(email);
+      if (e) return json(req, res, 400, { error: e });
+      rec.email = email;
+    }
+    if (login) rec.login = login;
+    save();
+    for (const g of Object.values(db.games)) if (isMember(g, u.id)) resnapGame(g);
+    return json(req, res, 200, { ok: true, user: userInfo(u.id) });
+  }
   if (p === '/api/google/unlink') {
-    if (!rec.hash) return json(req, res, 400, { error: 'Najpierw ustaw hasło – inaczej nie będzie jak się zalogować.' });
-    delete rec.google; save();
+    if (!rec.hash || !rec.email) return json(req, res, 400, { error: 'Najpierw ustaw e-mail i hasło – inaczej nie będzie jak się zalogować.' });
+    delete rec.google; delete rec.googleEmail; save();
     return json(req, res, 200, { ok: true, user: userInfo(u.id) });
   }
   return json(req, res, 404, { error: 'Nie ma takiego adresu' });
@@ -566,8 +590,8 @@ function handle(ws, m) {
       return;
     }
     case 'memberAdd': {
-      const f = findUser(str(m.login, 40));
-      if (!f) return fail(ws, 'Nie ma gracza o takim loginie.');
+      const f = findAccount(str(m.login, 254));
+      if (!f) return fail(ws, 'Nie ma gracza o takim e-mailu ani nazwie.');
       if (isMember(g, f[0])) return fail(ws, 'Ten gracz już jest w grze.');
       g.members.push(f[0]); save();
       resnapGame(g); lobbyFor(f[0]);

@@ -155,22 +155,23 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 <section id="auth" class="screen hide">
   <div class="card authc">
     <h2>Wejście do Nocnego Miasta</h2>
-    <p class="mut">Każdy gracz ma własne konto. Postacie należą do konta, a MG przydziela je do drużyn w swoich grach.</p>
+    <p class="mut">Zaloguj się kontem Google albo własnym e-mailem i hasłem. Postacie należą do konta, a MG przydziela je do drużyn w swoich grach.</p>
     <div id="authMain">
       <a id="gBtn" class="gbtn hide" href="/auth/google"><span class="g">G</span>Zaloguj się przez Google</a>
-      <div id="gOr" class="or hide"><span>albo loginem i hasłem</span></div>
+      <div id="gOr" class="or hide"><span>albo e-mailem i hasłem</span></div>
       <div class="atabs" role="tablist">
         <button type="button" role="tab" data-a="login" class="on" aria-selected="true">Logowanie</button>
         <button type="button" role="tab" data-a="register" aria-selected="false">Nowe konto</button>
       </div>
       <form id="loginF" class="aform">
-        <label>Login<input name="login" autocomplete="username" required maxlength="24"></label>
+        <label>E-mail<input name="email" type="email" autocomplete="email username" required maxlength="254"></label>
         <label>Hasło<input name="pass" type="password" autocomplete="current-password" required></label>
         <button class="pri">Zaloguj</button>
       </form>
       <form id="regF" class="aform hide">
-        <label>Login<input name="login" autocomplete="username" required maxlength="24" pattern="[\p{L}\d_.\-]{3,24}"></label>
-        <p class="mut hint">3–24 znaki. Tym loginem MG doda cię do swojej gry.</p>
+        <label>E-mail<input name="email" type="email" autocomplete="email username" required maxlength="254"></label>
+        <label>Nazwa gracza<input name="login" autocomplete="nickname" required minlength="3" maxlength="24"></label>
+        <p class="mut hint">Tę nazwę widzą inni przy stole. MG doda cię do gry po e-mailu albo po tej nazwie.</p>
         <label>Hasło (min. 8 znaków)<input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
         <label>Powtórz hasło<input name="pass2" type="password" autocomplete="new-password" required minlength="8"></label>
         <label class="codeL hide">Kod zaproszenia od MG<input name="code" autocomplete="off"></label>
@@ -179,8 +180,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     </div>
     <form id="finF" class="aform hide">
       <h3>Dokończ zakładanie konta</h3>
-      <p class="mut">Konto Google: <b id="finE"></b>. Wybierz login – po nim MG doda cię do gry. Później zalogujesz się już jednym kliknięciem.</p>
-      <label>Login<input name="login" required maxlength="24"></label>
+      <p class="mut">Konto Google: <b id="finE"></b>. Wybierz nazwę gracza – tę nazwę widzą inni przy stole. Później zalogujesz się jednym kliknięciem.</p>
+      <label>Nazwa gracza<input name="login" required minlength="3" maxlength="24"></label>
       <label class="codeL hide">Kod zaproszenia od MG<input name="code" autocomplete="off"></label>
       <div class="tools"><button class="pri">Utwórz konto</button><button type="button" id="finX">Anuluj</button></div>
     </form>
@@ -206,8 +207,14 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     </div>
     <div class="card" id="acct">
       <h2>Konto</h2>
-      <p>Twój login: <b id="myLogin"></b><br><span class="mut">Podaj go MG – po nim doda cię do gry.</span></p>
-      <div id="aG"></div>
+      <p class="mut">MG doda cię do gry po e-mailu albo po nazwie gracza.</p>
+      <form id="profF" class="aform">
+        <label>Nazwa gracza<input name="login" required minlength="3" maxlength="24" autocomplete="nickname"></label>
+        <label>E-mail<input name="email" type="email" maxlength="254" autocomplete="email"></label>
+        <label id="profOld">Obecne hasło – tylko przy zmianie e-maila<input name="old" type="password" autocomplete="current-password"></label>
+        <button>Zapisz dane konta</button>
+      </form>
+      <div id="aG" style="margin-top:14px"></div>
       <form id="pwF" class="aform" style="margin-top:12px">
         <h3 id="pwT">Zmień hasło</h3>
         <label id="pwOld">Obecne hasło<input name="old" type="password" autocomplete="current-password"></label>
@@ -385,9 +392,9 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <div class="lgrid gmonly" style="margin-top:18px">
     <div class="card">
       <h2>Gracze w grze</h2>
-      <p class="mut">Dodaj gracza po loginie. Potem przydziel jego postać do drużyny poniżej.</p>
+      <p class="mut">Dodaj gracza po e-mailu albo nazwie gracza. Potem przydziel jego postać do drużyny poniżej.</p>
       <ul id="memL" class="list"></ul>
-      <form id="memF" class="row"><div><label for="memIn">Login gracza</label><input id="memIn" name="login" required maxlength="24"></div><div class="f0"><button class="pri">Dodaj do gry</button></div></form>
+      <form id="memF" class="row"><div><label for="memIn">E-mail lub nazwa gracza</label><input id="memIn" name="login" required maxlength="254"></div><div class="f0"><button class="pri">Dodaj do gry</button></div></form>
     </div>
     <div class="card">
       <h2>Ustawienia gry</h2>

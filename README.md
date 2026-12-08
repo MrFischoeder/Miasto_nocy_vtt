@@ -5,11 +5,13 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
 
 ## Jak to działa
 
-- **Konta.** Każdy gracz ma własne konto: login i hasło albo logowanie przez Google. Ekran wejścia ma osobne zakładki
-  „Logowanie” i „Nowe konto”. Hasła są haszowane (scrypt), sesja w ciasteczku HttpOnly.
-  Konto z hasłem można połączyć z Google (i odłączyć), a konto z Google może dostać hasło – w lobby, w karcie „Konto”.
+- **Konta.** Każdy gracz ma własne konto: zakłada je e-mailem i własnym hasłem albo kontem Google. Ekran wejścia ma
+  osobne zakładki „Logowanie” i „Nowe konto”. Przy zakładaniu gracz wybiera też „nazwę gracza” widoczną przy stole.
+  Hasła są haszowane (scrypt), sesja w ciasteczku HttpOnly. W lobby, w karcie „Konto”, można zmienić nazwę, e-mail
+  i hasło, połączyć konto z Google (i odłączyć) albo dodać hasło do konta założonego przez Google.
+  Serwer nie wysyła e-maili: adres nie jest weryfikowany, a zapomniane hasło resetuje administrator (niżej).
 - **Postacie należą do konta.** Gracz może mieć kilka postaci i edytuje je w lobby.
-- **Gry zakłada Mistrz Gry.** Kto założy grę, jest jej MG. MG dodaje graczy po loginie.
+- **Gry zakłada Mistrz Gry.** Kto założy grę, jest jej MG. MG dodaje graczy po e-mailu albo nazwie gracza.
 - **Drużyny (grupy).** Gra może mieć kilka drużyn. Każda ma własną mapę, tokeny, inicjatywę i dziennik rzutów.
 - **Przydział postaci.** MG przydziela postacie graczy do drużyn w swojej grze. Postać gra naraz w jednej grze.
   Gracz widzi tylko drużyny, do których przydzielono jego postać.
@@ -99,9 +101,22 @@ Bez HTTPS (np. test po samym IP) usuń `COOKIE_SECURE=1` z pliku usługi, inacze
    sudo systemctl restart miasto-nocy
    ```
 
-Google wymaga HTTPS i domeny (nie działa na samym adresie IP). Przy pierwszym wejściu przez Google gracz wybiera login,
-po którym MG doda go do gry; jeśli ustawiono `REGISTER_CODE`, podaje też kod. Jedno konto Google może być połączone
-tylko z jednym kontem w grze.
+Google wymaga HTTPS i domeny (nie działa na samym adresie IP). Przy pierwszym wejściu przez Google gracz wybiera nazwę
+gracza; jeśli ustawiono `REGISTER_CODE`, podaje też kod. Jedno konto Google może być połączone tylko z jednym kontem
+w grze. Jeśli ktoś ma już konto założone e-mailem na ten sam adres, Google go nie przejmie – trzeba zalogować się
+hasłem i połączyć Google w karcie „Konto”.
+
+### Reset zapomnianego hasła
+
+Serwer nie wysyła e-maili, więc hasło resetuje administrator na VPS (zatrzymaj serwer, bo zapisuje bazę):
+
+```bash
+sudo systemctl stop miasto-nocy
+sudo -u miasto DATA_DIR=/var/lib/miasto-nocy node /opt/miasto-nocy/tools/reset-password.js gracz@example.com
+sudo systemctl start miasto-nocy
+```
+
+Skrypt wypisze hasło tymczasowe; gracz zmienia je potem w karcie „Konto”.
 
 ### Aktualizacja
 
@@ -120,7 +135,7 @@ Cały stan to jeden plik: `/var/lib/miasto-nocy/db.json`. Wystarczy go kopiować
 ## Pierwsze kroki przy stole
 
 1. MG i gracze zakładają konta.
-2. Gracze tworzą postacie w lobby („+ nowa postać”) i podają MG swoje loginy.
+2. Gracze tworzą postacie w lobby („+ nowa postać”) i podają MG swój e-mail albo nazwę gracza.
 3. MG zakłada grę, w zakładce **Kampania** dodaje graczy, tworzy drużyny i przydziela postacie.
 4. Gracze wchodzą do gry z lobby – widzą swoją drużynę, mapę, tackę z kośćmi i wspólny świat.
 
@@ -137,5 +152,6 @@ server.js          serwer HTTP + WebSocket, konta, uprawnienia, zapis bazy
 public/index.html  układ i wygląd
 public/app.js      logika stołu w przeglądarce
 test/smoke.js      test dymny (npm test)
+tools/             reset hasła z konsoli
 deploy/            przykładowa usługa systemd i konfiguracja nginx
 ```

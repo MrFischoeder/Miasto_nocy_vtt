@@ -361,7 +361,7 @@ $('#tAdd').onclick=async()=>{const r=await form('Nowa drużyna',[['name','Nazwa'
 function tab(n){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
 $$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));$('#role').textContent=GM?'Mistrz Gry':'gracz';$('#role').className='badge'+(GM?' gm':'');
- $('#userN').textContent=ME?.login||'';$('#myLogin').textContent=ME?.login||''}
+ $('#userN').textContent=ME?.login||''}
 
 /* ---------- ekrany: logowanie, lobby, gra ---------- */
 function showScreen(n){$('#auth').classList.toggle('hide',n!=='auth');$('#lobby').classList.toggle('hide',n!=='lobby');$('#game').classList.toggle('hide',n!=='game');
@@ -371,6 +371,7 @@ let ACC=null;
 const MSG={'blad-google-anulowano':'Logowanie przez Google zostało przerwane.','blad-google-stan':'Sesja logowania wygasła – spróbuj jeszcze raz.',
  'blad-google-blad':'Google nie potwierdził logowania. Spróbuj ponownie.','blad-google-email':'Adres e-mail konta Google nie jest potwierdzony.',
  'blad-google-zajete':'To konto Google jest już połączone z innym kontem w grze.','blad-google-wylaczone':'Logowanie przez Google nie jest włączone na tym serwerze.',
+ 'blad-google-email-zajety':'Konto z tym adresem e-mail już istnieje. Zaloguj się e-mailem i hasłem, a potem połącz Google w karcie „Konto”.',
  'blad-za-duzo':'Za dużo prób. Odczekaj kilka minut.','konto-polaczone':'Konto Google zostało połączone.'};
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(async r=>({ok:r.ok,j:await r.json().catch(()=>({}))}));
 function atab(n){$$('.atabs button').forEach(b=>{const on=b.dataset.a===n;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
@@ -385,18 +386,21 @@ async function showAuth(){showScreen('auth');$('#mode').textContent='niezalogowa
 async function authSubmit(f,url,body){$('#authE').textContent='';const btn=f.querySelector('button.pri');btn.disabled=true;
  try{const r=await post(url,body);if(!r.ok)return $('#authE').textContent=r.j.error||'Błąd';f.reset();ACC=r.j.user;connect()}
  catch(err){$('#authE').textContent='Serwer nie odpowiada.'}finally{btn.disabled=false}}
-$('#loginF').addEventListener('submit',e=>{e.preventDefault();const f=e.target;authSubmit(f,'/api/login',{login:f.login.value,pass:f.pass.value})});
+$('#loginF').addEventListener('submit',e=>{e.preventDefault();const f=e.target;authSubmit(f,'/api/login',{email:f.email.value,pass:f.pass.value})});
 $('#regF').addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.pass.value!==f.pass2.value)return $('#authE').textContent='Hasła się różnią.';
- authSubmit(f,'/api/register',{login:f.login.value,pass:f.pass.value,pass2:f.pass2.value,code:f.code.value})});
+ authSubmit(f,'/api/register',{email:f.email.value,login:f.login.value,pass:f.pass.value,pass2:f.pass2.value,code:f.code.value})});
 $('#finF').addEventListener('submit',e=>{e.preventDefault();const f=e.target;authSubmit(f,'/api/google/finish',{login:f.login.value,code:f.code.value})});
 $('#finX').onclick=async()=>{await post('/api/google/cancel').catch(()=>{});$('#finF').reset();showAuth()};
 $('#logout').onclick=async()=>{await post('/api/logout').catch(()=>{});wantGame=null;ACC=null;if(ws){ws.onclose=null;ws.close()}cache={};atab('login');showAuth()};
 async function loadAccount(){const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(j?.user){ACC=j.user;ACC.googleOn=j.googleOn}renderAccount()}
-function renderAccount(){if(!ACC)return;$('#myLogin').textContent=ACC.login;
- $('#aG').innerHTML=ACC.google?`<p>Połączone z Google: <b>${esc(ACC.email)}</b></p>${ACC.hasPass?'<button class="sm" id="gUn">Odłącz Google</button>':'<p class="mut">Logujesz się tylko przez Google. Ustaw hasło, jeśli chcesz mieć też logowanie loginem.</p>'}`
+function renderAccount(){if(!ACC)return;const pf=$('#profF');if(!pf.contains(document.activeElement)){pf.login.value=ACC.login;pf.email.value=ACC.email||''}$('#profOld').classList.toggle('hide',!ACC.hasPass);
+ $('#aG').innerHTML=ACC.google?`<p>Połączone z Google: <b>${esc(ACC.googleEmail)}</b></p>${ACC.hasPass&&ACC.email?'<button class="sm" id="gUn">Odłącz Google</button>':'<p class="mut">Logujesz się tylko przez Google. Ustaw hasło poniżej, jeśli chcesz logować się też e-mailem.</p>'}`
   :ACC.googleOn?'<a class="gbtn" href="/auth/google?mode=link"><span class="g">G</span>Połącz z kontem Google</a><p class="mut">Potem zalogujesz się jednym kliknięciem.</p>':'';
  $('#pwT').textContent=ACC.hasPass?'Zmień hasło':'Ustaw hasło';$('#pwOld').classList.toggle('hide',!ACC.hasPass);$('#pwF').old.required=ACC.hasPass}
-$('#aG').addEventListener('click',async e=>{if(e.target.id!=='gUn')return;if(!await ask('Odłączyć Google?','Będziesz logować się tylko loginem i hasłem.'))return;
+$('#profF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+ const r=await post('/api/profile',{login:f.login.value.trim(),email:f.email.value.trim(),old:f.old.value}).catch(()=>null);
+ toast(r?.ok?'Dane konta zapisane.':(r?.j.error||'Nie udało się zapisać.'));if(r?.ok){f.old.value='';ACC={...ACC,...r.j.user};renderAccount();$('#userN').textContent=ACC.login}});
+$('#aG').addEventListener('click',async e=>{if(e.target.id!=='gUn')return;if(!await ask('Odłączyć Google?','Będziesz logować się tylko e-mailem i hasłem.'))return;
  const r=await post('/api/google/unlink');toast(r.ok?'Google odłączone.':(r.j.error||'Nie udało się.'));if(r.ok){ACC={...ACC,...r.j.user};renderAccount()}});
 $('#pwF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(f.pass.value!==f.pass2.value)return toast('Nowe hasła się różnią.');
  const r=await post('/api/password',{old:f.old.value,pass:f.pass.value}).catch(()=>null);

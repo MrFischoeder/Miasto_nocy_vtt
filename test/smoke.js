@@ -41,7 +41,7 @@ async function googleFlow(code, cookie = '', mode = '') {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function account(login) {
-  const r = await fetch(BASE + '/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, pass: 'haslo-testowe' }) });
+  const r = await fetch(BASE + '/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: login + '@test.pl', login, pass: 'haslo-testowe' }) });
   assert.strictEqual(r.status, 200, 'rejestracja ' + login);
   return r.headers.get('set-cookie').split(';')[0];
 }
@@ -64,12 +64,18 @@ function client(cookie) {
   for (let i = 0; i < 50; i++) { try { await fetch(BASE + '/healthz'); break; } catch (e) { await sleep(100); } }
   const gmC = await account('mistrz'), p1C = await account('gracz1'), p2C = await account('gracz2');
 
-  const bad = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'mistrz', pass: 'zle-haslo' }) });
+  const bad = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'mistrz@test.pl', pass: 'zle-haslo' }) });
   assert.strictEqual(bad.status, 401, 'złe hasło odrzucone');
 
   const noOrigin = new WebSocket(`ws://127.0.0.1:${PORT}/ws`, { headers: { Cookie: gmC, Origin: 'http://evil.example' } });
   await new Promise(r => { noOrigin.on('error', r); noOrigin.on('unexpected-response', r); });
 
+  const post = (u, b, c = '') => fetch(BASE + u, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: c }, body: JSON.stringify(b) });
+  assert.strictEqual((await post('/api/register', { email: 'MISTRZ@test.pl', login: 'inny', pass: 'haslo-testowe' })).status, 400, 'e-mail jest unikalny');
+  assert.strictEqual((await post('/api/register', { email: 'zly-adres', login: 'inny', pass: 'haslo-testowe' })).status, 400, 'zły e-mail odrzucony');
+  assert.strictEqual((await post('/api/login', { email: 'Gracz1@Test.pl', pass: 'haslo-testowe' })).status, 200, 'logowanie e-mailem');
+  assert.strictEqual((await post('/api/profile', { login: 'Gracz Jeden', email: 'nowy@test.pl', old: 'zle' }, p1C)).status, 403, 'zmiana e-maila wymaga hasła');
+  assert.strictEqual((await post('/api/profile', { login: 'gracz1', email: 'gracz1@test.pl' }, p1C)).status, 200, 'zapis profilu');
   const gm = client(gmC), p1 = client(p1C), p2 = client(p2C);
   await Promise.all([gm.ready, p1.ready, p2.ready]);
   for (const c of [gm, p1, p2]) c.send({ op: 'lobby' });
@@ -87,7 +93,7 @@ function client(cookie) {
   await p1.wait(() => p1.msgs.some(m => m.op === 'err'), 'odmowa przed dodaniem');
 
   gm.send({ op: 'memberAdd', game: gameId, login: 'gracz1' });
-  gm.send({ op: 'memberAdd', game: gameId, login: 'GRACZ2' });
+  gm.send({ op: 'memberAdd', game: gameId, login: 'GRACZ2@test.pl' });
   await p1.wait(() => p1.lobby.length === 1, 'gracz1 widzi grę');
 
   p1.send({ op: 'put', coll: 'chars', id: 'c1', doc: { name: 'Vex', attr: { Cialo: 'B', Refleks: 'A', Umysl: 'B', Psyche: 'C' } } });
@@ -161,12 +167,15 @@ function client(cookie) {
   const me1 = await (await fetch(BASE + '/api/me', { headers: { Cookie: g2r.cookies.find(c => c.startsWith('sid=')) } })).json();
   assert.strictEqual(me1.user.login, 'gosia', 'zalogowano właściwe konto');
   assert.strictEqual(me1.user.hasPass, false, 'konto bez hasła');
-  const pw = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'gosia', pass: 'cokolwiek1' }) });
+  const pw = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'gsub1@example.com', pass: 'cokolwiek1' }) });
   assert.strictEqual(pw.status, 401, 'konto Google nie loguje się hasłem');
   const link = await googleFlow('gsub2', gmC, 'link');
   assert.strictEqual(link.loc, '/#konto-polaczone', 'połączenie Google z istniejącym kontem');
   const me2 = await (await fetch(BASE + '/api/me', { headers: { Cookie: gmC } })).json();
-  assert.ok(me2.user.google && me2.user.email === 'gsub2@example.com', 'konto MG ma Google');
+  assert.ok(me2.user.google && me2.user.googleEmail === 'gsub2@example.com' && me2.user.email === 'mistrz@test.pl', 'konto MG ma Google');
+  await post('/api/register', { email: 'kolizja@example.com', login: 'kolizja', pass: 'haslo-testowe' });
+  const clash = await googleFlow('kolizja');
+  assert.ok(clash.loc.includes('blad-google-email-zajety'), 'Google nie przejmuje konta z tym samym e-mailem');
   const dup = await googleFlow('gsub1', p1C, 'link');
   assert.ok(dup.loc.includes('blad-google-zajete'), 'jedno konto Google = jedno konto w grze');
 

@@ -1,0 +1,982 @@
+{
+ "format": "miasto-nocy-katalog",
+ "v": 1,
+ "name": "Broń i pancerze",
+ "items": [
+  {
+   "n": "Vesta P9 – pistolet kieszonkowy",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 300,
+   "where": "sklep",
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 3,
+    "rof": 2,
+    "mag": 8,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "bardzo łatwy do ukrycia (+1 przy ukrywaniu broni)",
+   "desc": "Lekka broń krótka – łatwo ją ukryć pod kurtką, nie zwraca uwagi ochrony w lepszych dzielnicach. Podstawa ulicznego arsenału."
+  },
+  {
+   "n": "Kordon 10 – pistolet służbowy",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 450,
+   "where": "sklep",
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 4,
+    "rof": 2,
+    "mag": 15,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "standard ochrony i taksówkarzy",
+   "desc": "Lekka broń krótka – łatwo ją ukryć pod kurtką, nie zwraca uwagi ochrony w lepszych dzielnicach. Podstawa ulicznego arsenału."
+  },
+  {
+   "n": "Sarna Twin – pistolet automatyczny",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 700,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 4,
+    "rof": 3,
+    "mag": 20,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "tryb serii",
+   "desc": "Lekka broń krótka – łatwo ją ukryć pod kurtką, nie zwraca uwagi ochrony w lepszych dzielnicach. Podstawa ulicznego arsenału."
+  },
+  {
+   "n": "Grom .44 – rewolwer",
+   "cat": "Broń",
+   "fam": "Ciężkie pistolety",
+   "kind": "weapon",
+   "price": 650,
+   "where": "sklep",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 4,
+    "rof": 1,
+    "mag": 6,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "nie zacina się; przeładowanie trwa dłużej (cała akcja)",
+   "desc": "Duży kaliber w jednej ręce. Głośne, z mocnym odrzutem, ale jeden celny strzał potrafi zakończyć rozmowę."
+  },
+  {
+   "n": "Ferrum H12 – ciężki pistolet",
+   "cat": "Broń",
+   "fam": "Ciężkie pistolety",
+   "kind": "weapon",
+   "price": 800,
+   "where": "sklep",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 4,
+    "rof": 2,
+    "mag": 10,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "desc": "Duży kaliber w jednej ręce. Głośne, z mocnym odrzutem, ale jeden celny strzał potrafi zakończyć rozmowę."
+  },
+  {
+   "n": "Kowadło .50 – pistolet magnum",
+   "cat": "Broń",
+   "fam": "Ciężkie pistolety",
+   "kind": "weapon",
+   "price": 1400,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 2,
+    "r": 5,
+    "rof": 1,
+    "mag": 7,
+    "am": -1,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "przebija lekkie osłony; odrzut – bez Atletyki 2 nie strzelasz dwa razy w rundzie",
+   "desc": "Duży kaliber w jednej ręce. Głośne, z mocnym odrzutem, ale jeden celny strzał potrafi zakończyć rozmowę."
+  },
+  {
+   "n": "Osa M5 – pistolet maszynowy",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 1100,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 5,
+    "rof": 5,
+    "mag": 30,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "desc": "Krótka broń samoczynna do walki w budynkach i z samochodu. Dużo ołowiu na krótkim dystansie."
+  },
+  {
+   "n": "Rój SMG-40 – kompaktowy",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 1300,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 4,
+    "rof": 6,
+    "mag": 40,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "magazynek kończy się błyskawicznie",
+   "desc": "Krótka broń samoczynna do walki w budynkach i z samochodu. Dużo ołowiu na krótkim dystansie."
+  },
+  {
+   "n": "Wilk PDW – osobista broń obronna",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 1800,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 6,
+    "rof": 4,
+    "mag": 30,
+    "am": -1,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "amunicja przeciwpancerna w standardzie",
+   "desc": "Krótka broń samoczynna do walki w budynkach i z samochodu. Dużo ołowiu na krótkim dystansie."
+  },
+  {
+   "n": "Taran 12 – strzelba pompowa",
+   "cat": "Broń",
+   "fam": "Strzelby",
+   "kind": "weapon",
+   "price": 800,
+   "where": "sklep",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 2,
+    "r": 3,
+    "rof": 1,
+    "mag": 6,
+    "am": 0,
+    "light": 0,
+    "sg": 1
+   },
+   "eff": "śrut",
+   "desc": "Śrut albo ciężki pocisk. Na bliski dystans nic nie robi większego wrażenia; zasięg nie daje kar przy śrucie."
+  },
+  {
+   "n": "Burza AS-12 – strzelba automatyczna",
+   "cat": "Broń",
+   "fam": "Strzelby",
+   "kind": "weapon",
+   "price": 2400,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 2,
+    "r": 3,
+    "rof": 3,
+    "mag": 10,
+    "am": 0,
+    "light": 0,
+    "sg": 1
+   },
+   "eff": "śrut; magazynek bębnowy",
+   "desc": "Śrut albo ciężki pocisk. Na bliski dystans nic nie robi większego wrażenia; zasięg nie daje kar przy śrucie."
+  },
+  {
+   "n": "Obrzyn – skrócona dwururka",
+   "cat": "Broń",
+   "fam": "Strzelby",
+   "kind": "weapon",
+   "price": 350,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 2,
+    "r": 2,
+    "rof": 2,
+    "mag": 2,
+    "am": 0,
+    "light": 1,
+    "sg": 1
+   },
+   "eff": "da się ukryć pod płaszczem; dwa strzały i przeładowanie",
+   "desc": "Śrut albo ciężki pocisk. Na bliski dystans nic nie robi większego wrażenia; zasięg nie daje kar przy śrucie."
+  },
+  {
+   "n": "Stal K-5 – karabinek",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 2200,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 8,
+    "rof": 4,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "krótka lufa – dobry w budynkach",
+   "desc": "Broń wojskowa i ochrony korporacyjnej. Celna na średni dystans, z ogniem ciągłym."
+  },
+  {
+   "n": "Bastion AR-7 – karabin szturmowy",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 2800,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 10,
+    "rof": 4,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "desc": "Broń wojskowa i ochrony korporacyjnej. Celna na średni dystans, z ogniem ciągłym."
+  },
+  {
+   "n": "Huragan BR – karabin bojowy",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 3600,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 12,
+    "rof": 3,
+    "mag": 20,
+    "am": -1,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "cięższy nabój, przebija lekkie osłony",
+   "desc": "Broń wojskowa i ochrony korporacyjnej. Celna na średni dystans, z ogniem ciągłym."
+  },
+  {
+   "n": "Sokół L-308 – karabin wyborowy",
+   "cat": "Broń",
+   "fam": "Broń wyborowa",
+   "kind": "weapon",
+   "price": 4200,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 2,
+    "r": 20,
+    "rof": 1,
+    "mag": 5,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "z lunetą",
+   "desc": "Broń dalekiego zasięgu z optyką. Wymaga przygotowania stanowiska; w ciasnych pomieszczeniach bezużyteczna."
+  },
+  {
+   "n": "Kruk DMR – karabin strzelca wyborowego",
+   "cat": "Broń",
+   "fam": "Broń wyborowa",
+   "kind": "weapon",
+   "price": 5200,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 2,
+    "r": 16,
+    "rof": 2,
+    "mag": 10,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "półautomat z lunetą",
+   "desc": "Broń dalekiego zasięgu z optyką. Wymaga przygotowania stanowiska; w ciasnych pomieszczeniach bezużyteczna."
+  },
+  {
+   "n": "Igła .50 – karabin przeciwsprzętowy",
+   "cat": "Broń",
+   "fam": "Broń wyborowa",
+   "kind": "weapon",
+   "price": 11000,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 4,
+    "c": 2,
+    "r": 30,
+    "rof": 1,
+    "mag": 5,
+    "am": -2,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "przebija ściany i karoserie; tylko z dwójnogu albo podparcia",
+   "desc": "Broń dalekiego zasięgu z optyką. Wymaga przygotowania stanowiska; w ciasnych pomieszczeniach bezużyteczna."
+  },
+  {
+   "n": "Młot LKM – lekki karabin maszynowy",
+   "cat": "Broń",
+   "fam": "Broń ciężka",
+   "kind": "weapon",
+   "price": 8000,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 12,
+    "rof": 6,
+    "mag": 100,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "ciężki, zwykle z dwójnogiem",
+   "desc": "Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny."
+  },
+  {
+   "n": "Grad GL – granatnik",
+   "cat": "Broń",
+   "fam": "Broń ciężka",
+   "kind": "weapon",
+   "price": 6000,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 10,
+    "rof": 1,
+    "mag": 6,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "pocisk wybucha w polu trafienia i na sąsiednich (obr. −1 obok)",
+   "desc": "Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny."
+  },
+  {
+   "n": "Pochodnia – miotacz ognia",
+   "cat": "Broń",
+   "fam": "Broń ciężka",
+   "kind": "weapon",
+   "price": 5500,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 2,
+    "r": 2,
+    "rof": 1,
+    "mag": 10,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "podpala: cel płonie (obr. 1 co rundę, aż ugasi akcją); zbiornik może wybuchnąć przy trafieniu krytycznym w plecy",
+   "desc": "Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny."
+  },
+  {
+   "n": "Bazylika RPG – wyrzutnia rakiet",
+   "cat": "Broń",
+   "fam": "Broń ciężka",
+   "kind": "weapon",
+   "price": 15000,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 4,
+    "c": 2,
+    "r": 15,
+    "rof": 1,
+    "mag": 1,
+    "am": -2,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "wybuch na polu trafienia i sąsiednich; skuteczna przeciw pojazdom",
+   "desc": "Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny."
+  },
+  {
+   "n": "Iskra SP – pistolet smart",
+   "cat": "Broń",
+   "fam": "Broń smart",
+   "kind": "weapon",
+   "price": 1600,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 5,
+    "rof": 2,
+    "mag": 16,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "z sprzęgiem broni smart pociski omijają osłony częściowe (cel nie ma premii z osłony)",
+   "desc": "Broń z modułem naprowadzania. Pełny efekt tylko z sprzęgiem broni smart (wszczep) albo rękawicą sterującą."
+  },
+  {
+   "n": "Rój-S – pistolet maszynowy smart",
+   "cat": "Broń",
+   "fam": "Broń smart",
+   "kind": "weapon",
+   "price": 3200,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 6,
+    "rof": 5,
+    "mag": 40,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "z sprzęgiem broni smart pociski omijają osłony częściowe",
+   "desc": "Broń z modułem naprowadzania. Pełny efekt tylko z sprzęgiem broni smart (wszczep) albo rękawicą sterującą."
+  },
+  {
+   "n": "Sowa SR – karabin smart",
+   "cat": "Broń",
+   "fam": "Broń smart",
+   "kind": "weapon",
+   "price": 7500,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 14,
+    "rof": 3,
+    "mag": 20,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "z sprzęgiem broni smart pociski omijają osłony częściowe; namierza cel przez dym",
+   "desc": "Broń z modułem naprowadzania. Pełny efekt tylko z sprzęgiem broni smart (wszczep) albo rękawicą sterującą."
+  },
+  {
+   "n": "Nóż bojowy",
+   "cat": "Broń",
+   "fam": "Broń biała",
+   "kind": "weapon",
+   "price": 50,
+   "where": "sklep",
+   "w": {
+    "k": "melee",
+    "d": 1,
+    "c": 2,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
+  },
+  {
+   "n": "Pałka teleskopowa",
+   "cat": "Broń",
+   "fam": "Broń biała",
+   "kind": "weapon",
+   "price": 60,
+   "where": "sklep",
+   "w": {
+    "k": "melee",
+    "d": 1,
+    "c": 3,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 0,
+    "light": 1,
+    "sg": 0
+   },
+   "eff": "składa się do kieszeni",
+   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
+  },
+  {
+   "n": "Maczeta",
+   "cat": "Broń",
+   "fam": "Broń biała",
+   "kind": "weapon",
+   "price": 120,
+   "where": "sklep",
+   "w": {
+    "k": "melee",
+    "d": 2,
+    "c": 2,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
+  },
+  {
+   "n": "Kij bejsbolowy / łom",
+   "cat": "Broń",
+   "fam": "Broń biała",
+   "kind": "weapon",
+   "price": 40,
+   "where": "sklep",
+   "w": {
+    "k": "melee",
+    "d": 2,
+    "c": 4,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 1,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "obuch",
+   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
+  },
+  {
+   "n": "Katana z kompozytu",
+   "cat": "Broń",
+   "fam": "Broń biała",
+   "kind": "weapon",
+   "price": 900,
+   "where": "sklep",
+   "w": {
+    "k": "melee",
+    "d": 2,
+    "c": 2,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
+  },
+  {
+   "n": "Monoostrze",
+   "cat": "Broń",
+   "fam": "Broń biała",
+   "kind": "weapon",
+   "price": 4500,
+   "where": "czarny rynek",
+   "w": {
+    "k": "melee",
+    "d": 2,
+    "c": 2,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": -2,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "krawędź o grubości cząsteczki – tnie pancerz",
+   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
+  },
+  {
+   "n": "Pałka paraliżująca",
+   "cat": "Broń",
+   "fam": "Broń biała",
+   "kind": "weapon",
+   "price": 500,
+   "where": "sklep",
+   "w": {
+    "k": "melee",
+    "d": 1,
+    "c": 4,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "trafienie: cel testuje Wytrzymałość albo traci następną akcję",
+   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
+  },
+  {
+   "n": "Młot udarowy",
+   "cat": "Broń",
+   "fam": "Broń biała",
+   "kind": "weapon",
+   "price": 2500,
+   "where": "czarny rynek",
+   "w": {
+    "k": "melee",
+    "d": 3,
+    "c": 4,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 1,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "ciężki – wymaga Impetu 2",
+   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
+  },
+  {
+   "n": "Noże do rzucania (3 szt.)",
+   "cat": "Broń",
+   "fam": "Broń miotana i granaty",
+   "kind": "weapon",
+   "price": 60,
+   "where": "sklep",
+   "w": {
+    "k": "throw",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 0,
+    "mag": 3,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "desc": "Broń miotana i ładunki. Rzut testuje Sprawność, zasięg zależy od siły ramienia."
+  },
+  {
+   "n": "Granat odłamkowy",
+   "cat": "Broń",
+   "fam": "Broń miotana i granaty",
+   "kind": "weapon",
+   "price": 250,
+   "where": "czarny rynek",
+   "w": {
+    "k": "throw",
+    "d": 3,
+    "c": 3,
+    "r": 3,
+    "rof": 0,
+    "mag": 1,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "wybuch na polu trafienia i sąsiednich (obr. −1 obok)",
+   "desc": "Broń miotana i ładunki. Rzut testuje Sprawność, zasięg zależy od siły ramienia."
+  },
+  {
+   "n": "Granat błyskowo-hukowy",
+   "cat": "Broń",
+   "fam": "Broń miotana i granaty",
+   "kind": "weapon",
+   "price": 150,
+   "where": "czarny rynek",
+   "w": {
+    "k": "throw",
+    "d": 0,
+    "c": 0,
+    "r": 3,
+    "rof": 0,
+    "mag": 1,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "oślepia i ogłusza: cele w polu i obok tracą następną akcję (test Wytrzymałości, by tego uniknąć)",
+   "desc": "Broń miotana i ładunki. Rzut testuje Sprawność, zasięg zależy od siły ramienia."
+  },
+  {
+   "n": "Granat EMP",
+   "cat": "Broń",
+   "fam": "Broń miotana i granaty",
+   "kind": "weapon",
+   "price": 600,
+   "where": "czarny rynek",
+   "w": {
+    "k": "throw",
+    "d": 0,
+    "c": 0,
+    "r": 3,
+    "rof": 0,
+    "mag": 1,
+    "am": 0,
+    "light": 0,
+    "sg": 0
+   },
+   "eff": "wyłącza elektronikę na 1 rundę; wszczepy celów w zasięgu – test Techniki albo nie działają przez rundę",
+   "desc": "Broń miotana i ładunki. Rzut testuje Sprawność, zasięg zależy od siły ramienia."
+  },
+  {
+   "n": "Granat dymny",
+   "cat": "Broń",
+   "fam": "Broń miotana i granaty",
+   "kind": "item",
+   "price": 150,
+   "where": "sklep",
+   "eff": "zasłania linię wzroku w polu wybuchu i obok przez kilka rund"
+  },
+  {
+   "n": "Magazynek do pistoletu",
+   "cat": "Amunicja",
+   "fam": "Amunicja",
+   "kind": "item",
+   "price": 50,
+   "where": "sklep",
+   "eff": ""
+  },
+  {
+   "n": "Magazynek do pistoletu maszynowego",
+   "cat": "Amunicja",
+   "fam": "Amunicja",
+   "kind": "item",
+   "price": 80,
+   "where": "sklep",
+   "eff": ""
+  },
+  {
+   "n": "Magazynek do karabinu",
+   "cat": "Amunicja",
+   "fam": "Amunicja",
+   "kind": "item",
+   "price": 100,
+   "where": "sklep",
+   "eff": ""
+  },
+  {
+   "n": "Naboje do strzelby (6 szt.)",
+   "cat": "Amunicja",
+   "fam": "Amunicja",
+   "kind": "item",
+   "price": 40,
+   "where": "sklep",
+   "eff": ""
+  },
+  {
+   "n": "Amunicja przeciwpancerna (magazynek)",
+   "cat": "Amunicja",
+   "fam": "Amunicja",
+   "kind": "item",
+   "price": 300,
+   "where": "czarny rynek",
+   "eff": "mod. pancerza −1 (nie sumuje się z cechą broni)"
+  },
+  {
+   "n": "Amunicja gumowa (magazynek)",
+   "cat": "Amunicja",
+   "fam": "Amunicja",
+   "kind": "item",
+   "price": 60,
+   "where": "sklep",
+   "eff": "obrażenia o 1 niższe, ale nie zabijają – cel trafiony krytycznie pada nieprzytomny"
+  },
+  {
+   "n": "Amunicja zapalająca (magazynek)",
+   "cat": "Amunicja",
+   "fam": "Amunicja",
+   "kind": "item",
+   "price": 400,
+   "where": "czarny rynek",
+   "eff": "trafiony cel płonie (obr. 1 co rundę, aż ugasi akcją)"
+  },
+  {
+   "n": "Kurtka kevlarowa",
+   "cat": "Pancerz",
+   "fam": "Odzież ochronna",
+   "kind": "armor",
+   "price": 400,
+   "where": "sklep",
+   "ar": {
+    "t": 1,
+    "a": 1
+   },
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Płaszcz z wkładami",
+   "cat": "Pancerz",
+   "fam": "Odzież ochronna",
+   "kind": "armor",
+   "price": 700,
+   "where": "sklep",
+   "ar": {
+    "t": 1,
+    "a": 1,
+    "l": 1
+   },
+   "eff": "wygląda jak zwykły płaszcz",
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Kombinezon motocyklowy",
+   "cat": "Pancerz",
+   "fam": "Odzież ochronna",
+   "kind": "armor",
+   "price": 600,
+   "where": "sklep",
+   "ar": {
+    "t": 1,
+    "a": 1,
+    "l": 1
+   },
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Kamizelka kuloodporna",
+   "cat": "Pancerz",
+   "fam": "Kamizelki i hełmy",
+   "kind": "armor",
+   "price": 900,
+   "where": "sklep",
+   "ar": {
+    "t": 2
+   },
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Kamizelka taktyczna z płytami",
+   "cat": "Pancerz",
+   "fam": "Kamizelki i hełmy",
+   "kind": "armor",
+   "price": 2000,
+   "where": "czarny rynek",
+   "ar": {
+    "t": 3
+   },
+   "eff": "krępuje ruchy przy Atletyce (−1)",
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Hełm",
+   "cat": "Pancerz",
+   "fam": "Kamizelki i hełmy",
+   "kind": "armor",
+   "price": 300,
+   "where": "sklep",
+   "ar": {
+    "h": 1
+   },
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Hełm bojowy z wizjerem",
+   "cat": "Pancerz",
+   "fam": "Kamizelki i hełmy",
+   "kind": "armor",
+   "price": 1200,
+   "where": "czarny rynek",
+   "ar": {
+    "h": 2
+   },
+   "eff": "wizjer z noktowizją",
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Ciężki pancerz",
+   "cat": "Pancerz",
+   "fam": "Pancerze ciężkie",
+   "kind": "armor",
+   "price": 6000,
+   "where": "czarny rynek",
+   "ar": {
+    "h": 2,
+    "t": 3,
+    "a": 2,
+    "l": 2
+   },
+   "eff": "krępuje ruchy",
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Pancerz szturmowy z serwami",
+   "cat": "Pancerz",
+   "fam": "Pancerze ciężkie",
+   "kind": "armor",
+   "price": 18000,
+   "where": "czarny rynek",
+   "ar": {
+    "h": 3,
+    "t": 4,
+    "a": 3,
+    "l": 3
+   },
+   "eff": "serwomotory: bez kar do ruchu, ale wymaga zasilania (8 h); bez zasilania −2 do Atletyki i Szybkości",
+   "desc": "Pancerz liczy się na lokacje: głowa, tułów, ręce, nogi. Wartość odejmuje się od obrażeń trafienia w daną lokację."
+  },
+  {
+   "n": "Tarcza balistyczna",
+   "cat": "Pancerz",
+   "fam": "Tarcze",
+   "kind": "item",
+   "price": 1500,
+   "where": "czarny rynek",
+   "eff": "zajmuje rękę; daje osłonę częściową od przodu"
+  }
+ ]
+}

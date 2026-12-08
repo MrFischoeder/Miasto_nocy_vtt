@@ -68,6 +68,13 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   zamienia tekst (np. z `pdftotext -layout`) na plik do importu. Przycisk **pakiety** wczytuje gotowe listy
   z repozytorium (`public/katalog/`): **Dragi i leki** (14 dragów, 18 leków) oraz **Nowe wszczepy** (90 pozycji
   przeliczonych na zasady grupy). Opisy i tabele przeliczeń są w `docs/katalog/`.
+  **Pakiety wczytują się same:** każda gra (istniejąca i nowa) dostaje raz wszystkie pakiety z `public/katalog/`
+  (Broń i pancerze, Dragi i leki, Nowe wszczepy) oraz prywatne pakiety z serwera (`/var/lib/miasto-nocy/pakiet-katalog`,
+  wgrywane przez `deploy/pakiet.sh`). Dopisuje tylko pozycje, których w katalogu jeszcze nie ma; usunięte przez MG nie wracają.
+- **Księga.** Zakładka **Księga** pokazuje katalog gry jak podręcznik: spis treści z numerami stron, rozdziały
+  (kategorie) z czerwonymi nagłówkami, strony rodzin z ilustracją, opisem i listą „Dostępne typy” z ceną, miejscem,
+  cyberpsychozą, gniazdami i statystykami. Wyszukiwarka, przyciski **kup** / **dodaj** dla wybranej postaci
+  i **drukuj / PDF**. Ilustrację rodziny MG ustawia w edycji pozycji katalogu (pole „Ilustracja w Księdze”).
 - **Własne mapy.** MG klika pod mapą **🖼 tło i siatka**: wgrywa obrazek (PNG, JPG, WEBP, GIF do 10 MB; duże
   zdjęcia przeglądarka sama zmniejsza), ustawia liczbę kolumn i wierszy (8–60 × 6–40, przycisk dopasowuje wiersze
   do proporcji obrazka), dopasowanie i widoczność siatki. Osłony i ściany maluje się na tle jak dotąd.
@@ -204,6 +211,8 @@ w zakładce Miasto) można położyć na serwerze: wgraj ZIP do `/root` (np. `sc
 i uruchom `bash /opt/miasto-nocy/deploy/mapa.sh`. Pakiet ląduje w `/var/lib/miasto-nocy/pakiet-miasta`
 (poza repozytorium, tylko na tym serwerze), a każda gra bez mapy – istniejąca i każda nowa – dostaje go
 automatycznie, raz. Potem MG zmienia mapę po swojemu; gier, które już mają mapę, skrypt nie rusza.
+Tak samo działa prywatny pakiet katalogu do Księgi (ZIP z plikiem `*.katalog.json` i ilustracjami, pole `img`
+pozycji to nazwa pliku obrazka): `bash /opt/miasto-nocy/deploy/pakiet.sh plik.zip` (`mapa.sh` to ta sama komenda).
 
 Ręcznie, krok po kroku:
 
@@ -329,7 +338,7 @@ public/fx.js       efekty ekranu (zakłócenia, iskry, ładowanie widoku)
 public/catparse.js parser list do katalogu (przeglądarka i Node)
 test/smoke.js      test dymny (npm test)
 test/mail.js       test potwierdzania e-maila i resetu hasła
-public/katalog/    pakiety katalogu (dragi i leki, nowe wszczepy) + index.json z ich listą
+public/katalog/    pakiety katalogu (broń i pancerze, dragi i leki, nowe wszczepy) + index.json z ich listą
 docs/katalog/      opisy pakietów i tabele przeliczeń
 tools/             reset hasła z konsoli, import-catalog.js (tekst → JSON katalogu)
 tools/katalog/     skrypty, które generują pakiety i ich opisy

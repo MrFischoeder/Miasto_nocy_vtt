@@ -149,7 +149,7 @@ function renderChars(){const grp=chars.filter(inTeam).sort((a,b)=>mineC(b)-mineC
  $('#pick').innerHTML=pickL.map(c=>`<option value="${esc(c.id)}">${lab(c)}</option>`).join('')||'<option value="">—</option>';
  cur=pickL.some(c=>c.id===p)?p:(pickL.some(c=>c.id===cur)?cur:(pickL.find(mineC)?.id||pickL[0]?.id||null));if(cur)$('#pick').value=cur;
  $('#ally').innerHTML='<option value="">brak</option>'+grp.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
- renderSheet();talentHint();renderMap();renderCat();renderChat()}
+ renderSheet();talentHint();renderMap();renderCat();renderKs();renderChat()}
 $('#pick').onchange=()=>{cur=$('#pick').value;renderSheet()};
 $('#who').onchange=talentHint;
 function lvlSel(v,path,empty){return`<select data-k="${path}">${empty?'<option value="">–</option>':''}${LV.slice().reverse().map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</select>`}
@@ -657,10 +657,11 @@ function editCat(e,copy){const o=e?clone(e):{n:'',cat:$('#kC').value||'Sprzęt',
    ['ad','Uzależnia: sukcesy CUF (0 = nie)',fx.ad||''],['wm','Głód: modyfikatory na poziom',modEdit(fx.wm)],['wn','Głód: uwagi',fx.wn],['heal','Leczy obrażeń',fx.heal||''],['hs','Zdejmuje stresu',fx.hs||''],['g','Wspólna grupa (np. immunosupresanty)',fx.g]]
    .map(([k,l,v])=>`<label>${l}<input data-cf="${k}" value="${esc(v??'')}"></label>`).join('')}</div>
   ${[['purge','przerywa działanie wszystkich dragów i zjazdy (+1 stres)'],['nw','znosi głód (objawy odstawienia)'],['ther','kuracja – test CUF raz dziennie odzyskuje punkt'],['dep','po odstawieniu kara (głód stale, bez poziomów)']].map(([k,l])=>`<label class="ck"><input type="checkbox" data-cf="${k}" ${fx[k]?'checked':''}> ${l}</label>`).join('')}</details>
+  <label>Ilustracja w Księdze (z plików MG; wystarczy przy jednej pozycji rodziny)<select data-ce="img">${fileOpts(o.img)}</select></label>
   <label class="ck"><input type="checkbox" data-ce="hid" ${o.hid?'checked':''}> ukryj przed graczami</label></div>`;
  dlg.returnValue='';dlg.showModal();dlg.onclose=()=>{if(dlg.returnValue!=='ok')return;const g=k=>$(`#dlgB [data-ce="${k}"]`);
   const d={n:g('n').value.trim()||'Pozycja',cat:g('cat').value.trim()||'Inne',fam:g('fam').value.trim(),kind:g('kind').value,price:+g('price').value||0,unit:g('unit').value.trim(),where:g('where').value.trim(),
-   cp:+g('cp').value||0,slots:+g('slots').value||0,sl:+g('sl').value||0,req:g('req').value.trim(),eff:g('eff').value.trim(),desc:g('desc').value.trim(),hid:g('hid').checked};
+   cp:+g('cp').value||0,slots:+g('slots').value||0,sl:+g('sl').value||0,req:g('req').value.trim(),eff:g('eff').value.trim(),desc:g('desc').value.trim(),hid:g('hid').checked,img:g('img').value};
   if(g('hasw').checked)d.w=Object.fromEntries($$('#dlgB [data-cw]').map(i=>[i.dataset.cw,i.dataset.cw==='k'?i.value:+i.value||0]));
   if(g('hasa').checked)d.ar=Object.fromEntries($$('#dlgB [data-ca]').map(i=>[i.dataset.ca,+i.value||0]));
   const cf=k=>$(`#dlgB [data-cf="${k}"]`),F={t:parseDur(cf('t').value),m:parseMods(cf('m').value),note:cf('note').value.trim(),dt:parseDur(cf('dt').value),dm:parseMods(cf('dm').value),ds:+cf('ds').value||0,dn:cf('dn').value.trim(),
@@ -702,6 +703,47 @@ $('#kL').addEventListener('click',async ev=>{const b=ev.target.closest('button')
  if(d.ke)return editCat(get(d.ke));if(d.kc)return editCat(get(d.kc),true);
  if(d.kh){const e=get(d.kh);const{id,...r}=e;return S.put('cat/'+id,{...r,hid:!e.hid})}
  if(d.kd){const e=get(d.kd);if(await ask('Usunąć pozycję?',`„${esc(e.n)}” zniknie z katalogu.`))S.del('cat/'+e.id)}});
+
+/* ---------- Księga: katalog do czytania jak podręcznik ----------
+   Ten sam katalog gry, ułożony w rozdziały (kategorie) i strony (rodziny), ze spisem treści i ilustracjami.
+   Styl jak w PDF-ach grupy: biała kartka, pismo maszynowe, czerwone nagłówki rozdziałów. */
+let ksQ='';
+function ksBook(){const vis=catl.filter(e=>GM||!e.hid),q=ksQ.trim().toLowerCase();
+ const l=vis.filter(e=>!q||[e.n,e.fam,e.eff,e.req,e.desc,e.cat].join(' ').toLowerCase().includes(q));
+ const cats=new Map();for(const e of l){const c=e.cat||'Inne';if(!cats.has(c))cats.set(c,new Map());const f=e.fam||e.n;const m=cats.get(c);if(!m.has(f))m.set(f,[]);m.get(f).push(e)}
+ const byT=(a,b)=>(a.t||0)-(b.t||0)||(a.n||'').localeCompare(b.n||'','pl');
+ const out=[...cats].sort((a,b)=>a[0].localeCompare(b[0],'pl')).map(([c,m])=>[c,[...m].map(([f,it])=>[f,it.sort(byT)]).sort((a,b)=>(a[1][0].t||0)-(b[1][0].t||0)||a[0].localeCompare(b[0],'pl'))]);
+ let pg=2;for(const [,fs] of out)for(const x of fs)x.pg=++pg;return out}
+function ksLine(e){const w=e.w,ar=e.ar,bits=[`${(+e.price||0).toLocaleString('pl')}e$${e.unit?'/'+e.unit:''}`];
+ if(e.where)bits.push(e.where);if(e.cp)bits.push(`${e.cp}p cbrps`);if(e.slots)bits.push(`zajmuje ${e.slots} gn.`);if(e.sl)bits.push(`${e.sl} gniazd na modyfikacje`);
+ let t=bits.join(', ');
+ if(w)t+=` – ${WK[w.k]||''}: obr. ${w.d}, kryt. ${w.c}${w.am?`, mod. panc. ${w.am>0?'+':''}${w.am}`:''}${w.k!=='melee'&&w.r?`, zasięg ${w.r}`:''}${w.rof?`, szybkostr. ${w.rof}`:''}${w.mag?`, mag. ${w.mag}`:''}`;
+ if(ar)t+=` – pancerz: ${Object.entries(LOC).map(([k,n])=>`${n} ${+ar[k]||0}`).join(', ')}`;
+ return t}
+function renderKs(){if(!$('#t-ks'))return;
+ const cs=catChars(),fv=$('#ksFor').value,fo='<option value="">— wybierz postać —</option>'+cs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+ if($('#ksFor').innerHTML!==fo){$('#ksFor').innerHTML=fo;$('#ksFor').value=cs.some(c=>c.id===fv)?fv:($('#kFor').value||(!GM&&cs.find(mineC)?.id)||'')}
+ const c=$('#ksFor').value?byId($('#ksFor').value):null,book=ksBook();
+ if(!catl.length){$('#ksToc').innerHTML='';$('#ksP').innerHTML=`<div class="ksp"><p>${GM?'Katalog jest pusty – Księga powstaje z katalogu gry.':'MG nie przygotował jeszcze katalogu.'}</p></div>`;return}
+ const dots=(n,p,cls)=>`<a href="#ks-${p}" data-ksg="${p}" class="${cls}"><span>${esc(n)}</span><i></i><b>${p}</b></a>`;
+ $('#ksToc').innerHTML=`<div class="kst">SPIS TREŚCI</div>`+book.map(([cat,fs])=>dots(cat,fs[0].pg,'kstc')+fs.map(x=>dots(x[0],x.pg,'kstf')).join('')).join('')||'<p>Nic nie pasuje do wyszukiwania.</p>';
+ let h='';
+ for(const [cat,fs] of book){fs.forEach((x,i)=>{const [fam,it]=x,img=it.find(e=>e.img),desc=it.find(e=>e.desc)?.desc||'',req=[...new Set(it.map(e=>e.req).filter(Boolean))];
+   h+=`<article class="ksp" id="ks-${x.pg}">${i===0?`<h2 class="ksc">${esc(cat.toUpperCase())}</h2>`:''}<h3>${esc(fam)}</h3>
+   ${img?`<img class="ksi" src="${esc(upUrl(img.img,img.ix))}" alt="" loading="lazy">`:''}
+   ${desc?`<p class="ksd">${esc(desc)}</p>`:''}${req.length===1?`<p>Wymaga: ${esc(req[0])}.</p>`:''}
+   <p class="ksh">${it.length>1?'Dostępne typy:':'Parametry:'}</p>
+   ${it.map(e=>`<div class="ksl ${e.hid?'khid':''}"><div><b>${esc(it.length>1&&e.n.startsWith(fam+' ')?e.n.slice(fam.length+1):e.n)}:</b> ${esc(ksLine(e))}${e.eff?` – ${esc(e.eff)}`:''}${req.length>1&&e.req?` <i>(wymaga: ${esc(e.req)})</i>`:''}${e.hid?' <i>[ukryte przed graczami]</i>':''}
+     ${it.length>1&&e.desc&&e.desc!==desc?`<div class="ksd2">${esc(e.desc)}</div>`:''}</div>
+     <span class="ksb"><button class="sm" data-kb="${esc(e.id)}" ${c?'':'disabled'} title="${c?'Kup dla: '+esc(c.name):'Wybierz postać u góry'}">kup</button><button class="sm" data-ka="${esc(e.id)}" ${c?'':'disabled'}>dodaj</button>${GM?`<button class="sm" data-ke="${esc(e.id)}">edytuj</button>`:''}</span></div>`).join('')}
+   <div class="ksn">${x.pg}</div></article>`})}
+ $('#ksP').innerHTML=h}
+$('#ksQ').addEventListener('input',()=>{ksQ=$('#ksQ').value;renderKs()});
+$('#ksFor').addEventListener('change',renderKs);
+$('#ksToc').addEventListener('click',e=>{const a=e.target.closest('[data-ksg]');if(!a)return;e.preventDefault();$('#ks-'+a.dataset.ksg)?.scrollIntoView({behavior:'smooth',block:'start'})});
+$('#ksP').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,get=id=>catl.find(x=>x.id===id),c=$('#ksFor').value?byId($('#ksFor').value):null;
+ if(d.kb)return addToChar(c,get(d.kb),true);if(d.ka)return addToChar(c,get(d.ka),false);if(d.ke)return editCat(get(d.ke))});
+$('#ksPrint').onclick=()=>{document.body.classList.add('ksprint');window.print();setTimeout(()=>document.body.classList.remove('ksprint'),500)};
 
 /* ---------- czas gry, dragi i leki ----------
    Zegar gry (MG przesuwa, runda walki = 3 s) liczy działanie dragów i leków zapisanych w karcie postaci (c.fx).
@@ -982,7 +1024,7 @@ function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv();renderCity()}),
  S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),
- S.col('cat',a=>{catl=a;renderCat()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('nprop',a=>{nprop=a;renderNprop()}),S.col('city',a=>{city=a;renderCity()}),S.col('pnotes',a=>{pnotes=a;renderNotes()}),
+ S.col('cat',a=>{catl=a;renderCat();renderKs()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('nprop',a=>{nprop=a;renderNprop()}),S.col('city',a=>{city=a;renderCity()}),S.col('pnotes',a=>{pnotes=a;renderNotes()}),
  S.col('hand',a=>{handl=a;renderHand();popHand()}),S.col('files',a=>{files=a;renderHand()}),S.col('maps',a=>{mapsLib=a.sort((x,y)=>(x.name||'').localeCompare(y.name||'','pl'))})]}
 function setTeam(id){TEAM=id;bookEdit=null;bookPend=null;try{localStorage.setItem(lsKey(),id)}catch(e){}
  toks=[];logs=[];lastRoll=null;$('#push').disabled=true;$('#last').innerHTML='';attach();renderTeams();renderChars()}

@@ -462,6 +462,8 @@ function fileVisible(g, uid, id) {
   for (const grp of mg) if (g.colls[`g/${grp}/table`]?.map?.bg === id) return true;
   const cc = g.colls.city?.cfg;
   if (cc && (cc.bg === id || (cc.tiles || []).some(t => t.f === id)) && isMember(g, uid)) return true;
+  // ilustracje w Księdze (katalogu) – dla pozycji, które gracze widzą
+  if (isMember(g, uid) && Object.values(g.colls.cat || {}).some(e => e.img === id && !e.hid)) return true;
   return false;
 }
 const toGm = (g, m) => { for (const c of clients) if (c.game === g.id && c.uid === g.gm) send(c, m); };
@@ -515,11 +517,12 @@ const ID = /^[\w-]{1,40}$/;
 const GM_ONLY = { plot: 2000, npcs: 500, maps: 200 };
 // katalog sprzętu i cyborgizacji: pisze MG, czytają wszyscy w grze (poza pozycjami ukrytymi)
 const CAT_CAP = 3000, CAT_KINDS = ['cyber', 'item', 'weapon', 'armor', 'drug', 'service'];
-function cleanCat(d) {
+function cleanCat(d, g) {
   const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
   const o = { n: str(d.n, 120) || 'Pozycja', cat: str(d.cat, 60) || 'Inne', fam: str(d.fam, 120), price: n(d.price, 0, 1e9), unit: str(d.unit, 20),
     where: str(d.where, 40), cp: n(d.cp, 0, 30), slots: n(d.slots, 0, 20), sl: n(d.sl, 0, 30), req: str(d.req, 400), eff: str(d.eff, 1500),
-    desc: str(d.desc, 6000), kind: CAT_KINDS.includes(d.kind) ? d.kind : 'item', hid: !!d.hid, t: Date.now() };
+    desc: str(d.desc, 6000), kind: CAT_KINDS.includes(d.kind) ? d.kind : 'item', hid: !!d.hid, t: +d.t || Date.now(),
+    img: FILE_ID.test(d.img || '') && g?.files?.[d.img] ? d.img : '', ix: g?.files?.[d.img]?.ext || '' };
   if (d.w && typeof d.w === 'object') o.w = { k: ['gun', 'melee', 'throw'].includes(d.w.k) ? d.w.k : 'melee', d: n(d.w.d, 0, 20), c: n(d.w.c, 0, 20), r: n(d.w.r, 0, 200),
     rof: n(d.w.rof, 0, 20), mag: n(d.w.mag, 0, 500), am: n(d.w.am, -5, 5), light: d.w.light ? 1 : 0, sg: d.w.sg ? 1 : 0 };
   if (d.ar && typeof d.ar === 'object') o.ar = { h: n(d.ar.h, 0, 10), t: n(d.ar.t, 0, 10), a: n(d.ar.a, 0, 10), l: n(d.ar.l, 0, 10) };
@@ -570,6 +573,61 @@ function cleanCity(g, id, d) {
   const pts = Array.isArray(d.pts) ? d.pts.slice(0, 300).filter(p => Array.isArray(p)).map(p => [c01(p[0]), c01(p[1])]) : [];
   if (pts.length < 3) return null;
   return { ...base, pts, color: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#05d9e8', faction: str(d.faction, 120), danger: Math.max(0, Math.min(3, Math.round(+d.danger || 0))), lp: Array.isArray(d.lp) && d.lp.length === 2 ? [c01(d.lp[0]), c01(d.lp[1])] : null };
+}
+// Pakiety katalogu wczytywane do gier automatycznie: publiczne z public/katalog/ (własne opracowania grupy)
+// i prywatne z CATALOG_PACK_DIR (np. pakiet z PDF-ów grupy z ilustracjami – tylko na tym serwerze).
+// Każdy pakiet trafia do gry raz: dopisuje pozycje, których jeszcze nie ma (kategoria + nazwa). Usunięte przez MG nie wracają.
+const CATALOG_PACK_DIR = path.resolve(process.env.CATALOG_PACK_DIR || path.join(DATA_DIR, 'pakiet-katalog'));
+function catalogPacks() {
+  const out = [];
+  const readDir = (dir, tag) => {
+    let names = [];
+    try { names = fs.readdirSync(dir).filter(n => /\.katalog\.json$/.test(n)).sort(); } catch (e) { return; }
+    for (const n of names) {
+      try {
+        const j = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'));
+        if (Array.isArray(j.items)) out.push({ key: tag + n, dir, items: j.items });
+      } catch (e) { console.error('Pakiet katalogu', n, e.message); }
+    }
+  };
+  readDir(path.join(__dirname, 'public', 'katalog'), 'pub:');
+  readDir(CATALOG_PACK_DIR, 'priv:');
+  return out;
+}
+function seedCatalog(g, packs = catalogPacks()) {
+  const done = g.catPacks ??= {}, store = g.colls.cat ??= {}, files = g.files ??= {};
+  let added = 0;
+  for (const pk of packs) {
+    if (done[pk.key]) continue;
+    const have = new Set(Object.values(store).map(e => (e.cat || '') + '|' + e.n)), up = {};
+    pk.items.forEach((it, i) => {
+      if (!it || typeof it !== 'object' || Object.keys(store).length >= CAT_CAP) return;
+      const d = { ...it, t: Date.now() + i };
+      if (have.has((d.cat || 'Inne') + '|' + (d.n || 'Pozycja'))) return;
+      // ilustracja z pakietu: kopia pliku do plików gry (raz na nazwę)
+      if (typeof it.img === 'string' && /^[\w.-]{1,120}\.(jpe?g|png|webp|gif)$/i.test(it.img)) {
+        if (!(it.img in up)) {
+          up[it.img] = '';
+          try {
+            const buf = fs.readFileSync(path.join(pk.dir, path.basename(it.img))), ext = sniff(buf);
+            if (ext && Object.keys(files).length < 500) {
+              const fid = crypto.randomBytes(12).toString('base64url');
+              fs.mkdirSync(path.join(UP_DIR, g.id), { recursive: true });
+              fs.writeFileSync(path.join(UP_DIR, g.id, fid + '.' + ext), buf);
+              files[fid] = { ext, size: buf.length, name: path.basename(it.img), t: Date.now() };
+              up[it.img] = fid;
+            }
+          } catch (e) { /* brak obrazka – pozycja bez ilustracji */ }
+        }
+        d.img = up[it.img];
+      } else delete d.img;
+      store[rid()] = cleanCat(d, g); added++;
+    });
+    done[pk.key] = true;
+  }
+  if (added) console.log(`Gra „${g.name}”: dopisano do katalogu ${added} pozycji z pakietów.`);
+  save();
+  return added;
 }
 // Domyślna mapa miasta: prywatny pakiet (pakiet.json + obrazki) położony na serwerze w CITY_PACK_DIR.
 // Każda gra bez mapy dostaje go automatycznie (raz – potem MG zmienia mapę po swojemu). Pakiet nie jest częścią repozytorium.
@@ -839,7 +897,7 @@ function handle(ws, m) {
       const id = rid(), gid = rid();
       db.games[id] = { id, name, gm: uid, members: [], created: Date.now(),
         colls: { groups: { [gid]: { name: 'Drużyna 1', color: '#ff2a6d', day: '1', note: '', created: Date.now() } }, world: {}, chron: {} } };
-      seedCity(db.games[id]);
+      seedCity(db.games[id]); seedCatalog(db.games[id]);
       save(); lobbyFor(uid);
       return send(ws, { op: 'created', game: id });
     }
@@ -881,7 +939,7 @@ function handle(ws, m) {
       if (!gm) return denied('Katalog edytuje MG.');
       const store = g.colls.cat ??= {};
       if (doc && !store[id] && Object.keys(store).length >= CAT_CAP) return fail(ws, 'Katalog jest pełny (3000 pozycji).');
-      if (doc) doc = cleanCat(doc);
+      if (doc) doc = cleanCat(doc, g);
     } else if (coll === 'hand') {
       if (!gm) return denied('Handouty rozdaje MG.');
       const store = g.colls.hand ??= {};
@@ -999,7 +1057,7 @@ function handle(ws, m) {
       for (const [id, d] of docs) {
         if (!ID.test(id) || !d || typeof d !== 'object') continue;
         if (!store[id] && Object.keys(store).length >= CAT_CAP) break;
-        store[id] = cleanCat(d); added++;
+        store[id] = cleanCat(d, g); added++;
       }
       save(); resnapGame(g);
       return send(ws, { op: 'catDone', added, total: Object.keys(store).length });
@@ -1088,5 +1146,5 @@ setInterval(() => {
   }
 }, 30000).unref();
 
-for (const g of Object.values(db.games)) seedCity(g);
+{ const packs = catalogPacks(); for (const g of Object.values(db.games)) { seedCity(g); seedCatalog(g, packs); } }
 server.listen(PORT, HOST, () => console.log(`Miasto Nocy VTT działa na http://${HOST}:${PORT}`));

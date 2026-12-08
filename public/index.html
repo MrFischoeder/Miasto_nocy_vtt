@@ -133,6 +133,26 @@ label.ck{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}label.c
 .kit.khid{opacity:.6;border-left-color:#ff2a6d}
 .kit .kh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.kit .kp{font-family:"Orbitron",sans-serif;color:var(--warn)}.kit .kp.bad{color:#ff6a8d}
 .kit .kw{color:#05d9e8;font-size:13px}.kit .tools{margin-top:4px}.chip.warn{border-color:#f9a602;color:#f9a602}
+/* Księga – styl kartek z PDF-ów grupy */
+.ksw{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.ksw{grid-template-columns:1fr}.kstoc{position:static!important;max-height:none!important}}
+.ksp{background:#fbfaf6;color:#151515;font-family:Consolas,"Cascadia Mono","DejaVu Sans Mono","Courier New",monospace;font-size:14px;line-height:1.45;
+  padding:28px 34px 40px;margin:0 0 16px;box-shadow:0 2px 14px #0008;position:relative;border-radius:2px}
+.ksp h2.ksc{color:#c8102e;text-align:center;font-size:26px;letter-spacing:1px;margin:0 0 18px;font-family:inherit}
+.ksp h3{font-size:21px;margin:0 0 10px;color:#151515;font-family:inherit}
+.ksp .ksi{display:block;width:100%;max-height:260px;object-fit:cover;margin:6px 0 12px}
+.ksp p{margin:6px 0}.ksp .ksd{white-space:pre-wrap}.ksp .ksh{font-weight:bold;margin-top:12px}
+.ksl{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:3px 0;border-bottom:1px dotted #0002;font-size:13px}
+.ksl .ksd2{white-space:pre-wrap;color:#444;margin:2px 0 0 14px}.ksl.khid{opacity:.55}
+.ksb{white-space:nowrap;display:flex;gap:4px}.ksb .sm{min-height:24px;padding:1px 8px;font-size:11px;background:#fff;color:#151515;border:1px solid #8888;clip-path:none}.ksb .sm:hover{background:#c8102e;color:#fff;border-color:#c8102e}
+.ksn{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#555;font-size:12px}
+.kstoc{position:sticky;top:8px;max-height:calc(100vh - 30px);overflow:auto;padding:20px 18px}
+.kstoc .kst{color:#c8102e;text-align:center;font-weight:bold;font-size:18px;margin-bottom:10px}
+.kstoc a{display:flex;gap:4px;color:#151515;text-decoration:none;font-size:13px;align-items:baseline}
+.kstoc a i{flex:1;border-bottom:1px dotted #0006;transform:translateY(-3px)}.kstoc a:hover span{color:#c8102e}
+.kstoc a.kstc{font-weight:bold;margin-top:8px}.kstoc a.kstf{padding-left:14px}
+@media print{body.ksprint>*:not(main),body.ksprint #tabs,body.ksprint section.tab:not(#t-ks),body.ksprint .ksbar,body.ksprint .ksb{display:none!important}
+  body.ksprint{background:#fff}body.ksprint .ksw{display:block}body.ksprint .ksp{box-shadow:none;page-break-after:always;margin:0}body.ksprint .kstoc{position:static;max-height:none}}
 .kcat{margin-top:16px;border-bottom:1px solid var(--line)}.kfam{margin:10px 0 2px;color:#05d9e8}.kdesc{white-space:pre-wrap;font-size:13px}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}
 #map .c.h{background:#ff2a6d40;box-shadow:inset 0 0 10px #ff2a6d}
@@ -533,6 +553,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <button data-t="fight">Walka</button>
   <button data-t="tools">Testy specjalne</button>
   <button data-t="cat">Katalog</button>
+  <button data-t="ks">Księga</button>
   <button data-t="hand">Teczka</button>
   <button data-t="city">Miasto</button>
   <button data-t="world">Świat</button>
@@ -620,6 +641,18 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
       </ul></details>
     </div>
   </div>
+</section>
+
+<section class="tab" id="t-ks">
+  <div class="card ksbar">
+    <div class="row" style="align-items:end">
+      <div><label for="ksQ">Szukaj w Księdze</label><input id="ksQ" placeholder="np. sandevistan, strzelba, cyberoko"></div>
+      <div><label for="ksFor">Kupuję dla postaci</label><select id="ksFor"></select></div>
+      <div class="f0"><button class="sm" id="ksPrint" title="Wydruk albo zapis do PDF z przeglądarki">drukuj / PDF</button></div>
+    </div>
+    <p class="mut" style="margin:6px 0 0">Księga to katalog gry ułożony jak podręcznik. Pozycje dodaje i poprawia MG w zakładce Katalog; ilustrację rodziny ustawia w edycji pozycji.</p>
+  </div>
+  <div class="ksw"><nav id="ksToc" class="ksp kstoc"></nav><div id="ksP"></div></div>
 </section>
 
 <section class="tab" id="t-cat">

@@ -61,6 +61,17 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   zamienia tekst (np. z `pdftotext -layout`) na plik do importu. Przycisk **pakiety** wczytuje gotowe listy
   z repozytorium (`public/katalog/`): **Dragi i leki** (14 dragów, 18 leków) oraz **Nowe wszczepy** (90 pozycji
   przeliczonych na zasady grupy). Opisy i tabele przeliczeń są w `docs/katalog/`.
+- **Własne mapy.** MG klika pod mapą **🖼 tło i siatka**: wgrywa obrazek (PNG, JPG, WEBP, GIF do 10 MB; duże
+  zdjęcia przeglądarka sama zmniejsza), ustawia liczbę kolumn i wierszy (8–60 × 6–40, przycisk dopasowuje wiersze
+  do proporcji obrazka), dopasowanie i widoczność siatki. Osłony i ściany maluje się na tle jak dotąd.
+  **Biblioteka map** zapisuje mapę jako projekt (tło, siatka, osłony, nazwa sceny) i wczytuje ją później
+  dowolnej drużynie. Gracze widzą tło tylko na mapie swojej drużyny.
+- **Handouty.** Zakładka **Handouty**: MG pisze tytuł i tekst (można wkleić obrazek ze schowka), wybiera albo
+  wgrywa obrazek i odbiorców – wszystkich graczy albo wybranych. **Wyślij** dodaje handout do listy graczy
+  (z oznaczeniem „nowy” i licznikiem na zakładce), **wyślij i pokaż na ekranie** od razu otwiera go na pełnym
+  ekranie u odbiorców, **schowaj** zamyka go u wszystkich. Szkice widzi tylko MG; **kopia** pozwala szybko dać
+  podobny handout kolejnemu graczowi. Serwer wysyła handout i jego obrazek wyłącznie odbiorcom (adres pliku
+  nic nie da komuś innemu). W „Plikach MG” są wszystkie wgrane obrazki z rozmiarem i przyciskiem usuwania.
 - **Dragi i leki z działaniem w czasie.** Przycisk **zażyj** w Ekwipunku zapisuje efekt w karcie postaci
   („Dragi i leki”). Premie i kary same doliczają się do rzutów: tacka, walka, CUF, testy cyberpsychozy
   i karty inicjatywy. Token dostaje znaczek ⚗. Czas liczy **zegar gry** przy scenie: MG przesuwa go ręcznie
@@ -115,6 +126,8 @@ npm test             # test dymny: konta, Google (udawany), uprawnienia, rzuty
 | `SMTP_PORT` | `587` | `587` (STARTTLS) albo `465` (SSL) |
 | `SMTP_USER`, `SMTP_PASS` | puste | Login i hasło do skrzynki nadawczej (trzymaj tylko na serwerze) |
 | `MAIL_FROM` | puste | Nadawca, np. `Miasto Nocy <noreply@twoja-domena.pl>` |
+| `UPLOAD_MAX_MB` | `10` | Największy obrazek, jaki MG może wgrać (mapa, handout) |
+| `UPLOAD_GAME_MB` | `300` | Ile miejsca na obrazki ma jedna gra (pliki leżą w `DATA_DIR/uploads`) |
 | `RATE_LIMIT` | `20` | Ile prób logowania, rejestracji i próśb o link z jednego IP na 10 minut |
 
 Przycisk „Zaloguj się przez Google” pojawia się dopiero, gdy ustawione są wszystkie trzy: `PUBLIC_URL`, `GOOGLE_CLIENT_ID` i `GOOGLE_CLIENT_SECRET`.

@@ -224,6 +224,42 @@ function client(cookie) {
   p1.send({ op: 'catBulk', game: gameId, clear: true, docs: {} });
   await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /MG/.test(m.msg)), 'gracz nie czyści katalogu');
 
+  // pliki MG i handouty: wgrywa tylko MG, gracz widzi tylko to, co do niego trafiło
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a0c8ab6f0000000049454e44ae426082', 'hex');
+  const up = (c, body, o = BASE) => fetch(`${BASE}/api/upload?game=${gameId}&name=mapa.png`, { method: 'POST', headers: { 'Content-Type': 'image/png', Cookie: c, Origin: o }, body });
+  assert.strictEqual((await up(p1C, png)).status, 403, 'gracz nie wgrywa plików');
+  assert.strictEqual((await up(gmC, png, 'http://zla.strona')).status, 403, 'wgrywanie tylko z tej strony');
+  assert.strictEqual((await up(gmC, Buffer.from('<svg onload=alert(1)></svg>          '))).status, 415, 'tylko prawdziwe obrazki');
+  const f1 = await (await up(gmC, png)).json(), f2 = await (await up(gmC, png)).json();
+  assert.ok(f1.id && f1.ext === 'png', 'plik zapisany');
+  await gm.wait(() => gm.cache.files?.[f2.id], 'MG widzi listę plików');
+  assert.ok(!p1.cache.files, 'gracz nie dostaje listy plików');
+  const get = (c, f) => fetch(`${BASE}/up/${gameId}/${f.id}.${f.ext}`, { headers: { Cookie: c } }).then(r => r.status);
+  assert.strictEqual(await get(gmC, f1), 200, 'MG widzi plik');
+  assert.strictEqual(await get(p1C, f1), 404, 'gracz nie widzi pliku, którego nie dostał');
+  gm.send({ op: 'put', coll: 'hand', id: 'h1', doc: { title: 'List', text: 'Spotkanie o północy', img: f1.id, to: 'all', sent: false } });
+  await gm.wait(() => gm.cache.hand?.h1?.imgx === 'png', 'szkic handoutu');
+  assert.ok(!p1.cache.hand?.h1, 'szkic nie trafia do gracza');
+  const p1id = Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz1')[0], p2id = Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz2')[0];
+  gm.send({ op: 'put', coll: 'hand', id: 'h1', doc: { title: 'List', text: 'Spotkanie o północy', img: f1.id, to: [p2id, 'obcy'], sent: true, pop: Date.now() } });
+  await p2.wait(() => p2.cache.hand?.h1, 'handout dla wybranego gracza');
+  assert.deepStrictEqual(gm.cache.hand.h1.to, [p2id], 'odbiorcy tylko spośród graczy');
+  assert.ok(!p1.cache.hand?.h1, 'inny gracz go nie widzi');
+  assert.strictEqual(await get(p1C, f1), 404, 'ani obrazka');
+  assert.strictEqual(await get(p2C, f1), 200, 'odbiorca widzi obrazek');
+  gm.send({ op: 'put', coll: 'hand', id: 'h1', doc: { ...gm.cache.hand.h1, to: 'all' } });
+  await p1.wait(() => p1.cache.hand?.h1, 'handout dla wszystkich');
+  gm.send({ op: 'put', coll: `g/${g1}/table`, id: 'map', doc: { cells: '', bg: f2.id, bgx: 'png', w: 30, h: 20 } });
+  await p1.wait(() => p1.cache[`g/${g1}/table`]?.map?.bg === f2.id, 'tło mapy');
+  assert.strictEqual(await get(p1C, f2), 200, 'drużyna widzi tło swojej mapy');
+  assert.strictEqual(await get(p2C, f2), 404, 'inna drużyna nie widzi cudzej mapy');
+  e0 = p1.msgs.filter(m => m.op === 'err').length;
+  p1.send({ op: 'put', coll: 'hand', id: 'h2', doc: { title: 'x', to: 'all', sent: true } });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'gracz nie rozdaje handoutów');
+  gm.send({ op: 'fileDel', game: gameId, id: f2.id });
+  await gm.wait(() => !gm.cache.files[f2.id], 'usunięcie pliku');
+  assert.strictEqual(await get(gmC, f2), 404, 'usunięty plik znika');
+
   e0 = p2.msgs.filter(m => m.op === 'err').length;
   p2.send({ op: 'put', coll: 'chars', id: 'c1', doc: { name: 'przejęta' } });
   await p2.wait(() => p2.msgs.filter(m => m.op === 'err').length > e0, 'cudza postać chroniona');

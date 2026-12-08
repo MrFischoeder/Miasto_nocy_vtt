@@ -430,15 +430,85 @@ const server = http.createServer((req, res) => {
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (req.method === 'GET' && (p === '/auth/google' || p === '/auth/google/callback'))
     return googleRoute(req, res, p, q).catch(e => { console.error(e); redirect(res, '/#blad-google-blad'); });
+  if (p === '/api/upload' && req.method === 'POST') return upload(req, res, q).catch(e => { console.error(e); json(req, res, 500, { error: 'Błąd serwera' }); });
+  if (p.startsWith('/up/') && (req.method === 'GET' || req.method === 'HEAD')) return serveUpload(req, res, p);
   if (p.startsWith('/api/')) return api(req, res, p).catch(e => { console.error(e); json(req, res, 500, { error: 'Błąd serwera' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   serveStatic(req, res, p);
 });
 
+
+/* ---------------- pliki MG: tła map i handouty ---------------- */
+const UP_DIR = path.join(DATA_DIR, 'uploads');
+const UP_MAX = +(process.env.UPLOAD_MAX_MB || 10) * 1048576;
+const UP_GAME_MAX = +(process.env.UPLOAD_GAME_MB || 300) * 1048576;
+const UP_TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+const FILE_ID = /^[\w-]{6,40}$/;
+// typ rozpoznajemy po zawartości, nie po nazwie ani nagłówku
+const sniff = b => b.length < 12 ? null : b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 ? 'png' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'jpg'
+  : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : b.toString('latin1', 0, 4) === 'GIF8' ? 'gif' : null;
+function readRaw(req, max) {
+  return new Promise((ok, bad) => {
+    const parts = []; let n = 0;
+    req.on('data', c => { n += c.length; if (n > max) { bad(new Error('big')); req.destroy(); } else parts.push(c); });
+    req.on('end', () => ok(Buffer.concat(parts))); req.on('error', bad);
+  });
+}
+// gracz widzi plik tylko wtedy, gdy jest w handoucie, który do niego trafił, albo w tle mapy jego drużyny
+function fileVisible(g, uid, id) {
+  if (g.gm === uid) return true;
+  const mg = myGroups(g, uid);
+  for (const [hid, h] of Object.entries(g.colls.hand || {})) if (h.img === id && docVisible(g, uid, 'hand', { ...h, id: hid }, mg)) return true;
+  for (const grp of mg) if (g.colls[`g/${grp}/table`]?.map?.bg === id) return true;
+  return false;
+}
+const toGm = (g, m) => { for (const c of clients) if (c.game === g.id && c.uid === g.gm) send(c, m); };
+async function upload(req, res, q) {
+  const u = sessionUser(req), g = db.games[q.get('game') || ''];
+  let sameSite = false;
+  try { sameSite = !!req.headers.origin && new URL(req.headers.origin).host === req.headers.host; } catch (e) { /* zły nagłówek */ }
+  if (!sameSite) return json(req, res, 403, { error: 'Zły adres strony.' });
+  if (!u) return json(req, res, 401, { error: 'Zaloguj się.' });
+  if (!g || g.gm !== u.id) return json(req, res, 403, { error: 'Pliki wgrywa MG tej gry.' });
+  const files = g.files ??= {};
+  if (Object.keys(files).length >= 500) return json(req, res, 413, { error: 'Ta gra ma już 500 plików – usuń niepotrzebne.' });
+  let buf;
+  try { buf = await readRaw(req, UP_MAX); } catch (e) { return json(req, res, 413, { error: `Plik jest za duży (maks. ${UP_MAX / 1048576} MB).` }); }
+  const ext = sniff(buf);
+  if (!ext) return json(req, res, 415, { error: 'To nie jest obrazek PNG, JPG, WEBP ani GIF.' });
+  const used = Object.values(files).reduce((n, f) => n + f.size, 0);
+  if (used + buf.length > UP_GAME_MAX) return json(req, res, 413, { error: `Brak miejsca: gra może mieć ${UP_GAME_MAX / 1048576} MB plików. Usuń niepotrzebne.` });
+  const id = crypto.randomBytes(12).toString('base64url');
+  await fs.promises.mkdir(path.join(UP_DIR, g.id), { recursive: true });
+  await fs.promises.writeFile(path.join(UP_DIR, g.id, id + '.' + ext), buf);
+  files[id] = { ext, size: buf.length, name: str(q.get('name'), 120) || 'obrazek', t: Date.now() };
+  save();
+  toGm(g, { op: 'upd', coll: 'files', id, doc: files[id] });
+  return json(req, res, 200, { id, ext, size: buf.length });
+}
+function serveUpload(req, res, p) {
+  const m = p.match(/^\/up\/([\w-]{1,40})\/([\w-]{6,40})\.(png|jpg|webp|gif)$/), u = sessionUser(req);
+  const g = m && db.games[m[1]], f = g?.files?.[m[2]];
+  if (!u || !f || f.ext !== m[3] || !isMember(g, u.id) || !fileVisible(g, u.id, m[2])) {
+    res.writeHead(404, { ...secHeaders(req), 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Nie znaleziono');
+  }
+  fs.readFile(path.join(UP_DIR, g.id, m[2] + '.' + f.ext), (e, buf) => {
+    if (e) { res.writeHead(404, secHeaders(req)); return res.end(); }
+    res.writeHead(200, { ...secHeaders(req), 'Content-Type': UP_TYPES[f.ext], 'Cache-Control': 'private, max-age=86400' });
+    res.end(req.method === 'HEAD' ? undefined : buf);
+  });
+}
+function cleanHand(g, d) {
+  const sent = !!d.sent;
+  return { title: str(d.title, 120) || 'Handout', text: str(d.text, MAX_TEXT), img: FILE_ID.test(d.img || '') && g.files?.[d.img] ? d.img : '', imgx: FILE_ID.test(d.img || '') && g.files?.[d.img]?.ext || '',
+    to: d.to === 'all' ? 'all' : [...new Set((Array.isArray(d.to) ? d.to : []).filter(x => g.members.includes(x)))],
+    sent, pop: sent ? Math.max(0, Math.min(Date.now() + 5000, Math.round(+d.pop || 0))) : 0, t: Date.now() };
+}
+
 /* ---------------- logika gier ---------------- */
 const ID = /^[\w-]{1,40}$/;
 // notatnik MG: drzewo przygody i kartoteka NPC – nigdy nie trafiają do graczy
-const GM_ONLY = { plot: 2000, npcs: 500 };
+const GM_ONLY = { plot: 2000, npcs: 500, maps: 200 };
 // katalog sprzętu i cyborgizacji: pisze MG, czytają wszyscy w grze (poza pozycjami ukrytymi)
 const CAT_CAP = 3000, CAT_KINDS = ['cyber', 'item', 'weapon', 'armor', 'drug', 'service'];
 function cleanCat(d) {
@@ -490,6 +560,7 @@ function docVisible(g, uid, coll, doc, mg) {
   if (coll === 'groups') return mg.has(doc.id);
   if (coll === 'world') return !(doc.vis || []).length || doc.vis.some(x => mg.has(x));
   if (coll === 'cat') return !doc.hid;
+  if (coll === 'hand') return !!doc.sent && (doc.to === 'all' || (doc.to || []).includes(uid));
   if (coll === 'chron') {
     if (mg.has(doc.team)) return true;
     if (doc.status !== 'zatwierdzona') return false;
@@ -523,6 +594,7 @@ function snap(ws) {
   }
   colls.chars = {};
   for (const id of Object.keys(db.chars)) if (charVisible(g, ws.uid, id, mg)) colls.chars[id] = charOut(id);
+  if (g.gm === ws.uid) colls.files = g.files || {};
   colls.members = {};
   for (const m of [g.gm, ...g.members]) colls.members[m] = { login: db.users[m]?.login || '?', gm: m === g.gm };
   send(ws, { op: 'snap', game: { id: g.id, name: g.name, gm: g.gm, fx: fxOf(g) }, me, colls });
@@ -686,7 +758,7 @@ function handle(ws, m) {
     let doc = null;
     if (m.op === 'put') {
       if (!m.doc || typeof m.doc !== 'object' || Array.isArray(m.doc)) return fail(ws, 'Złe dane.');
-      if (JSON.stringify(m.doc).length > (/^pnotes$|\/book$/.test(coll) ? MAX_TEXT + 2000 : MAX_DOC)) return fail(ws, 'Za duży wpis.');
+      if (JSON.stringify(m.doc).length > (/^pnotes$|^hand$|\/book$/.test(coll) ? MAX_TEXT + 2000 : MAX_DOC)) return fail(ws, 'Za duży wpis.');
       doc = { ...m.doc }; delete doc.id;
     }
     let full = false;
@@ -704,6 +776,11 @@ function handle(ws, m) {
       const store = g.colls.cat ??= {};
       if (doc && !store[id] && Object.keys(store).length >= CAT_CAP) return fail(ws, 'Katalog jest pełny (3000 pozycji).');
       if (doc) doc = cleanCat(doc);
+    } else if (coll === 'hand') {
+      if (!gm) return denied('Handouty rozdaje MG.');
+      const store = g.colls.hand ??= {};
+      if (doc && !store[id] && Object.keys(store).length >= 1000) return fail(ws, 'Osiągnięto limit handoutów (1000).');
+      if (doc) doc = cleanHand(g, doc);
     } else if (coll in GM_ONLY) {
       if (!gm) return fail(ws, 'To notatki MG.');
       const store = g.colls[coll] ??= {};
@@ -791,9 +868,17 @@ function handle(ws, m) {
       const people = [g.gm, ...g.members];
       unassign(c => c.game === g.id);
       delete db.games[g.id]; save();
+      fs.promises.rm(path.join(UP_DIR, g.id), { recursive: true, force: true }).catch(e => console.error(e));
       for (const c of clients) if (c.game === g.id) kick(c, 'Gra została usunięta.');
       people.forEach(lobbyFor);
       return;
+    }
+    case 'fileDel': {
+      const id = str(m.id, 40), f = g.files?.[id];
+      if (!f) return;
+      delete g.files[id]; save();
+      fs.promises.unlink(path.join(UP_DIR, g.id, id + '.' + f.ext)).catch(() => {});
+      return toGm(g, { op: 'upd', coll: 'files', id, doc: null });
     }
     case 'memberAdd': {
       const f = findAccount(str(m.login, 254));

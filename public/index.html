@@ -51,7 +51,19 @@ main{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 /* mapa */
 .mapwrap{overflow:auto;border:1px solid #05d9e855;background:radial-gradient(circle at 50% 40%,#0d2a3a,#05030b 75%);box-shadow:inset 0 0 40px #05d9e822}
-#map{position:relative;touch-action:none;user-select:none}
+#map{position:relative;touch-action:none;user-select:none;background-repeat:no-repeat;background-position:center}
+#map.nogrid .c{border:0}
+.mdprev img{max-width:100%;max-height:220px;margin-top:8px;border:1px solid var(--line)}
+.hfiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:420px;overflow:auto}
+.hfile{margin:0;border:1px solid var(--line);padding:6px;font-size:12px}.hfile img{width:100%;height:80px;object-fit:cover;display:block}
+.hlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.hcard{border:1px solid #05d9e855;padding:8px;cursor:pointer;background:#0b0718}.hcard:hover{border-color:#05d9e8}.hcard.draft{opacity:.6;border-style:dashed}
+.hcard img{width:100%;height:150px;object-fit:cover;display:block}.htxt{height:150px;overflow:hidden;white-space:pre-wrap;font-size:13px;color:var(--mut)}
+.hmeta{margin-top:6px}
+#hview{position:fixed;inset:0;z-index:60;background:#05030be6;display:flex;align-items:center;justify-content:center;padding:20px}
+.hvbox{max-width:min(1200px,96vw);max-height:94vh;overflow:auto;background:#0b0718;border:1px solid #05d9e8;box-shadow:0 0 40px #05d9e844;padding:16px;min-width:min(420px,90vw)}
+#hvI img{max-width:100%;max-height:72vh;display:block;margin:8px auto;cursor:zoom-in}#hvI.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+#hvX{white-space:pre-wrap;margin-top:8px;line-height:1.5}
 #map .c{position:absolute;border-right:1px solid #05d9e81f;border-bottom:1px solid #05d9e81f}
 #map .c.p{background:#05d9e830;box-shadow:inset 0 0 0 1px #05d9e866}
 #map .c.f{background:#05d9e870;box-shadow:inset 0 0 8px #05d9e8}
@@ -382,6 +394,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <button class="sm" data-b="w">ściana</button>
         <button class="sm" data-b="h">zagrożenie</button>
         <button class="sm" data-b="">✋ przesuwaj</button>
+        <button class="sm" id="mapBg" title="Własny obrazek mapy, rozmiar siatki">🖼 tło i siatka</button>
+        <button class="sm" id="mapLib" title="Zapisz mapę jako projekt albo wczytaj zapisaną">biblioteka map</button>
         <button class="sm" id="addTok">+ token NPC</button>
         <button class="sm" id="clrMap">wyczyść teren</button>
       </span>
@@ -427,6 +441,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <button data-t="fight">Walka</button>
   <button data-t="tools">Testy specjalne</button>
   <button data-t="cat">Katalog</button>
+  <button data-t="hand">Handouty</button>
   <button data-t="world">Świat</button>
   <button data-t="chron">Kronika zmian</button>
   <button data-t="camp">Kampania</button>
@@ -579,6 +594,23 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
       <div id="repO" class="mut"></div>
     </div>
   </div>
+</section>
+
+<section class="tab" id="t-hand">
+  <div id="hGm" class="grid2" style="grid-template-columns:minmax(300px,1.2fr) minmax(260px,1fr);gap:14px;margin-bottom:14px">
+    <div class="card" id="hForm">
+      <div class="row" style="align-items:center"><h2 id="hMode">Nowy handout</h2><div class="f0"><button class="sm hide" id="hNew">+ nowy</button></div></div>
+      <label>Tytuł<input id="hTitle" maxlength="120" placeholder="np. List od fixera"></label>
+      <label>Tekst (możesz też wkleić tu obrazek ze schowka)<textarea id="hText" rows="7" placeholder="Wklej treść listu, wiadomości, notatki…"></textarea></label>
+      <div class="kgrid"><label>Obrazek<select id="hImg"></select></label><label>Wgraj nowy<input type="file" id="hUp" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
+      <div id="hPrev" class="mdprev"></div>
+      <fieldset style="border:1px solid var(--line);margin:8px 0"><legend class="mut">Dla kogo</legend><div id="hTo"></div></fieldset>
+      <div class="tools"><button class="pri" id="hShow" title="Wysyła i od razu otwiera u odbiorców">wyślij i pokaż na ekranie</button><button id="hSend">wyślij</button><button id="hDraft">zapisz szkic</button></div>
+    </div>
+    <div class="card"><div class="row" style="align-items:center"><h2>Pliki MG</h2><span class="mut f0" id="hUse"></span></div>
+      <p class="mut">Obrazki do map i handoutów. Gracz widzi plik tylko w handoucie, który dostał, albo jako tło mapy swojej drużyny.</p><div id="hFiles" class="hfiles"></div></div>
+  </div>
+  <div class="card"><h2>Handouty</h2><div id="hList" class="hlist"></div></div>
 </section>
 
 <section class="tab" id="t-world">
@@ -743,6 +775,9 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <li>Obrażenia: broń + 1 za każdy dodatkowy sukces. Lokacja k6: 1 nogi, 2–4 tułów, 5 ręce, 6 głowa. Odejmij pancerz lokacji (+ osłona: częściowa chroni tułów i nogi, pełna – wszystko). Broń słabsza od pancerza o 2 – nie przebija.</li>
   <li>Obrażenia ≥ próg krytyczny broni → rana krytyczna (k10, co 2 punkty ponad próg dodatkowa kość, bierz najwyższą). Rana nóg – upadek, rąk – upuszczona broń.</li>
   <li>Trafienie z broni palnej lub szóstka amunicji przy pudle → test CUF. Forsowanie z 2+ pechami zacina broń.</li></ul>
+  <h3>Mapy i handouty (MG)</h3>
+  <ul><li>Pod mapą: „🖼 tło i siatka” – własny obrazek mapy i liczba pól; „biblioteka map” – zapis i wczytywanie gotowych map.</li>
+  <li>Zakładka „Handouty”: tekst i/lub obrazek dla wszystkich albo wybranych graczy. „Wyślij i pokaż na ekranie” otwiera go od razu u odbiorców, „schowaj” zamyka.</li></ul>
   <h3>Dragi i leki</h3>
   <ul><li>Zażywasz przyciskiem „zażyj” w Ekwipunku. Efekt trafia do karty i sam dolicza się do rzutów (tacka, walka, CUF, inicjatywa); na tokenie pojawia się ⚗ (zielony – działa, fioletowy – zjazd).</li>
   <li>Czas liczy zegar przy scenie: MG przesuwa go ręcznie, a każda nowa runda walki to 3 s. Po końcu działania zaczyna się zjazd z karami, a dziennik o tym przypomina.</li>
@@ -761,6 +796,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 
 </div>
 <div id="toast" role="status"></div>
+<div id="hview" class="hide" role="dialog" aria-modal="true"><div class="hvbox"><div class="row" style="align-items:center"><h2 id="hvT"></h2><div class="f0"><button id="hvC">zamknij</button></div></div><div id="hvI"></div><div id="hvX"></div></div></div>
 <dialog id="dlg"><form method="dialog" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB" style="margin:10px 0"></div><div class="tools"><button value="ok" class="pri">OK</button><button value="no">Anuluj</button></div></form></dialog>
 
 <script src="/fx.js"></script>

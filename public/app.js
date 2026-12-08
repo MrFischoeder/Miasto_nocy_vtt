@@ -7,7 +7,7 @@ const SK={Cialo:['Atletyka','Impet','Szybkość','Wytrzymałość'],Umysl:['Wied
 const ROLES=['Nomada','Solo','Fixer','Technik','Medtechnik','Korp','Glina','Punk','Netrunner','Rocker','Inna'];
 const TRADE=[['Tanie (do 1 000 e$)',1],['Codzienne (do 2 000 e$)',2],['Drogie (do 5 000 e$)',3],['Premium (do 10 000 e$)',4],['Kosztowne (do 50 000 e$)',5],['Bardzo kosztowne (do 100 000 e$)',6],['Luksusowe (pow. 100 000 e$)',7]];
 const AVAIL=['od ręki','po godzinie','po kilku godzinach','tego samego dnia','kolejnego dnia','w następnym tygodniu','nigdy'];
-const W=24,H=16;let CS=34;
+let W=24,H=16,CS=34;
 const COLORS=['#ff2a6d','#05d9e8','#b14cff','#f9a602','#39ff88','#3d7bff','#ff6ac1','#6b6b8a'];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -72,7 +72,7 @@ const byId=id=>chars.find(c=>c.id===id);
 function attach(){unsub.forEach(f=>f&&f());unsub=[
  S.col(tp('toks'),a=>{toks=a;renderMap();renderIni()}),
  S.col(tp('log'),a=>{logs=a;renderLog()},60),
- S.doc(tp('table/map'),d=>{map=d||{cells:'',scene:''};renderMap()}),
+ S.doc(tp('table/map'),d=>{map=d||{cells:'',scene:''};applyMapSize();renderMap()}),
  S.doc(tp('table/init'),d=>{const pr=ini.round;ini=d||{list:[],cur:-1,round:0};if(GM&&pr&&ini.round>pr)advClock((ini.round-pr)*RND);renderIni()}),
  S.doc(tp('table/clock'),d=>{clock=d||{s:8*3600};renderClock()}),
  S.col(tp('book'),a=>{book=a;renderBook()})]}
@@ -212,8 +212,8 @@ $('#tokC').onclick=()=>{const c=byId(cur);if(!c||noTeam())return;if(!inTeam(c))r
 
 /* ---------- mapa ---------- */
 function cells(){const s=map.cells||'';return s.length===W*H?s:'-'.repeat(W*H)}
-function renderMap(){const m=$('#map'),box=m.parentElement.clientWidth||700;CS=Math.max(26,Math.min(44,Math.floor(box/W)));
- m.style.width=W*CS+'px';m.style.height=H*CS+'px';const cs=cells();
+function renderMap(){const m=$('#map'),box=m.parentElement.clientWidth||700;CS=Math.max(18,Math.min(44,Math.floor(box/W)));
+ m.style.width=W*CS+'px';m.style.height=H*CS+'px';m.style.backgroundImage=map.bg?`url("${upUrl(map.bg,map.bgx)}")`:'';m.style.backgroundSize=map.fit==='contain'?'contain':'100% 100%';m.classList.toggle('nogrid',map.grid===0);const cs=cells();
  let h='';for(let i=0;i<W*H;i++)h+=`<div class="c ${cs[i]==='-'?'':cs[i]}" style="left:${i%W*CS}px;top:${Math.floor(i/W)*CS}px;width:${CS}px;height:${CS}px"></div>`;
  const act=ini.list?.[ini.cur]?.id;
  h+=toks.map(t=>{const c=t.char?byId(t.char):null;const name=c?.name||t.name||'?';const mh=c?maxH(c):+t.max||0,dm=c?c.dmg:+t.dmg||0;
@@ -713,6 +713,113 @@ function fxClick(t,c){if(t.dataset.fth)return therapyTest(c.id,t.dataset.fth),tr
  if(t.dataset.take!==undefined){const it=c.items?.[+t.dataset.take];const e=it&&catl.find(x=>x.id===it.ref);takeDrug(c.id,e||{n:it?.n||'?',eff:it?.note||''},+t.dataset.take);return true}
  return false}
 
+/* ---------- pliki MG, tła map, biblioteka map i handouty ----------
+   MG wgrywa obrazki (serwer sprawdza typ i pokazuje plik tylko tym, którzy mają go widzieć).
+   Handout: tytuł, tekst, obrazek; odbiorcy – wszyscy albo wybrani gracze; „pokaż na ekranie” otwiera go od razu u odbiorców. */
+let files=[],handl=[],mapsLib=[];
+const upUrl=(id,ext)=>id&&GAME?`/up/${encodeURIComponent(GAME.id)}/${encodeURIComponent(id)}.${ext||'png'}`:'';
+const fileOf=id=>files.find(f=>f.id===id);
+const fmtMB=n=>n<102400?Math.max(1,Math.round(n/1024))+' kB':(n/1048576).toLocaleString('pl',{maximumFractionDigits:1})+' MB';
+async function prepImage(f){if(f.type==='image/gif'||f.size<=4*1048576)return f;
+ try{const bm=await createImageBitmap(f),k=Math.min(1,4096/Math.max(bm.width,bm.height));const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);
+  cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);const b=await new Promise(r=>cv.toBlob(r,'image/webp',.85));return b&&b.size<f.size?b:f}catch(e){return f}}
+async function uploadImg(f){if(!f)return null;if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type))return toast('Obsługiwane obrazki: PNG, JPG, WEBP, GIF.'),null;
+ toast('Wysyłam obrazek…');const b=await prepImage(f);
+ try{const r=await fetch(`/api/upload?game=${encodeURIComponent(GAME.id)}&name=${encodeURIComponent((f.name||'obrazek').slice(0,120))}`,{method:'POST',headers:{'Content-Type':b.type||f.type},body:b});
+  const j=await r.json().catch(()=>({}));if(!r.ok){toast(j.error||'Nie udało się wysłać pliku.');return null}toast('Obrazek zapisany.');return j}catch(e){toast('Brak połączenia z serwerem.');return null}}
+const fileOpts=sel=>'<option value="">— bez obrazka —</option>'+files.slice().sort((a,b)=>(b.t||0)-(a.t||0)).map(f=>`<option value="${esc(f.id)}" ${f.id===sel?'selected':''}>${esc(f.name)} (${fmtMB(f.size)})</option>`).join('');
+
+// ---- tło i rozmiar mapy
+const clampI=(v,lo,hi,d)=>Math.max(lo,Math.min(hi,Math.round(+v||d)));
+function applyMapSize(){W=clampI(map.w,8,60,24);H=clampI(map.h,6,40,16)}
+function resizeCells(s,ow,oh,nw,nh){let o='';for(let y=0;y<nh;y++)for(let x=0;x<nw;x++)o+=x<ow&&y<oh&&s.length===ow*oh?s[y*ow+x]:'-';return o}
+async function mapDlg(){$('#dlgT').textContent='Mapa: tło i siatka';
+ $('#dlgB').innerHTML=`<div class="wiz"><p class="mut">Wgraj własną mapę (PNG, JPG, WEBP, GIF do 10 MB) albo wybierz wcześniej wgraną. Ustaw liczbę pól tak, żeby siatka pasowała do kratek na obrazku. Gracze widzą tło tylko na mapie swojej drużyny.</p>
+ <label>Nowy obrazek<input type="file" id="mdF" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+ <label>Albo wybierz z plików<select id="mdS">${fileOpts(map.bg)}</select></label>
+ <div class="kgrid"><label>Kolumny (8–60)<input id="mdW" type="number" min="8" max="60" value="${W}"></label><label>Wiersze (6–40)<input id="mdH" type="number" min="6" max="40" value="${H}"></label>
+ <label>Dopasowanie<select id="mdFit"><option value="fill" ${map.fit!=='contain'?'selected':''}>rozciągnij na całą siatkę</option><option value="contain" ${map.fit==='contain'?'selected':''}>zachowaj proporcje</option></select></label>
+ <label>Siatka<select id="mdG"><option value="1" ${map.grid!==0?'selected':''}>widoczna</option><option value="0" ${map.grid===0?'selected':''}>ukryta (tylko osłony)</option></select></label></div>
+ <div class="tools"><button type="button" class="sm" id="mdA">dopasuj wiersze do proporcji obrazka</button></div><div id="mdP" class="mdprev"></div></div>`;
+ const prev=()=>{const f=fileOf($('#mdS').value);$('#mdP').innerHTML=f?`<img src="${esc(upUrl(f.id,f.ext))}" alt="">`:''};prev();
+ $('#mdS').onchange=prev;
+ $('#mdF').onchange=async()=>{const j=await uploadImg($('#mdF').files[0]);if(!j)return;files=[...files.filter(f=>f.id!==j.id),{id:j.id,ext:j.ext,size:j.size,name:$('#mdF').files[0].name,t:Date.now()}];$('#mdS').innerHTML=fileOpts(j.id);prev()};
+ $('#mdA').onclick=()=>{const im=$('#mdP img');if(!im?.naturalWidth)return toast('Najpierw wybierz obrazek.');$('#mdH').value=clampI(+$('#mdW').value*im.naturalHeight/im.naturalWidth,6,40,16)};
+ dlg.returnValue='';dlg.showModal();dlg.onclose=()=>{if(dlg.returnValue!=='ok')return;const f=fileOf($('#mdS').value),nw=clampI($('#mdW').value,8,60,24),nh=clampI($('#mdH').value,6,40,16);
+  const m={...map,cells:resizeCells(cells(),W,H,nw,nh),w:nw,h:nh,fit:$('#mdFit').value,grid:+$('#mdG').value,bg:f?.id||'',bgx:f?.ext||''};S.put(tp('table/map'),m)}}
+async function mapsDlg(){const r=await form('Biblioteka map MG',[['act','Co robisz?','save','select',[['save','zapisz obecną mapę jako projekt'],...mapsLib.map(x=>['load|'+x.id,`wczytaj: ${x.name}`]),...mapsLib.map(x=>['del|'+x.id,`usuń z biblioteki: ${x.name}`])]],['name','Nazwa (przy zapisie)',map.scene||'Mapa']]);
+ if(!r||r==='del')return;const[a,id]=r.act.split('|');
+ if(a==='save'){const{cells:cs,w,h,fit,grid,bg,bgx,scene,cov}=map;return S.put('maps/'+rid(),{name:(r.name||'Mapa').slice(0,80),cells:cells(),w:W,h:H,fit,grid,bg,bgx,scene,cov,t:Date.now()}).then(()=>toast('Zapisano w bibliotece map.'))}
+ const x=mapsLib.find(m=>m.id===id);if(!x)return;
+ if(a==='del'){if(await ask('Usunąć projekt mapy?',`„${esc(x.name)}” zniknie z biblioteki (obrazek zostaje w plikach).`))S.del('maps/'+id);return}
+ if(await ask('Wczytać mapę?',`„${esc(x.name)}” zastąpi mapę drużyny (osłony, tło, rozmiar). Tokeny zostają.`)){const{id:_,t,name,...m}=x;S.put(tp('table/map'),{...m,scene:m.scene||name})}}
+$('#mapBg').onclick=mapDlg;$('#mapLib').onclick=mapsDlg;
+
+// ---- handouty
+const seenKey=()=>'hseen-'+(GAME?.id||''),popKey=()=>'hpop-'+(GAME?.id||'');
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let hEdit=null,hView=null,hPop=null,hSig='';
+const toTxt=h=>h.to==='all'?'wszyscy':(h.to||[]).map(u=>members.find(m=>m.id===u)?.login||'?').join(', ')||'nikt';
+function renderHand(){if(!$('#t-hand'))return;const seen=new Set(lsGet(seenKey(),[]));
+ const mine=handl.filter(h=>h.sent).sort((a,b)=>(b.t||0)-(a.t||0)),unread=GM?0:mine.filter(h=>!seen.has(h.id+'|'+h.t)).length;
+ $('#tabs [data-t=hand]').innerHTML='Handouty'+(unread?` <span class="chip warn">${unread}</span>`:'');
+ $('#hGm').classList.toggle('hide',!GM);
+ if(GM){const used=files.reduce((n,f)=>n+(+f.size||0),0);
+  $('#hFiles').innerHTML=files.length?files.slice().sort((a,b)=>(b.t||0)-(a.t||0)).map(f=>`<figure class="hfile"><img src="${esc(upUrl(f.id,f.ext))}" alt="" loading="lazy"><figcaption>${esc(f.name)}<br><span class="mut">${fmtMB(f.size)}</span></figcaption>
+   <div class="tools"><button class="sm" data-fu="${esc(f.id)}" title="Nowy handout z tym obrazkiem">handout</button><button class="sm" data-fd="${esc(f.id)}">usuń</button></div></figure>`).join(''):'<p class="mut">Brak plików.</p>';
+  $('#hUse').textContent=`${files.length} plików · ${fmtMB(used)}`;
+  const sig=members.map(m=>m.id).join()+'|'+hEdit;if(sig!==hSig){hSig=sig;fillHandForm()}else if(document.activeElement!==$('#hImg')){const v=$('#hImg').value;$('#hImg').innerHTML=fileOpts(v)}}
+ const list=GM?handl.slice().sort((a,b)=>(b.t||0)-(a.t||0)):mine;
+ $('#hList').innerHTML=list.length?list.map(h=>{const nw=!GM&&!seen.has(h.id+'|'+h.t);return`<div class="hcard ${h.sent?'':'draft'}" data-hv="${esc(h.id)}">
+  ${h.img?`<img src="${esc(upUrl(h.img,h.imgx))}" alt="" loading="lazy">`:`<div class="htxt">${esc((h.text||'').slice(0,220))}</div>`}
+  <div class="hmeta"><b>${esc(h.title)}</b>${nw?' <span class="chip warn">nowy</span>':''}${GM?`<div class="mut">${h.sent?'dla: '+esc(toTxt(h)):'szkic – gracze nie widzą'}</div>`:''}</div>
+  ${GM?`<div class="tools"><button class="sm" data-hp="${esc(h.id)}" title="Otwiera handout od razu u odbiorców">pokaż na ekranie</button><button class="sm" data-hh="${esc(h.id)}" title="Zamyka u wszystkich">schowaj</button>
+   <button class="sm" data-he="${esc(h.id)}">edytuj</button><button class="sm" data-hc="${esc(h.id)}">kopia</button><button class="sm" data-hs="${esc(h.id)}">${h.sent?'cofnij':'wyślij'}</button><button class="sm" data-hd="${esc(h.id)}">usuń</button></div>`:''}</div>`}).join('')
+  :`<p class="mut">${GM?'Brak handoutów. Napisz pierwszy powyżej.':'MG nie dał ci jeszcze żadnego handoutu.'}</p>`;
+ if(hView&&!handl.some(h=>h.id===hView))closeHand()}
+function fillHandForm(){hSig=members.map(m=>m.id).join()+'|'+hEdit;const h=hEdit?handl.find(x=>x.id===hEdit)||{}:{};$('#hTitle').value=hEdit?h.title||'':$('#hTitle').value;
+ const pl=members.filter(m=>!m.gm),to=hEdit?h.to:($$('#hTo input:checked').map(i=>i.value)||[]);
+ $('#hImg').innerHTML=fileOpts(hEdit?h.img:$('#hImg').value);
+ $('#hTo').innerHTML=`<label class="ck"><input type="radio" name="hto" value="all" ${!hEdit||to==='all'?'checked':''}> wszyscy gracze</label><label class="ck"><input type="radio" name="hto" value="some" ${hEdit&&to!=='all'?'checked':''}> wybrani:</label>`+
+  (pl.map(m=>`<label class="ck"><input type="checkbox" value="${esc(m.id)}" ${Array.isArray(to)&&to.includes(m.id)?'checked':''}> ${esc(m.login)}</label>`).join('')||'<span class="mut">brak graczy w grze</span>');
+ if(hEdit)$('#hText').value=h.text||'';$('#hMode').textContent=hEdit?'Edycja handoutu':'Nowy handout';$('#hNew').classList.toggle('hide',!hEdit);hPrev()}
+function hPrev(){const f=fileOf($('#hImg').value);$('#hPrev').innerHTML=f?`<img src="${esc(upUrl(f.id,f.ext))}" alt="">`:''}
+function readHandForm(){const all=$('#hTo input[name=hto]:checked')?.value!=='some';const to=all?'all':$$('#hTo input[type=checkbox]:checked').map(i=>i.value);
+ return{title:$('#hTitle').value.trim()||'Handout',text:$('#hText').value,img:$('#hImg').value,to}}
+function saveHand(sent,show){const d=readHandForm();if(!d.text.trim()&&!d.img)return info('Pusty handout','Dodaj tekst albo obrazek.');
+ if(sent&&d.to!=='all'&&!d.to.length)return info('Brak odbiorców','Zaznacz graczy albo wybierz „wszyscy”.');
+ const id=hEdit||rid();S.put('hand/'+id,{...d,sent,pop:show?Date.now():0});toast(sent?(show?'Handout wysłany i pokazany na ekranie.':'Handout wysłany.'):'Zapisano szkic.');
+ hEdit=null;$('#hTitle').value='';$('#hText').value='';$('#hImg').value='';fillHandForm()}
+$('#hImg').onchange=hPrev;
+$('#hUp').onchange=async()=>{const f=$('#hUp').files[0];const j=await uploadImg(f);$('#hUp').value='';if(!j)return;files=[...files.filter(x=>x.id!==j.id),{id:j.id,ext:j.ext,size:j.size,name:f.name,t:Date.now()}];$('#hImg').innerHTML=fileOpts(j.id);hPrev()};
+$('#hText').addEventListener('paste',async e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();
+ const j=await uploadImg(it.getAsFile());if(!j)return;files=[...files.filter(x=>x.id!==j.id),{id:j.id,ext:j.ext,size:j.size,name:'wklejony obrazek',t:Date.now()}];$('#hImg').innerHTML=fileOpts(j.id);hPrev()});
+$('#hSend').onclick=()=>saveHand(true,false);$('#hShow').onclick=()=>saveHand(true,true);$('#hDraft').onclick=()=>saveHand(false,false);
+$('#hNew').onclick=()=>{hEdit=null;$('#hTitle').value='';$('#hText').value='';$('#hImg').value='';fillHandForm()};
+$('#hTo').addEventListener('change',e=>{if(e.target.type==='checkbox'&&e.target.checked)$('#hTo input[value=some]').checked=true});
+$('#t-hand').addEventListener('click',async e=>{const b=e.target.closest('button'),d=b?.dataset||{},get=id=>handl.find(h=>h.id===id);
+ if(!b){const c=e.target.closest('[data-hv]');if(c)openHand(c.dataset.hv);return}
+ if(d.hp){const h=get(d.hp);if(!h.sent&&!await ask('Wysłać?','To jest szkic – pokazanie go wyśle go do odbiorców.'))return;S.put('hand/'+h.id,{...h,sent:true,pop:Date.now()});return toast('Pokazuję na ekranach odbiorców.')}
+ if(d.hh){const h=get(d.hh);S.put('hand/'+h.id,{...h,pop:0});return}
+ if(d.he){hEdit=d.he;fillHandForm();$('#hTitle').focus();return}
+ if(d.hc){const h=get(d.hc);hEdit=null;$('#hTitle').value=h.title;$('#hText').value=h.text||'';fillHandForm();$('#hImg').innerHTML=fileOpts(h.img);hPrev();$('#hTo input[value=some]').checked=true;$$('#hTo input[type=checkbox]').forEach(i=>i.checked=false);toast('Kopia w formularzu – wybierz innego gracza i wyślij.');return}
+ if(d.hs){const h=get(d.hs);S.put('hand/'+h.id,{...h,sent:!h.sent,pop:0});return}
+ if(d.hd){if(await ask('Usunąć handout?','Zniknie także u graczy.'))S.del('hand/'+d.hd);return}
+ if(d.fu){hEdit=null;fillHandForm();$('#hImg').innerHTML=fileOpts(d.fu);hPrev();$('#hTitle').focus();return}
+ if(d.fd){const n=handl.filter(h=>h.img===d.fd).length+(map.bg===d.fd?1:0)+mapsLib.filter(m=>m.bg===d.fd).length;
+  if(await ask('Usunąć plik?',n?`Plik jest używany (${n}×: handouty / mapy) – tam zniknie obrazek.`:'Plik zostanie usunięty z serwera.'))send({op:'fileDel',game:GAME.id,id:d.fd});return}});
+function openHand(id,pop){const h=handl.find(x=>x.id===id);if(!h)return;hView=id;hPop=pop?id:null;
+ $('#hvT').textContent=h.title;$('#hvI').innerHTML=h.img?`<img src="${esc(upUrl(h.img,h.imgx))}" alt="${esc(h.title)}">`:'';$('#hvX').textContent=h.text||'';$('#hvX').classList.toggle('hide',!h.text);
+ $('#hvI').classList.remove('zoom');$('#hview').classList.remove('hide');if(!GM){const s=new Set(lsGet(seenKey(),[]));s.add(h.id+'|'+h.t);lsSet(seenKey(),[...s].slice(-500));renderHand()}}
+function closeHand(){hView=null;hPop=null;$('#hview').classList.add('hide')}
+$('#hvC').onclick=closeHand;$('#hview').addEventListener('click',e=>{if(e.target.id==='hview')closeHand();if(e.target.closest('#hvI img'))$('#hvI').classList.toggle('zoom')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hView)closeHand()});
+// „pokaż na ekranie”: każdy odbiorca otwiera handout raz dla danego pokazania
+function popHand(){if(!GAME)return;const seen=lsGet(popKey(),{});let best=null;
+ for(const h of handl){if(!h.sent||!h.pop)continue;if((seen[h.id]||0)>=h.pop)continue;if(!best||h.pop>best.pop)best=h}
+ for(const h of handl)if(hPop===h.id&&!h.pop&&!GM)closeHand();
+ if(!best)return;seen[best.id]=best.pop;lsSet(popKey(),seen);if(GM)return;if(Date.now()-best.pop<15*60000){openHand(best.id,true)}}
+
 /* ---------- testy specjalne ---------- */
 const need=()=>{const c=byId($('#who').value);if(!c)info('Brak postaci','Wybierz postać w „Gram jako”, u góry strony.');return c};
 $('#supR').onclick=()=>{const c=need();if(!c)return;const al=byId($('#ally').value);let ex=null;
@@ -755,11 +862,12 @@ function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o
 /* ---------- drużyny, świat, kronika ---------- */
 function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
  S.col('chars',a=>{chars=a.map(c=>({...c,attr:{...blank().attr,...(c.attr||{})}})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv()}),
- S.col('members',a=>{members=a;renderMembers();renderAssign();renderNotes()}),
+ S.col('members',a=>{members=a;renderMembers();renderAssign();renderNotes();renderHand()}),
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv()}),
  S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),
- S.col('cat',a=>{catl=a;renderCat()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('pnotes',a=>{pnotes=a;renderNotes()})]}
+ S.col('cat',a=>{catl=a;renderCat()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('pnotes',a=>{pnotes=a;renderNotes()}),
+ S.col('hand',a=>{handl=a;renderHand();popHand()}),S.col('files',a=>{files=a;renderHand()}),S.col('maps',a=>{mapsLib=a.sort((x,y)=>(x.name||'').localeCompare(y.name||'','pl'))})]}
 function setTeam(id){TEAM=id;bookEdit=null;bookPend=null;try{localStorage.setItem(lsKey(),id)}catch(e){}
  toks=[];logs=[];lastRoll=null;$('#push').disabled=true;$('#last').innerHTML='';attach();renderTeams();renderChars()}
 $('#team').onchange=()=>setTeam($('#team').value);

@@ -56,6 +56,23 @@ main{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax
 #map .c.p{background:#05d9e830;box-shadow:inset 0 0 0 1px #05d9e866}
 #map .c.f{background:#05d9e870;box-shadow:inset 0 0 8px #05d9e8}
 #map .c.w{background:repeating-linear-gradient(45deg,#2b2150 0 4px,#1a1030 4px 8px);box-shadow:inset 0 0 0 1px #8f88b366}
+#map.picking .tok{cursor:crosshair;outline:1px dotted var(--warn)}
+.tok.foe{border-color:#ff2a6d}
+.tok.incap{filter:grayscale(1) brightness(.6)}
+.tok.incap::after{content:"✖";position:absolute;font-size:150%;color:#ff2a6d}
+.tok.prone{border-style:dashed;transform:scale(.85)}
+.tok.tgt{outline:2px solid #ff2a6d;outline-offset:3px}
+.tok .tb{position:absolute;top:-7px;right:-7px;width:15px;height:15px;border-radius:50%;font:700 10px/15px sans-serif;text-align:center;background:#ff2a6d;color:#fff}
+.tok .tb.cuf{background:var(--warn);color:#000;right:auto;left:-7px}
+#map svg.arrows{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#map svg.arrows line{stroke:#05d9e8;stroke-width:2;stroke-dasharray:6 4;opacity:.85}
+#map svg.arrows line.foe{stroke:#ff2a6d}
+.fightg{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.finfo{margin:8px 0;display:grid;gap:4px}.finfo .bad{color:#ff6a8d}.finfo .ok{color:var(--ink)}
+.fmods{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.fmods select{width:auto}
+label.ck{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}label.ck input{width:auto;min-height:0}
+.ftab td{padding:3px 6px;vertical-align:middle}.ftab select{width:auto}.ftab .dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.gtab th{font-size:11px;text-align:left;color:var(--mut)}.gtab td{padding:2px}.gtab input,.gtab select{min-height:0;padding:3px}
 #map .c.h{background:#ff2a6d40;box-shadow:inset 0 0 10px #ff2a6d}
 .tok{position:absolute;border-radius:50%;display:grid;place-items:center;font:700 12px "Orbitron",sans-serif;color:#fff;cursor:grab;border:2px solid #fff;box-shadow:0 0 10px currentColor,0 0 0 3px #07040f;text-shadow:0 1px 2px #000}
 .tok.drag{cursor:grabbing;z-index:5;transform:scale(1.15)}
@@ -397,6 +414,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 <nav class="tabs" id="tabs">
   <button data-t="sheet" class="on">Karta postaci</button>
   <button data-t="init">Inicjatywa</button>
+  <button data-t="fight">Walka</button>
   <button data-t="tools">Testy specjalne</button>
   <button data-t="world">Świat</button>
   <button data-t="chron">Kronika zmian</button>
@@ -426,6 +444,62 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     </div>
     <p class="mut">Karty 1–10, działa się od najniższej. Zaznacz „2 karty”, jeśli postać dobiera dwie i bierze lepszą (np. wszczep bojowy). „Zamień” – np. po udanym teście Mistrza taktyki.</p>
     <ul class="init" id="initL" style="list-style:none;padding:0;margin:0"></ul>
+  </div>
+</section>
+
+<section class="tab" id="t-fight">
+  <div class="grid2 fightg">
+    <div class="card">
+      <h2>Atak</h2>
+      <div class="row" style="align-items:end">
+        <div><label for="fA">Atakujący</label><select id="fA"></select></div>
+        <div class="f0"><button class="sm" id="fPA" title="Kliknij token na mapie">⌖ z mapy</button></div>
+        <div><label for="fT">Cel</label><select id="fT"></select></div>
+        <div class="f0"><button class="sm" id="fPT" title="Kliknij token na mapie">⌖ z mapy</button></div>
+      </div>
+      <div class="row" style="align-items:end;margin-top:6px">
+        <div><label for="fW">Broń</label><select id="fW"></select></div>
+        <div class="f0"><button class="sm" id="fGear">broń i pancerz</button></div>
+        <div class="f0"><button class="sm" id="fReload">przeładuj / odblokuj</button></div>
+      </div>
+      <div id="fInfo" class="finfo"></div>
+      <div class="fmods">
+        <label class="ck"><input type="checkbox" id="fAim" checked> celował (szybka akcja)</label>
+        <label class="ck"><input type="checkbox" id="fCall"> strzał / cios mierzony</label>
+        <select id="fLoc" title="Lokacja przy strzale mierzonym"><option value="h">głowa</option><option value="t">tułów</option><option value="a">ręce</option><option value="l">nogi</option></select>
+        <label class="ck"><input type="checkbox" id="fMov"> cel w ruchu</label>
+        <label class="ck"><input type="checkbox" id="fDef"> cel bezbronny / zaskoczony</label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <div><label for="fLight">Światło</label><select id="fLight"><option value="0">dobre</option><option value="-1">półmrok −1</option><option value="-2">ciemność −2</option></select></div>
+        <div><label for="fHelp">Pomocnicy NPC (+1, maks. 3)</label><input id="fHelp" type="number" min="0" max="3" value="0"></div>
+        <div><label for="fMod">Inne (poziomy)</label><input id="fMod" type="number" value="0" min="-6" max="6"></div>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <div><label for="fAmmo">Kości amunicji (k6)</label><input id="fAmmo" type="number" value="0" min="0"></div>
+        <div><label for="fSix">Szóstki amunicji</label><select id="fSix"><option value="dmg">+1 obrażenie każda</option><option value="spread">trafiają innych w tym polu</option></select></div>
+      </div>
+      <div class="tools"><button class="pri" id="fGo">Atakuj</button><button class="sm" id="fClr">wyczyść strzałki</button></div>
+      <div id="fRes"></div>
+      <div id="fCuf"></div>
+    </div>
+    <div class="card">
+      <h2>Uczestnicy</h2>
+      <p class="mut">Strona „wróg” oznacza przeciwników (czerwona obwódka i strzałki). Sojusznicy dają kość CUF, jeśli widzą przygwożdżanego. Tokeny NPC z kartoteki dostają cechy bojowe, broń i pancerz z karty.</p>
+      <div style="overflow:auto"><table class="ftab" id="fList"></table></div>
+      <div class="row gmonly" style="margin-top:8px"><div><label for="fCov">Pancerz osłon na mapie (pkt)</label><input id="fCov" type="number" min="0" max="8" value="2"></div></div>
+      <details style="margin-top:10px"><summary>Jak to liczy?</summary><ul class="mut">
+        <li>Pula ataku: Refleks + Strzelanie (broń palna), Walka Wręcz albo Sprawność (rzucana). Każdy modyfikator przesuwa kość o poziom.</li>
+        <li>Zasięg w polach mapy: do zasięgu broni – bez kary, do ×2 −1, do ×4 −2, do ×8 −3, dalej nie da się strzelić. Ściana na linii blokuje strzał.</li>
+        <li>Walka wręcz tylko z pola obok. Strzał do aktywnego wroga tuż obok: −1 (broń lekka) albo −2.</li>
+        <li>Cel leżący −1, cel w pełnej osłonie −3 (osłona chroni całe ciało), osłona częściowa chroni tułów i nogi. Strzał bez celowania −1/−2, mierzony −2 (wybierasz lokację).</li>
+        <li>Kości amunicji: do szybkostrzelności i nie więcej niż naboje − 1. Ich szóstki nie trafiają, ale przy trafieniu dodają obrażenia albo trafiają innych w tym samym polu. Zużycie: suma oczek + 1.</li>
+        <li>Trafienie: obrażenia broni + 1 za każdy dodatkowy sukces. Lokacja z k6 (1 nogi, 2–4 tułów, 5 ręce, 6 głowa), minus pancerz i osłona. Gdy obrażenia bazowe są o 2 niższe od pancerza – brak przebicia. Przebity pancerz na k6 = 6 traci punkt.</li>
+        <li>Obrażenia ≥ progu krytycznego broni → rana krytyczna (k10; co 2 punkty ponad próg dodatkowa k10, liczy się najwyższa).</li>
+        <li>Trafienie z broni palnej albo szóstka amunicji przy pudle → cel testuje CUF. Porażka: leży, +1 stres, traci następną turę, CUF −1 poziom.</li>
+        <li>Statysta: każde trafienie od razu przygwożdża, rana krytyczna wyłącza go z walki.</li>
+      </ul></details>
+    </div>
   </div>
 </section>
 
@@ -629,6 +703,14 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <li>Sojusznik w polu widzenia daje kość bonusową – najwyższą z jego kości CUF.</li></ul>
   <h3>Doświadczenie</h3>
   <ul><li>Cecha +1: nowy poziom×10. Umiejka +1: nowy poziom×6. Nowy talent: 20. Talent zawodowy: nowy poziom×20. Reputacja: nowy poziom×20.</li></ul>
+  <h3>Walka (zakładka „Walka”)</h3>
+  <ul><li>Atak: Refleks + Strzelanie / Walka Wręcz / Sprawność. Modyfikatory przesuwają kość o poziom.</li>
+  <li>Zasięg w polach: do zasięgu broni bez kary, ×2 −1, ×4 −2, ×8 −3. Wręcz tylko z pola obok; strzał do aktywnego wroga obok −1 (lekka broń) / −2.</li>
+  <li>Bez celowania −1/−2, strzał mierzony −2 (wybierasz lokację), cel leży −1, cel w ruchu −1, cel w pełnej osłonie −3, półmrok −1, ciemność −2, bezbronny cel obok +3, pomocnicy w grupie NPC +1 każdy (maks. +3).</li>
+  <li>Kości amunicji (k6): maks. szybkostrzelność i naboje − 1. Nie dają trafień; szóstki przy trafieniu: +1 obrażenie albo trafienie kolejnego celu w tym samym polu. Zużycie = suma oczek + 1.</li>
+  <li>Obrażenia: broń + 1 za każdy dodatkowy sukces. Lokacja k6: 1 nogi, 2–4 tułów, 5 ręce, 6 głowa. Odejmij pancerz lokacji (+ osłona: częściowa chroni tułów i nogi, pełna – wszystko). Broń słabsza od pancerza o 2 – nie przebija.</li>
+  <li>Obrażenia ≥ próg krytyczny broni → rana krytyczna (k10, co 2 punkty ponad próg dodatkowa kość, bierz najwyższą). Rana nóg – upadek, rąk – upuszczona broń.</li>
+  <li>Trafienie z broni palnej lub szóstka amunicji przy pudle → test CUF. Forsowanie z 2+ pechami zacina broń.</li></ul>
   <h3>Postacie niezależne (NPC)</h3>
   <ul><li>NPC działają na tych samych zasadach co bohaterowie: cechy, umiejętności, wytrzymałość i stres liczone tak samo.</li>
   <li>Kluczowy NPC może mieć pełną kartę. Typowemu wystarczą cechy, 2–4 umiejętności i sprzęt – brakująca umiejętność to rzut samą cechą.</li>

@@ -578,6 +578,7 @@ function verifyLog(doc, uid) {
   Object.assign(doc, { vals, x, ok, uid, t: Date.now() });
   delete doc.rt;
   if (doc.kind === 'ammo') { doc.s = vals.filter(v => v.v === 6).length; doc.f = 0; }
+  else if (doc.kind === 'hit') { doc.s = 0; doc.f = 0; } // lokacja trafienia, ubytek pancerza, rana krytyczna
   else {
     let s = x, f = 0;
     for (const v of vals) { s += v.v >= 10 ? 2 : v.v >= 6 ? 1 : 0; if (v.v === 1) f++; }

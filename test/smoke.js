@@ -194,6 +194,15 @@ function client(cookie) {
   assert.strictEqual(L.l2.ok, false, 'zmyślony rzut oznaczony');
   assert.ok(!Object.keys(p2.cache[`g/${g1}/log`] || {}).length, 'druga drużyna nie widzi dziennika pierwszej');
 
+  // wynik ataku (lokacja trafienia) – kości sprawdzone, ale bez liczenia sukcesów
+  p1.send({ op: 'roll', q: 2, dice: ['D', 'D'] });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'rolled').length > 1, 'rzut lokacji');
+  const h = p1.msgs.filter(m => m.op === 'rolled')[1];
+  p1.send({ op: 'put', coll: `g/${g1}/log`, id: 'l3', doc: { kind: 'hit', label: 'Wynik ataku', vals: h.vals.slice(0, 1), x: 0, s: 5, f: 2, rt: [h.token], note: 'tułów' } });
+  await gm.wait(() => gm.cache[`g/${g1}/log`]?.l3, 'wpis wyniku ataku');
+  assert.strictEqual(gm.cache[`g/${g1}/log`].l3.ok, true, 'kość lokacji z serwera');
+  assert.strictEqual(gm.cache[`g/${g1}/log`].l3.s, 0, 'wynik ataku nie liczy sukcesów');
+
   e0 = p2.msgs.filter(m => m.op === 'err').length;
   p2.send({ op: 'put', coll: 'chars', id: 'c1', doc: { name: 'przejęta' } });
   await p2.wait(() => p2.msgs.filter(m => m.op === 'err').length > e0, 'cudza postać chroniona');

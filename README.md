@@ -46,6 +46,20 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
 - **Wspólny świat i kronika.** Wpisy świata (lokacje, frakcje, NPC, wątki) są wspólne dla gry; MG może je ukryć
   przed wybranymi drużynami – serwer wtedy w ogóle ich tym drużynom nie wysyła. Gracze zgłaszają zmiany w świecie,
   MG je zatwierdza lub odrzuca, a historia wpisu pokazuje, która drużyna co zmieniła i w którym dniu kampanii.
+- **Walka automatyczna.** Zakładka **Walka**: wybierasz atakującego i cel (z listy albo klikając token na mapie),
+  a na mapie pojawia się strzałka „kto do kogo” (czerwona dla wrogów). Program sam liczy odległość w polach,
+  zasięg broni, linię strzału (ściany ją blokują), osłonę z pól mapy, leżący cel, celowanie, strzał mierzony,
+  światło i pomocników w grupie NPC, a potem pokazuje gotową pulę. Rzut idzie przez serwer razem z kośćmi amunicji.
+  Najpierw jest podgląd wyniku: można forsować albo zablokować cios. Dopiero **Zastosuj** rozlicza trafienie:
+  lokację, pancerz z osłoną, ubytek pancerza, ranę krytyczną, obrażenia na karcie postaci albo tokenie NPC,
+  zużycie amunicji (suma kości + 1) i zacięcie broni po forsowaniu. Trafienie z broni palnej albo szóstka
+  amunicji przy pudle wywołuje u celu test CUF z kością sojusznika, który go widzi. Porażka kładzie postać,
+  dodaje stres i zabiera jej następną turę. Statyści padają uproszczonym trybem. Broń i pancerz edytuje się
+  przy karcie albo tokenie; są gotowe wzorce (pistolet, PM, strzelba, karabin, ostrza, pancerze), wszystkie
+  liczby da się zmienić. Tokeny NPC z kartoteki dostają cechy bojowe, broń i pancerz odczytane z opisu sprzętu.
+  W inicjatywie obezwładnieni nie dostają kart, nowe tokeny dołączają same, „Następny” pomija leżących bez
+  przytomności i zdejmuje przygwożdżenie po straconej turze. Wybuchy i rany krytyczne z tabel rozstrzyga MG
+  (program podaje lokację i wynik k10).
 - **Rzuty na serwerze.** Kości losuje serwer. Wpis w dzienniku ma znaczek ✓, gdy wynik pochodzi z serwera,
   a liczbę sukcesów przelicza serwer.
 

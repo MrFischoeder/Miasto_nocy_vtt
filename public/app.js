@@ -125,7 +125,7 @@ $$('[data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p,c=byId($('#who').va
 /* ---------- dziennik ---------- */
 function renderLog(){$('#log').innerHTML=logs.length?logs.map(e=>`<div class="le ${e.s?'ok':''}"><b>${esc(e.who)}</b> · ${esc(e.label)} ${(e.vals||[]).length?(e.ok?'<span class="chip ok" title="Wynik wylosowany przez serwer">✓</span>':'<span class="chip bad" title="Wynik nie pochodzi z serwera">?</span>'):''} <span class="mut">${new Date(e.t).toLocaleTimeString('pl',{hour:'2-digit',minute:'2-digit'})}</span>
  <div class="dice">${diceHtml(e.vals||[])}${e.x?`<span class="d s1">${e.x>0?'+':''}${esc(e.x)}</span>`:''}</div>
- <div><b>${esc(e.s)}</b> sukc.${e.f?` · ${esc(e.f)} pech`:''}${e.note?` — <span class="mut">${esc(e.note)}</span>`:''}</div></div>`).join(''):'<p class="mut">Jeszcze nikt nie rzucał.</p>'}
+ <div>${e.kind==='hit'?'':`<b>${esc(e.s)}</b> ${e.kind==='ammo'?'× szóstka':'sukc.'}${e.f?` · ${esc(e.f)} pech`:''}`}${e.note?`${e.kind==='hit'?'':' — '}<span class="${e.kind==='hit'?'':'mut'}">${esc(e.note)}</span>`:''}</div></div>`).join(''):'<p class="mut">Jeszcze nikt nie rzucał.</p>'}
 $('#clrLog').onclick=async()=>{if(await ask('Wyczyścić dziennik?','Usunie ostatnie wpisy dla wszystkich.'))for(const e of logs)await S.del(tp('log/')+e.id)};
 
 /* ---------- karta postaci ---------- */
@@ -205,10 +205,16 @@ function renderMap(){const m=$('#map'),box=m.parentElement.clientWidth||700;CS=M
  let h='';for(let i=0;i<W*H;i++)h+=`<div class="c ${cs[i]==='-'?'':cs[i]}" style="left:${i%W*CS}px;top:${Math.floor(i/W)*CS}px;width:${CS}px;height:${CS}px"></div>`;
  const act=ini.list?.[ini.cur]?.id;
  h+=toks.map(t=>{const c=t.char?byId(t.char):null;const name=c?.name||t.name||'?';const mh=c?maxH(c):+t.max||0,dm=c?c.dmg:+t.dmg||0;
-  return`<div class="tok ${act===t.id?'act':''}" data-id="${esc(t.id)}" title="${esc(name)}" style="left:${t.x*CS+2}px;top:${t.y*CS+2}px;width:${CS-4}px;height:${CS-4}px;background:${esc(c?.color||t.color||'#555')}">${esc(name.slice(0,2))}${mh?`<span class="hb"><i style="width:${Math.max(0,100*(mh-dm)/mh)}%"></i></span>`:''}</div>`}).join('');
- m.innerHTML=h;$('#sceneT').textContent=map.scene||'Scena';if(document.activeElement!==$('#scene'))$('#scene').value=map.scene||''}
+  const side=t.side||(t.char?'pc':'wróg'),inc=mh>0&&dm>=mh;
+  return`<div class="tok ${act===t.id?'act':''} ${side==='wróg'?'foe':''} ${inc?'incap':''} ${t.pr?'prone':''} ${FS.t===t.id?'tgt':''}" data-id="${esc(t.id)}" title="${esc(name)}${inc?' – obezwładniony':''}${t.pr?' – leży':''}${t.sup?' – przygwożdżony':''}" style="left:${t.x*CS+2}px;top:${t.y*CS+2}px;width:${CS-4}px;height:${CS-4}px;background:${esc(c?.color||t.color||'#555')}">${esc(name.slice(0,2))}${mh?`<span class="hb"><i style="width:${Math.max(0,100*(mh-dm)/mh)}%"></i></span>`:''}${t.sup?'<span class="tb sup" title="przygwożdżony">!</span>':''}${t.cuf?'<span class="tb cuf" title="czeka na test CUF">?</span>':''}</div>`}).join('');
+ const ar=toks.filter(t=>t.tg&&T(t.tg)&&t.tg!==t.id).map(t=>{const o=T(t.tg),c=v=>v*CS+CS/2,fx=c(t.x),fy=c(t.y),tx=c(o.x),ty=c(o.y),L=Math.hypot(tx-fx,ty-fy)||1,k=Math.max(0,L-CS*.45)/L;
+  return`<line x1="${fx}" y1="${fy}" x2="${fx+(tx-fx)*k}" y2="${fy+(ty-fy)*k}" class="${(t.side||(t.char?'pc':'wróg'))==='wróg'?'foe':''}" marker-end="url(#ah${(t.side||(t.char?'pc':'wróg'))==='wróg'?'f':''})"/>`}).join('');
+ if(ar)h+=`<svg class="arrows" width="${W*CS}" height="${H*CS}"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#05d9e8"/></marker><marker id="ahf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff2a6d"/></marker></defs>${ar}</svg>`;
+ m.innerHTML=h;$('#sceneT').textContent=map.scene||'Scena';if(document.activeElement!==$('#scene'))$('#scene').value=map.scene||'';
+ if(document.activeElement!==$('#fCov'))$('#fCov').value=coverAr();renderFight()}
 let drag=null,paint=null;
 $('#map').addEventListener('pointerdown',e=>{const t=e.target.closest('.tok'),r=$('#map').getBoundingClientRect();
+ if(FS.pick){if(t)fightPick(t.dataset.id);else{FS.pick=null;$('#map').classList.remove('picking')}return}
  if(t&&!(GM&&brush)){drag={el:t,id:t.dataset.id,ox:e.clientX-t.offsetLeft,oy:e.clientY-t.offsetTop};t.classList.add('drag');t.setPointerCapture(e.pointerId);return}
  if(GM&&brush){paint=cells().split('');paintAt(e,r);$('#map').setPointerCapture(e.pointerId)}});
 function paintAt(e,r){const x=Math.floor((e.clientX-r.left)/CS),y=Math.floor((e.clientY-r.top)/CS);if(x<0||y<0||x>=W||y>=H)return;
@@ -222,26 +228,251 @@ $('#map').addEventListener('dblclick',async e=>{const t=e.target.closest('.tok')
  const r=await form('Token NPC',[['name','Nazwa',k.name],['dmg','Rany',k.dmg||0],['max','Obrażenia maks.',k.max||3]],'Usuń token');
  if(r==='del')return S.del(tp('toks/')+k.id);if(r){const{id,...o}=k;S.put(tp('toks/')+id,{...o,...r,dmg:+r.dmg,max:+r.max})}});
 $$('[data-b]').forEach(b=>b.onclick=()=>{brush=b.dataset.b;$$('[data-b]').forEach(x=>x.classList.toggle('on',x===b))});
-$('#addTok').onclick=async()=>{const r=await form('Nowy token NPC',[['name','Nazwa','Ochroniarz'],['max','Obrażenia maks.',3]]);if(r&&r!=='del')S.put(tp('toks/')+rid(),{name:r.name,max:+r.max,dmg:0,x:W-2,y:1+toks.length%H,color:'#6b6b8a'})};
+$('#addTok').onclick=async()=>{const r=await form('Nowy token NPC',[['name','Nazwa','Ochroniarz'],['max','Obrażenia maks.',3]]);if(r&&r!=='del')S.put(tp('toks/')+rid(),{name:r.name,max:+r.max,dmg:0,x:W-2,y:1+toks.length%H,color:'#6b6b8a',side:'wróg',sk:{R:'C',gun:'D',melee:'D',throw:'',cuf:'C'},cb:gearGuess('')})};
 $('#clrMap').onclick=async()=>{if(await ask('Wyczyścić teren?','Tokeny zostaną.'))S.put(tp('table/map'),{...map,cells:''})};
 $('#scene').onchange=()=>S.put(tp('table/map'),{...map,scene:$('#scene').value});
 new ResizeObserver(()=>renderMap()).observe($('.mapwrap'));
 
 /* ---------- inicjatywa ---------- */
 const tokName=id=>{const t=toks.find(t=>t.id===id);return t?(t.char?byId(t.char)?.name:t.name)||'?':'(usunięty)'};
-function renderIni(){const l=ini.list||[];$('#rnd').textContent=l.length?'Runda '+ini.round:'Brak walki';
- $('#initL').innerHTML=l.map((x,i)=>`<li class="${i===ini.cur?'cur':''}"><span class="cardv">${esc(x.card)}</span><span style="flex:1">${esc(tokName(x.id))}${x.alt?` <span class="mut">(odrzucona ${esc(x.alt)})</span>`:''}</span>
+function joinIni(){const l=ini.list||[];if(!GM||!l.length)return;const miss=toks.filter(t=>!ti(t).incap&&!l.some(x=>x.id===t.id));if(!miss.length)return;
+ const nl=clone(l);let cur=ini.cur;const cid=l[cur]?.id;miss.forEach(t=>nl.push({id:t.id,card:1+Math.floor(Math.random()*10),alt:null,two:false}));
+ nl.sort((a,b)=>a.card-b.card);cur=Math.max(0,nl.findIndex(x=>x.id===cid));S.put(tp('table/init'),{...ini,list:nl,cur})}
+function renderIni(){setTimeout(joinIni);const l=ini.list||[];$('#rnd').textContent=l.length?'Runda '+ini.round:'Brak walki';
+ $('#initL').innerHTML=l.map((x,i)=>`<li class="${i===ini.cur?'cur':''} ${T(x.id)&&ti(T(x.id)).incap?'mut':''}"><span class="cardv">${esc(x.card)}</span><span style="flex:1">${esc(tokName(x.id))}${T(x.id)?.sup?' <span class="chip bad">przygwożdżony – traci turę</span>':''}${T(x.id)&&ti(T(x.id)).incap?' <span class="chip">obezwładniony</span>':''}${x.alt?` <span class="mut">(odrzucona ${esc(x.alt)})</span>`:''}</span>
  <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-two="${i}" ${x.two?'checked':''} style="width:auto;min-height:0">2 karty</label>
- ${i<l.length-1?`<button class="sm" data-sw="${i}">zamień ↓</button>`:''}</li>`).join('')||'<li class="mut">Postaw tokeny na mapie, potem rozdaj karty.</li>';renderMapAct()}
+ ${i<l.length-1?`<button class="sm" data-sw="${i}">zamień ↓</button>`:''}</li>`).join('')||'<li class="mut">Postaw tokeny na mapie, potem rozdaj karty.</li>';renderMapAct();renderFight()}
 function renderMapAct(){const a=ini.list?.[ini.cur]?.id;$$('.tok').forEach(t=>t.classList.toggle('act',t.dataset.id===a))}
 function deal(prev){const two=new Set((prev||[]).filter(x=>x.two).map(x=>x.id));let deck=[];const draw=()=>{if(!deck.length)deck=[1,2,3,4,5,6,7,8,9,10].sort(()=>Math.random()-.5);return deck.pop()};
- return toks.map(t=>{let c=draw(),alt=null;if(two.has(t.id)){const c2=draw();alt=Math.max(c,c2);c=Math.min(c,c2)}return{id:t.id,card:c,alt,two:two.has(t.id)}}).sort((a,b)=>a.card-b.card)}
+ return toks.filter(t=>!ti(t).incap).map(t=>{let c=draw(),alt=null;if(two.has(t.id)){const c2=draw();alt=Math.max(c,c2);c=Math.min(c,c2)}return{id:t.id,card:c,alt,two:two.has(t.id)}}).sort((a,b)=>a.card-b.card)}
 $('#deal').onclick=()=>{if(!toks.length)return info('Brak tokenów','Najpierw postaw tokeny na mapie.');S.put(tp('table/init'),{list:deal(ini.list),cur:0,round:1})};
-$('#next').onclick=()=>{const l=ini.list||[];if(!l.length)return;let c=ini.cur+1,r=ini.round;if(c>=l.length){c=0;r++}S.put(tp('table/init'),{...ini,cur:c,round:r})};
+$('#next').onclick=()=>{const l=ini.list||[];if(!l.length)return;
+ const done=T(l[ini.cur]?.id);if(done?.sup&&ini.round*100+ini.cur+1>+done.sup)putTok(done.id,{sup:0});
+ let c=ini.cur,r=ini.round;for(let k=0;k<=l.length;k++){c++;if(c>=l.length){c=0;r++}const t=T(l[c].id);if(t&&!ti(t).incap)break}
+ S.put(tp('table/init'),{...ini,cur:c,round:r})};
 $('#endI').onclick=()=>S.put(tp('table/init'),{list:[],cur:-1,round:0});
 $('#initL').addEventListener('click',e=>{const t=e.target;const l=clone(ini.list||[]);
  if(t.dataset.sw){const i=+t.dataset.sw;const a=l[i].card;l[i].card=l[i+1].card;l[i+1].card=a;[l[i],l[i+1]]=[l[i+1],l[i]];S.put(tp('table/init'),{...ini,list:l})}
  if(t.dataset.two!==undefined){l[+t.dataset.two].two=t.checked;S.put(tp('table/init'),{...ini,list:l})}});
+
+/* ---------- walka automatyczna ----------
+   Własne ujęcie zasad walki (rdzeń YZE / domowe zasady grupy):
+   atak = Refleks + Strzelanie / Walka Wręcz / Sprawność, modyfikatory przesuwają poziom kości,
+   kości amunicji (k6) nie dają trafień, ale ich szóstki zwiększają obrażenia albo trafiają kolejne cele w polu,
+   zużycie amunicji = suma oczek kości amunicji + 1, trafienie → lokacja, pancerz (+osłona), rana krytyczna,
+   trafienie z broni palnej albo szóstka przy pudle → test CUF celu (przygwożdżenie). */
+const WK={gun:'broń palna',melee:'walka wręcz',throw:'rzucana'};
+const WSK={gun:'Strzelanie',melee:'Walka Wręcz',throw:'Sprawność'};
+const LOC={l:'nogi',t:'tułów',a:'ręce',h:'głowa'};
+const locOf=v=>v===1?'l':v<=4?'t':v===5?'a':'h';
+// gotowe wzorce – ogólne kategorie, liczby można zmienić w edytorze
+const WPRE={
+ 'Pistolet':{k:'gun',d:1,c:3,r:4,rof:2,mag:12,light:1},
+ 'Ciężki pistolet':{k:'gun',d:2,c:3,r:4,rof:2,mag:8,light:1},
+ 'Pistolet maszynowy':{k:'gun',d:1,c:3,r:5,rof:5,mag:30,light:1},
+ 'Strzelba':{k:'gun',d:3,c:2,r:3,rof:2,mag:6,sg:1},
+ 'Karabin szturmowy':{k:'gun',d:2,c:3,r:10,rof:4,mag:30},
+ 'Karabin wyborowy':{k:'gun',d:3,c:2,r:20,rof:1,mag:5},
+ 'Lekki karabin maszynowy':{k:'gun',d:2,c:3,r:12,rof:6,mag:100},
+ 'Nóż':{k:'melee',d:1,c:2},
+ 'Pałka / kij':{k:'melee',d:1,c:3},
+ 'Ostrze bojowe / wszczepione ostrza':{k:'melee',d:2,c:2},
+ 'Pięści':{k:'melee',d:1,c:4},
+ 'Nóż do rzucania':{k:'throw',d:1,c:2,r:2,mag:3}};
+const APRE={'brak':{h:0,t:0,a:0,l:0},'Kurtka kevlarowa':{h:0,t:1,a:1,l:0},'Kamizelka kuloodporna':{h:0,t:2,a:0,l:0},'Hełm':{h:1},'Ciężki pancerz':{h:2,t:3,a:2,l:2},'Pancerz podskórny (wszczep)':{h:2,t:2,a:2,l:2}};
+const mkW=n=>{const p=WPRE[n];return{n,k:p.k,d:p.d,c:p.c,r:p.r||0,rof:p.rof||0,mag:p.mag||0,a:p.mag||0,mags:p.k==='gun'?2:0,am:0,light:p.light||0,sg:p.sg||0}};
+// wyciąga broń i pancerz z opisu sprzętu NPC (słowa kluczowe)
+function gearGuess(txt){txt=(txt||'').toLowerCase();const w=[],ar={h:0,t:0,a:0,l:0};const has=s=>txt.includes(s);
+ if(has('maszynowy')&&has('pistolet'))w.push(mkW('Pistolet maszynowy'));
+ else if(has('pistolet')||has('rewolwer'))w.push(mkW(has('ciężk')?'Ciężki pistolet':'Pistolet'));
+ if(has('karabin szturm')||has('karabinek'))w.push(mkW('Karabin szturmowy'));
+ if(has('wyborow')||has('snajp'))w.push(mkW('Karabin wyborowy'));
+ if(has('ciężka broń')||has('karabin maszyn'))w.push(mkW('Lekki karabin maszynowy'));
+ if(has('strzelb'))w.push(mkW('Strzelba'));
+ if(has('ostrz')||has('katan')||has('maczet'))w.push(mkW('Ostrze bojowe / wszczepione ostrza'));
+ else if(has('nóż')||has('noz'))w.push(mkW('Nóż'));
+ if(has('pałk')||has('kij')||has('paralizator'))w.push(mkW('Pałka / kij'));
+ if(!w.some(x=>x.k==='melee'))w.push(mkW('Pięści'));
+ const A=n=>Object.assign(ar,APRE[n]);
+ if(has('ciężki pancerz'))A('Ciężki pancerz');else if(has('kamizel'))A('Kamizelka kuloodporna');else if(has('lekki pancerz')||has('kurtk'))A('Kurtka kevlarowa');
+ if(has('hełm'))ar.h=Math.max(ar.h,1);
+ return{w,sel:0,ar}}
+const npcCombat=s=>({sk:{R:s.attr.Refleks,gun:s.skills.Strzelanie||'',melee:s.skills['Walka Wręcz']||'',throw:s.skills.Sprawność||'',cuf:cufPool({attr:s.attr,skills:s.skills}).dice.join('')},tier:s.tier,cb:gearGuess(s.gear)});
+
+const T=id=>toks.find(x=>x.id===id);
+const cellAt=(x,y)=>cells()[y*W+x];
+const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+function los(a,b){let x0=a.x,y0=a.y;const x1=b.x,y1=b.y,dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+ while(!(x0===x1&&y0===y1)){const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}if(!(x0===x1&&y0===y1)&&cellAt(x0,y0)==='w')return false}return true}
+function ti(t){const c=t.char?byId(t.char):null;const mh=c?maxH(c):+t.max||0,dm=c?+c.dmg||0:+t.dmg||0;
+ return{t,c,name:c?.name||t.name||'?',mh,dm,incap:mh>0&&dm>=mh,side:t.side||(t.char?'pc':'wróg'),cb:(c?c.cb:t.cb)||{w:[],sel:0,ar:{}},extra:!c&&t.tier==='statysta'}}
+const canAct=t=>GM||(!!t?.char&&mineC(byId(t.char)||{}));
+function putTok(id,patch){const t=T(id);if(!t)return;const{id:_,...r}=t;S.put(tp('toks/')+id,{...r,...patch})}
+function saveCb(t,cb){const c=t.char?byId(t.char):null;if(c){if(!editable(c))return toast('To nie twoja postać.');save({...clone(c),cb})}else putTok(t.id,{cb})}
+function atkPool(i,k,mod){const sk=WSK[k];return i.c?pool(i.c.attr.Refleks,i.c.skills?.[sk]||'',mod):pool(i.t.sk?.R||'C',i.t.sk?.[k]||'',mod)}
+function cufOf(i){return i.c?cufPool(i.c):parsePool(i.t.sk?.cuf||'C')||{dice:['C'],x:0}}
+const sideOf=i=>i.side==='pc'||i.side==='sojusznik'?'A':'B';
+const seqNow=()=>ini.list?.length?ini.round*100+ini.cur+1:0;
+
+let FS={a:null,t:null,pick:null,res:null};
+function fightPick(id){if(FS.pick==='a'){if(!canAct(T(id)))return toast('Nie możesz atakować tym tokenem.');FS.a=id}else{FS.t=id;if(FS.a&&canAct(T(FS.a)))putTok(FS.a,{tg:id})}
+ FS.pick=null;$('#map').classList.remove('picking');FS.res=null;renderMap();toast('Wybrano: '+ti(T(id)).name)}
+function calc(){const at=T(FS.a),tt=T(FS.t);if(!at)return{why:'Wybierz atakującego.'};const A=ti(at);const w=A.cb.w?.[+$('#fW').value||0];
+ if(!w)return{A,why:'Atakujący nie ma broni – dodaj ją w „Broń i pancerz”.'};if(!tt)return{A,w,why:'Wybierz cel.'};const B=ti(tt);
+ if(at.id===tt.id)return{A,w,B,why:'Nie można zaatakować samego siebie.'};
+ const r={A,B,w,k:w.k,d:dist(at,tt),mods:[],cov:[],why:''},M=(l,v)=>v&&r.mods.push([l,v]);
+ if(A.incap)r.why='Atakujący jest obezwładniony.';else if(at.sup)r.why='Atakujący jest przygwożdżony – traci akcje w tej turze.';
+ else if(w.jam)r.why='Broń się zacięła – usuń zacięcie (wolna akcja).';
+ const close=r.d<=1,defl=B.incap||$('#fDef').checked;
+ if(w.k==='melee'){if(!close)r.why=r.why||'Za daleko – walka wręcz wymaga pola obok celu.';if(defl)M('cel bezbronny',3);if($('#fCall').checked)M('cios mierzony',-2)}
+ else{if(!los(at,tt))r.why=r.why||'Ściana zasłania cel – brak linii strzału.';
+  if(w.k==='gun'&&!(+w.a>0))r.why=r.why||'Pusty magazynek – przeładuj.';
+  if(close){if(defl)M('bezbronny cel tuż obok',3);else M('aktywny cel tuż obok',w.light?-1:-2)}
+  else{const R=Math.max(1,+w.r||1),b=r.d<=R?0:r.d<=2*R?-1:r.d<=4*R?-2:r.d<=8*R?-3:null;
+   r.band=b===0?'bliski':b===-1?'średni':b===-2?'daleki':b===-3?'ekstremalny':'poza zasięgiem';
+   if(b===null)r.why=r.why||`Poza zasięgiem (${r.d} pól, broń ${R}).`;else if(!w.sg)M('zasięg '+r.band,b);
+   if(tt.pr)M('cel leży',-1);const cv=cellAt(tt.x,tt.y);
+   if(cv==='f'){M('cel w pełnej osłonie',-3);r.cov=['l','t','a','h']}else if(cv==='p')r.cov=['l','t']}
+  if(w.k==='gun'&&!$('#fAim').checked)M('bez celowania',w.light?-1:-2);
+  if($('#fCall').checked)M('strzał mierzony',-2);if($('#fMov').checked)M('cel w ruchu',-1)}
+ M('światło',+$('#fLight').value);M('pomocnicy (grupa NPC)',Math.min(3,Math.max(0,+$('#fHelp').value||0)));M('inne',+$('#fMod').value||0);
+ r.mod=r.mods.reduce((n,m)=>n+m[1],0);r.maxAmmo=w.k==='gun'?Math.max(0,Math.min(+w.rof||0,(+w.a||0)-1)):0;return r}
+const modsTxt=r=>r.mods.length?r.mods.map(([l,v])=>`${l} ${v>0?'+':''}${v}`).join(', '):'bez modyfikatorów';
+function renderFight(){if(!$('#t-fight'))return;const ae=document.activeElement;
+ const opts=(sel,list,v)=>{const h='<option value="">—</option>'+list.map(t=>`<option value="${esc(t.id)}">${esc(ti(t).name)}${ti(t).incap?' ✖':''}</option>`).join('');if($(sel).innerHTML!==h)$(sel).innerHTML=h;$(sel).value=v||''};
+ const mine=toks.filter(canAct);
+ if(!FS.a||!T(FS.a)){const act=ini.list?.[ini.cur]?.id;FS.a=mine.some(t=>t.id===act)?act:(mine.find(t=>t.char&&mineC(byId(t.char)||{}))||mine[0])?.id||null}
+ if(FS.t&&!T(FS.t))FS.t=null;if(!FS.t&&FS.a)FS.t=T(FS.a)?.tg&&T(T(FS.a).tg)?T(FS.a).tg:null;
+ if(ae?.id!=='fA')opts('#fA',mine,FS.a);if(ae?.id!=='fT')opts('#fT',toks,FS.t);
+ const A=FS.a?ti(T(FS.a)):null,ws=A?.cb.w||[];const wh=ws.map((w,i)=>`<option value="${i}">${esc(w.n)} (${esc(WK[w.k])}, obr. ${esc(w.d)})</option>`).join('')||'<option value="">brak broni</option>';
+ if(ae?.id!=='fW'&&$('#fW').innerHTML!==wh){$('#fW').innerHTML=wh;$('#fW').value=String(Math.min(+A?.cb.sel||0,Math.max(0,ws.length-1)))}
+ const r=calc();const w=r.w;
+ if(ae?.id!=='fAmmo'){$('#fAmmo').max=r.maxAmmo||0;if(+$('#fAmmo').value>(r.maxAmmo||0))$('#fAmmo').value=r.maxAmmo||0}
+ const arT=i=>{const a=i.cb.ar||{};return Object.entries(LOC).map(([k,n])=>`${n} ${+a[k]||0}`).join(' · ')};
+ $('#fInfo').innerHTML=[A?`<div><b>${esc(A.name)}</b> ${A.incap?'<span class="chip bad">obezwładniony</span>':''}${A.t.sup?'<span class="chip bad">przygwożdżony</span>':''}${A.t.pr?'<span class="chip">leży</span>':''}
+  ${w?` · ${esc(w.n)}: obr. <b>${esc(w.d)}</b>, próg kryt. <b>${esc(w.c)}</b>${w.k!=='melee'?`, zasięg ${esc(w.r)} pól`:''}${w.k==='gun'?`, szybkostrzelność ${esc(w.rof)}, magazynek <b>${esc(w.a)}/${esc(w.mag)}</b>, zapas ${esc(w.mags||0)}`:''}${w.jam?' <span class="chip bad">zacięta</span>':''}`:''}</div>`:'',
+  r.B?`<div>Cel: <b>${esc(r.B.name)}</b> (${esc(r.B.dm)}/${esc(r.B.mh)} ran) · pancerz: ${arT(r.B)} · odległość ${r.d} pól${r.band?' ('+r.band+')':''}${r.cov?.length?` · osłona chroni: ${r.cov.map(k=>LOC[k]).join(', ')} (+${coverAr()})`:''}</div>`:'',
+  r.why?`<div class="bad">${esc(r.why)}</div>`:`<div class="ok">Pula: <b>${atkPool(r.A,r.k,r.mod).dice.join('+')}${atkPool(r.A,r.k,r.mod).x?'+'+atkPool(r.A,r.k,r.mod).x:''}</b> (${esc(WSK[r.k])}; ${esc(modsTxt(r))})${r.k==='gun'?` · kości amunicji: maks. ${r.maxAmmo}`:''}</div>`].join('');
+ $('#fGo').disabled=!!r.why||!!FS.res||!canAct(T(FS.a));$('#fReload').disabled=!w||w.k==='melee'||!canAct(T(FS.a));
+ renderRes();renderFList();renderCuf()}
+const coverAr=()=>+map.cov||2;
+function renderFList(){$('#fList').innerHTML=toks.map(t=>{const i=ti(t);return`<tr class="${i.incap?'mut':''}"><td><span class="dot" style="background:${esc(i.c?.color||t.color||'#555')}"></span> ${esc(i.name)}</td>
+ <td>${GM||canAct(t)?`<select data-fs="${esc(t.id)}">${['pc','sojusznik','wróg'].map(s=>`<option ${s===i.side?'selected':''}>${s}</option>`).join('')}</select>`:esc(i.side)}</td>
+ <td>${i.mh?`${i.dm}/${i.mh}`:'–'}${i.incap?' ✖':''}${t.pend?.length?` <button class="sm" data-fp="${esc(t.id)}" title="Obrażenia czekają na zapis przez właściciela lub MG">przyjmij ${t.pend.reduce((n,p)=>n+p,0)}</button>`:''}</td>
+ <td><label class="ck"><input type="checkbox" data-fpr="${esc(t.id)}" ${t.pr?'checked':''}>leży</label> <label class="ck"><input type="checkbox" data-fsu="${esc(t.id)}" ${t.sup?'checked':''}>przygw.</label></td>
+ <td>${t.tg&&T(t.tg)?'→ '+esc(ti(T(t.tg)).name):''}</td><td><button class="sm" data-fg="${esc(t.id)}">broń i pancerz</button></td></tr>`}).join('')||'<tr><td class="mut">Brak tokenów na mapie.</td></tr>'}
+function renderCuf(){const l=toks.filter(t=>t.cuf);$('#fCuf').innerHTML=l.length?'<h3>Test CUF po ostrzale</h3>'+l.map(t=>`<div class="tools" style="margin:4px 0"><b>${esc(ti(t).name)}</b>
+ <button class="sm pri" data-fc="${esc(t.id)}" ${canAct(t)?'':'disabled'}>Testuj CUF</button>${GM?`<button class="sm" data-fcf="${esc(t.id)}">przygwożdżony bez rzutu</button>`:''}<button class="sm" data-fcx="${esc(t.id)}" ${canAct(t)?'':'disabled'}>pomiń</button></div>`).join(''):''}
+function renderRes(){const x=FS.res;if(!x){$('#fRes').innerHTML='';return}const s=Math.max(0,x.base.s-x.block),six=x.ammo.filter(v=>v.v===6).length;
+ $('#fRes').innerHTML=`<div class="dice">${diceHtml(x.base.vals,true)}${x.base.x?`<span class="d s1">${x.base.x>0?'+':''}${x.base.x}</span>`:''}${x.ammo.length?' <span class="mut">amunicja:</span> '+x.ammo.map(v=>`<span class="d ${v.v===6?'s1':v.v===1?'f':''}"><small>k6</small>${v.v}</span>`).join(''):''}</div>
+ <div class="res">${s?`<span class="x">${s}</span> sukc. – TRAFIENIE`:'PUDŁO'}${x.block?` (blok zdjął ${x.block})`:''}${six?` · ${six}× szóstka amunicji`:''}${x.base.f?` · ${x.base.f} pech`:''}</div>
+ <p class="mut">${s?`Obrażenia przed pancerzem: ${x.w.d}+${s-1}${six&&x.six==='dmg'?'+'+six:''}.`:six&&x.k==='gun'?'Szóstka przy pudle – cel i tak testuje CUF.':''}${x.jam?' Po forsowaniu: broń się zacięła.':x.bane?' Po forsowaniu: pech – broń mniej niezawodna (decyduje MG).':''}</p>
+ <div class="tools"><button class="pri" id="fApply">Zastosuj</button>${x.pushed?'':'<button id="fPush">Forsuj</button>'}${x.k==='melee'&&!x.blocked&&!x.B.incap?'<button id="fBlock">Cel blokuje</button>':''}<button id="fCancel">Odrzuć</button></div>`}
+
+async function fightRoll(){const r=calc();if(r.why)return toast(r.why);if(noTeam())return;
+ const n=r.k==='gun'?Math.max(0,Math.min(r.maxAmmo,+$('#fAmmo').value||0)):0;const p=atkPool(r.A,r.k,r.mod);
+ try{const b=await rollPool(p);const am=n?await R(Array(n).fill('D')):{vals:[],token:null};
+  const lab=`Atak: ${r.A.name} → ${r.B.name} (${r.w.n})`;
+  await log({who:r.A.name,label:lab,vals:b.vals,x:b.x,s:b.s,f:b.f,rt:b.rt,note:modsTxt(r)});
+  if(n)await log({who:r.A.name,kind:'ammo',label:'Kości amunicji ×'+n,vals:am.vals,x:0,s:0,f:0,rt:[am.token]});
+  FS.res={...r,lab,p,base:b,ammo:am.vals,art:[am.token].filter(Boolean),pushed:false,block:0,blocked:false,six:$('#fSix').value,call:$('#fCall').checked?$('#fLoc').value:'',wi:+$('#fW').value||0};renderFight()}
+ catch(e){toast('Rzut się nie udał – brak połączenia z serwerem.')}}
+async function fightPush(){const x=FS.res;if(!x||x.pushed)return;const keep=v=>v.v>=6||v.v===1,keepA=v=>v.v===6||v.v===1;
+ try{const rb=x.base.vals.filter(v=>!keep(v)),ra=x.ammo.filter(v=>!keepA(v));const r1=rb.length?await R(rb.map(v=>v.l)):{vals:[],token:null},r2=ra.length?await R(ra.map(()=>'D')):{vals:[],token:null};
+  let i=0,j=0;const vals=x.base.vals.map(v=>keep(v)?v:r1.vals[i++]),ammo=x.ammo.map(v=>keepA(v)?v:r2.vals[j++]);const sc=score(vals,x.base.x);
+  await log({who:x.A.name,label:'Forsowane: '+x.lab,vals,x:x.base.x,...sc,rt:[...x.base.rt,r1.token].filter(Boolean)});
+  if(ammo.length)await log({who:x.A.name,kind:'ammo',label:'Forsowane kości amunicji',vals:ammo,x:0,s:0,f:0,rt:[...x.art,r2.token].filter(Boolean)});
+  const banes=vals.filter(v=>v.v===1).length+ammo.filter(v=>v.v===1).length;
+  FS.res={...x,base:{...x.base,vals,...sc,rt:[...x.base.rt,r1.token].filter(Boolean)},ammo,art:[...x.art,r2.token].filter(Boolean),pushed:true,bane:banes>0,jam:x.k!=='melee'&&banes>=2};renderRes()}catch(e){toast('Brak połączenia z serwerem.')}}
+async function fightBlock(){const x=FS.res;if(!x||x.blocked)return;const B=ti(T(x.B.t.id)||x.B.t);
+ try{const b=await rollPool(atkPool(B,'melee',0));await log({who:B.name,label:'Blok (Walka Wręcz)',vals:b.vals,x:b.x,s:b.s,f:b.f,rt:b.rt,note:'Każdy sukces zdejmuje jeden sukces atakującego.'});
+  FS.res={...x,block:b.s,blocked:true};renderRes()}catch(e){toast('Brak połączenia z serwerem.')}}
+// jedno trafienie: lokacja, pancerz, osłona, rana krytyczna; zwraca opis
+async function hitOne(x,tid,raw){const tt=T(tid);if(!tt)return'';const B=ti(tt),w=x.w;
+ const r=await R(['D','D']);const lv=r.vals[0].v,loc=x.call||locOf(lv);const body=+(B.cb.ar||{})[loc]||0;
+ const cov=x.k!=='melee'&&x.d>1&&x.cov.includes(loc)?coverAr():0;let eff=body+cov;if(eff>0)eff=Math.max(0,eff+(+w.am||0));
+ const full=eff>0&&+w.d<=eff-2;const dmg=full?0:Math.max(0,raw-eff);const vals=[...(x.call?[]:[r.vals[0]])],rt=[r.token];const notes=[];
+ notes.push(`${B.name}: ${LOC[loc]}${x.call?' (wybrane)':''}, obrażenia ${raw}${eff?` − pancerz ${eff}${cov?` (w tym osłona ${cov})`:''}`:''} = ${dmg}${full?' (pancerz nie do przebicia)':''}`);
+ let ar=null;if(dmg>0&&body>0){vals.push(r.vals[1]);if(r.vals[1].v===6){ar={...(B.cb.ar||{}),[loc]:body-1};notes.push('pancerz na tej lokacji traci 1 punkt')}}
+ const crit=dmg>0&&dmg>=+w.c;let patch={};
+ if(crit){const n=1+Math.floor((dmg-+w.c)/2),cr=await R(Array(n).fill('B'));vals.push(...cr.vals);rt.push(cr.token);const hi=Math.max(...cr.vals.map(v=>v.v));
+  notes.push(`RANA KRYTYCZNA (${LOC[loc]}): k10${n>1?` ×${n}, wyższy`:''} = ${hi} – sprawdź tabelę ran krytycznych`);
+  if(loc==='l'){patch.pr=true;notes.push('pada na ziemię')}if(loc==='a')notes.push('upuszcza trzymaną broń')}
+
+ if(B.extra&&(dmg>0||x.k==='gun')){patch={...patch,sup:seqNow()||1,pr:true};notes.push('statysta – od razu przygwożdżony')}
+ const cc=B.c&&editable(B.c)?clone(byId(B.c.id)):null;
+ if(ar){if(cc)cc.cb={...(cc.cb||{}),ar};else if(B.c)notes.push('(ubytek pancerza zapisze właściciel)');else patch.cb={...B.cb,ar}}
+ if(dmg>0){if(B.extra&&crit){patch.dmg=B.mh;notes.push('statysta wyłączony z walki')}
+  else if(B.c){if(cc)cc.dmg=Math.min(B.mh,(+cc.dmg||0)+dmg);else{patch.pend=[...(tt.pend||[]),dmg];notes.push('obrażenia czekają na zapis przez gracza lub MG')}}
+  else patch.dmg=Math.min(B.mh||99,(+tt.dmg||0)+dmg);
+  if(B.dm+dmg>=B.mh&&B.mh)notes.push('OBEZWŁADNIONY')}
+ if(cc&&(ar||dmg>0))save(cc);
+ if(x.k==='gun'&&!B.extra&&!B.incap)patch.cuf=true;
+ if(Object.keys(patch).length)putTok(tid,patch);
+ return{vals,rt,note:notes.join('; ')}}
+async function fightApply(){const x=FS.res;if(!x)return;FS.res=null;const s=Math.max(0,x.base.s-x.block),six=x.ammo.filter(v=>v.v===6).length,w=x.w;const out=[],vals=[],rt=[];
+ try{
+ // amunicja i stan broni atakującego
+ const at=T(x.A.t.id);if(at&&w.k!=='melee'){const A=ti(at),ws=clone(A.cb.w||[]),cw=ws[x.wi];
+  if(cw){const spent=w.k==='gun'?(x.ammo.length?x.ammo.reduce((n,v)=>n+v.v,0)+1:1):1;const left=Math.max(0,(+cw.a||0)-spent);
+   out.push(w.k==='gun'?`Zużyta amunicja: ${spent}${spent>=(+cw.a||0)?' – magazynek pusty':` (zostało ${left})`}`:`Rzucono 1 (zostało ${left})`);cw.a=left;if(x.jam)cw.jam=1;saveCb(at,{...A.cb,w:ws})}}
+ if(s>0){let main=+w.d+(s-1);const sec=x.six==='spread'&&w.k==='gun'?toks.filter(t=>t.id!==x.B.t.id&&t.id!==x.A.t.id&&t.x===x.B.t.x&&t.y===x.B.t.y&&!ti(t).incap):[];
+  const extra={};if(sec.length){for(let i=0;i<six;i++){const t=sec[i%sec.length];extra[t.id]=extra[t.id]===undefined?+w.d:extra[t.id]+1}}else main+=six;
+  const h=await hitOne(x,x.B.t.id,main);out.push(h.note);vals.push(...h.vals);rt.push(...h.rt);
+  for(const[id,d0]of Object.entries(extra)){const h2=await hitOne(x,id,d0);out.push('dodatkowe trafienie – '+h2.note);vals.push(...h2.vals);rt.push(...h2.rt)}}
+ else{out.unshift('Pudło.');if(w.k==='gun'&&six){const B=ti(T(x.B.t.id)||x.B.t);if(B.extra)putTok(B.t.id,{sup:seqNow()||1,pr:true});else if(!B.incap)putTok(B.t.id,{cuf:true});out.push(`${six}× szóstka – ${B.name} ${B.extra?'przygwożdżony (statysta)':'testuje CUF'}`)}}
+ const e=await log({who:x.A.name,kind:'hit',label:`Wynik: ${x.A.name} → ${x.B.name}`,vals,x:0,s:0,f:0,rt,note:out.join(' · ')});showLast(e)}
+ catch(err){toast('Brak połączenia z serwerem.')}renderFight()}
+async function fightCuf(id){const t=T(id);if(!t)return;const i=ti(t);let ex=null;
+ const al=toks.filter(o=>o.id!==id&&sideOf(ti(o))===sideOf(i)&&!ti(o).incap&&los(o,t));
+ const best=al.flatMap(o=>cufOf(ti(o)).dice).sort((a,b)=>SZ[b]-SZ[a])[0];if(best)ex={dice:[best],x:0};
+ try{const r=await rollPool(cufOf(i));if(ex){const e2=await rollPool(ex);r.vals.push(...e2.vals);r.rt.push(...e2.rt);Object.assign(r,score(r.vals,r.x))}
+  const fail=!r.s;const e=await log({who:i.name,label:'CUF po ostrzale'+(ex?' (+kość sojusznika)':''),vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:fail?'Przygwożdżony: pada, +1 stres, traci akcje w następnej turze, CUF −1 poziom.':'Trzyma nerwy na wodzy.'});showLast(e);
+  if(fail){putTok(id,{cuf:false,sup:seqNow()||1,pr:true});if(i.c&&editable(i.c)){const c=clone(byId(i.c.id));c.stress=Math.min(maxS(c),(+c.stress||0)+1);c.cufPen=(+c.cufPen||0)+1;save(c)}}
+  else putTok(id,{cuf:false})}catch(e){toast('Brak połączenia z serwerem.')}}
+async function fightReload(){const at=T(FS.a);if(!at)return;const A=ti(at),ws=clone(A.cb.w||[]),wi=+$('#fW').value||0,w=ws[wi];if(!w||w.k==='melee')return;
+ if(w.jam){delete w.jam;saveCb(at,{...A.cb,w:ws});return log({who:A.name,label:'Usunięcie zacięcia: '+w.n,vals:[],x:0,s:0,f:0,kind:'hit',note:'Wolna akcja.'})}
+ if(w.k==='gun'&&w.mags!==undefined&&+w.mags<=0)return info('Brak magazynków','Nie ma zapasowych magazynków – dopisz je w „Broń i pancerz”.');
+ try{const r=await rollPool(atkPool(A,'gun',0));w.a=+w.mag||0;if(w.k==='gun')w.mags=Math.max(0,(+w.mags||0)-1);saveCb(at,{...A.cb,w:ws});
+  const e=await log({who:A.name,label:'Przeładowanie: '+w.n,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:r.s?'Udane – szybka akcja.':'Nieudane – zajmuje wolną akcję.'});showLast(e)}catch(e){toast('Brak połączenia z serwerem.')}}
+// edytor broni i pancerza (karta postaci albo token NPC)
+function gearDlg(id){const t=T(id);if(!t)return;const i=ti(t);if(!canAct(t)&&!(i.c&&editable(i.c)))return toast('Tylko właściciel albo MG.');
+ const cb=clone(i.cb);cb.w=cb.w||[];cb.ar=cb.ar||{};const sk=t.sk||{R:'C',gun:'',melee:'',throw:'',cuf:'C'};
+ const F=[['n','nazwa','text',130],['k','typ','sel',110],['d','obr.','n'],['c','kryt.','n'],['r','zasięg','n'],['rof','szybkostr.','n'],['mag','magazynek','n'],['a','naboje','n'],['mags','zapas','n'],['am','mod. panc.','n'],['light','lekka','ck'],['sg','śrut','ck']];
+ const row=(w,j)=>`<tr data-wr="${j}">${F.map(([k,,ty,wd])=>`<td>${ty==='sel'?`<select data-wf="${k}">${Object.entries(WK).map(([a,b])=>`<option value="${a}" ${a===w.k?'selected':''}>${b}</option>`).join('')}</select>`:ty==='ck'?`<input type="checkbox" data-wf="${k}" ${w[k]?'checked':''} style="width:auto;min-height:0">`:`<input data-wf="${k}" ${ty==='n'?'type="number"':''} value="${esc(w[k]??'')}" style="width:${wd||58}px">`}</td>`).join('')}<td><button type="button" class="sm" data-wx="${j}">×</button></td></tr>`;
+ const lv=(k,v,e)=>`<select data-sk="${k}">${e?'<option value="">–</option>':''}${LV.slice().reverse().map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</select>`;
+ const draw=()=>{$('#gW').innerHTML=`<tr>${F.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr>`+cb.w.map(row).join('')};
+ $('#dlgT').textContent='Broń i pancerz: '+i.name;
+ $('#dlgB').innerHTML=`<div class="wiz gearw"><div style="overflow:auto"><table id="gW" class="gtab"></table></div>
+  <div class="tools"><select id="gP">${Object.keys(WPRE).map(n=>`<option>${esc(n)}</option>`).join('')}</select><button type="button" class="sm" id="gAdd">+ dodaj broń</button></div>
+  <p class="mut">Obr. – obrażenia bazowe, kryt. – próg rany krytycznej, zasięg – bliski zasięg w polach mapy (średni ×2, daleki ×4, ekstremalny ×8), szybkostr. – maks. kości amunicji, zapas – pełne magazynki. „Lekka” – pistolet / PM (mniejsze kary), „śrut” – zasięg nie daje kar.</p>
+  <h4>Pancerz (punkty na lokację)</h4><div class="wattr">${Object.entries(LOC).map(([k,n])=>`<label>${n}<input type="number" min="0" data-ar="${k}" value="${+cb.ar[k]||0}"></label>`).join('')}</div>
+  <div class="tools"><select id="gA">${Object.keys(APRE).map(n=>`<option>${esc(n)}</option>`).join('')}</select><button type="button" class="sm" id="gAA">wstaw pancerz</button></div>
+  ${i.c?'':`<h4>Walka NPC</h4><div class="wattr"><label>Refleks${lv('R',sk.R)}</label><label>Strzelanie${lv('gun',sk.gun,1)}</label><label>Walka Wręcz${lv('melee',sk.melee,1)}</label><label>Sprawność${lv('throw',sk.throw,1)}</label><label>Pula CUF<input data-sk="cuf" value="${esc(sk.cuf||'C')}"></label></div>
+   <label class="ck"><input type="checkbox" id="gX" ${t.tier==='statysta'?'checked':''}> statysta – każde trafienie od razu przygwożdża, rana krytyczna wyłącza z walki</label>`}</div>`;
+ const readW=()=>{cb.w=$$('#gW [data-wr]').map(tr=>{const o={};F.forEach(([k,,ty])=>{const e=tr.querySelector(`[data-wf="${k}"]`);o[k]=ty==='ck'?(e.checked?1:0):ty==='n'?+e.value||0:e.value});return o})};
+ draw();$('#dlgB').onclick=e=>{const b=e.target;if(b.id==='gAdd'){readW();cb.w.push(mkW($('#gP').value));draw()}
+  if(b.dataset.wx!==undefined){readW();cb.w.splice(+b.dataset.wx,1);draw()}
+  if(b.id==='gAA'){const p=APRE[$('#gA').value];$$('#dlgB [data-ar]').forEach(e=>{if(p[e.dataset.ar]!==undefined)e.value=p[e.dataset.ar]})}};
+ dlg.returnValue='';dlg.showModal();dlg.onclose=()=>{$('#dlgB').onclick=null;if(dlg.returnValue!=='ok')return;readW();
+  cb.ar=Object.fromEntries($$('#dlgB [data-ar]').map(e=>[e.dataset.ar,Math.max(0,+e.value||0)]));cb.w.forEach(w=>{if(!WK[w.k])w.k='gun';w.n=w.n||'Broń'});
+  const t2=T(id);if(!t2)return;if(i.c)return saveCb(t2,cb);
+  const nsk=Object.fromEntries($$('#dlgB [data-sk]').map(e=>[e.dataset.sk,e.value]));putTok(id,{cb,sk:nsk,tier:$('#gX').checked?'statysta':(t2.tier==='statysta'?'typowy':t2.tier||'')})}}
+$('#fA').onchange=()=>{FS.a=$('#fA').value||null;FS.t=null;FS.res=null;renderFight()};
+$('#fT').onchange=()=>{FS.t=$('#fT').value||null;FS.res=null;if(FS.a&&FS.t&&canAct(T(FS.a)))putTok(FS.a,{tg:FS.t});renderMap()};
+$('#fW').onchange=()=>{const at=T(FS.a);if(at&&canAct(at)){const A=ti(at);if(A.c?editable(A.c):true)saveCb(at,{...A.cb,sel:+$('#fW').value||0})}renderFight()};
+['#fAim','#fCall','#fMov','#fDef','#fLight','#fHelp','#fMod','#fLoc','#fSix','#fAmmo'].forEach(s=>$(s).addEventListener('change',()=>renderFight()));
+$('#fPA').onclick=()=>{FS.pick='a';$('#map').classList.add('picking');toast('Kliknij token atakującego na mapie.')};
+$('#fPT').onclick=()=>{FS.pick='t';$('#map').classList.add('picking');toast('Kliknij token celu na mapie.')};
+$('#fGo').onclick=fightRoll;$('#fReload').onclick=fightReload;$('#fGear').onclick=()=>FS.a&&gearDlg(FS.a);
+$('#fClr').onclick=()=>toks.filter(t=>t.tg&&canAct(t)).forEach(t=>putTok(t.id,{tg:null}));
+$('#fRes').addEventListener('click',e=>{const id=e.target.id;if(id==='fApply')fightApply();if(id==='fPush')fightPush();if(id==='fBlock')fightBlock();if(id==='fCancel'){FS.res=null;renderFight()}});
+$('#fCuf').addEventListener('click',e=>{const d=e.target.dataset;if(d.fc)fightCuf(d.fc);if(d.fcx)putTok(d.fcx,{cuf:false});
+ if(d.fcf){const i=ti(T(d.fcf));putTok(d.fcf,{cuf:false,sup:seqNow()||1,pr:true});log({who:i.name,kind:'hit',label:'Przygwożdżony ogniem (decyzja MG)',vals:[],x:0,s:0,f:0,note:'Pada, traci akcje w następnej turze.'})}});
+$('#fList').addEventListener('change',e=>{const d=e.target.dataset;if(d.fs)putTok(d.fs,{side:e.target.value});if(d.fpr)putTok(d.fpr,{pr:e.target.checked});if(d.fsu)putTok(d.fsu,{sup:e.target.checked?seqNow()||1:0})});
+$('#fList').addEventListener('click',e=>{const d=e.target.dataset;if(d.fg)gearDlg(d.fg);
+ if(d.fp){const t=T(d.fp),i=ti(t);if(!i.c||!editable(i.c))return toast('Obrażenia zapisze właściciel postaci albo MG.');const n=(t.pend||[]).reduce((a,b)=>a+b,0);save({...clone(i.c),dmg:Math.min(i.mh,(+i.c.dmg||0)+n)});putTok(t.id,{pend:[]})}});
+$('#fCov')&&($('#fCov').onchange=()=>S.put(tp('table/map'),{...map,cov:Math.max(0,+$('#fCov').value||0)}));
 
 /* ---------- testy specjalne ---------- */
 const need=()=>{const c=byId($('#who').value);if(!c)info('Brak postaci','Wybierz postać w „Gram jako”, u góry strony.');return c};
@@ -673,7 +904,7 @@ async function npcRoll(n,a,sk,cuf){if(noTeam())return;const s=sheetOf(n),c={attr
 async function npcTokens(n){if(noTeam())return;const s=sheetOf(n),mh=maxH({attr:s.attr,hitsMod:s.hitsMod});
  const r=await form(`Token na mapę: ${n.name}`,[['count','Ile tokenów (np. grupa statystów)','1'],['name','Nazwa',n.name.replace(/\s*„.*”.*/,'')||n.name]]);if(!r||r==='del')return;
  const k=Math.max(1,Math.min(12,+r.count||1));
- for(let i=0;i<k;i++)await S.put(tp('toks/')+rid(),{name:k>1?`${r.name} ${i+1}`:r.name,max:mh,dmg:0,x:W-2-Math.floor(i/H),y:(1+toks.length+i)%H,color:'#6b6b8a',npc:n.id});
+ for(let i=0;i<k;i++)await S.put(tp('toks/')+rid(),{name:k>1?`${r.name} ${i+1}`:r.name,max:mh,dmg:0,x:W-2-Math.floor(i/H),y:(1+toks.length+i)%H,color:'#6b6b8a',npc:n.id,side:'wróg',...npcCombat(s)});
  toast(`Na mapie drużyny ${team(TEAM).name}: ${k} token(y).`)}
 $('#nGen').onclick=()=>npcFromWizard(null);
 $('#nL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,get=id=>npcs.find(x=>x.id===id);

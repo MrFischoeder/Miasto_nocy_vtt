@@ -117,6 +117,17 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
 
 Uprawnienia pilnuje serwer, nie tylko interfejs: gracz nie zapisze świata, cudzej postaci ani danych drużyny, w której go nie ma.
 
+## Instrukcja dla Mistrza Gry (PDF)
+
+[`docs/Miasto_Nocy_instrukcja_MG.pdf`](docs/Miasto_Nocy_instrukcja_MG.pdf) – 19 stron A4: prezentacja programu,
+instrukcja obsługi każdej zakładki ze zrzutami ekranu, pierwsza sesja krok po kroku, skróty i FAQ.
+
+Po zmianach w programie instrukcję można odtworzyć: `npm run instrukcja`. Skrypt `tools/instrukcja/zrzuty.js`
+stawia serwer na pustej, tymczasowej bazie, buduje pokazową kampanię „Doki” (MG i dwoje graczy) i robi zrzuty,
+a `tools/instrukcja/pdf.js` składa z nich PDF według `tools/instrukcja/instrukcja.html` (tam jest cały tekst).
+Wymaga Playwright z przeglądarką Chromium (`npm i -D playwright && npx playwright install chromium`) oraz dostępu
+do Google Fonts. Pliki robocze trafiają do `tools/instrukcja/out/` (poza repozytorium).
+
 ## Uruchomienie lokalne
 
 Wymaga Node.js 20 lub nowszego (zalecane 22 LTS).

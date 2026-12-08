@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/smoke.js && node test/mail.js"
+    "test": "node test/smoke.js && node test/mail.js",
+    "instrukcja": "node tools/instrukcja/zrzuty.js && node tools/instrukcja/pdf.js"
   },
   "engines": {
     "node": ">=20"

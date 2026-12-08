@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>Miasto Nocy – instrukcja dla Mistrza Gry</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Chakra+Petch:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#07040f;color:#e7f6ff;font:10.6pt/1.5 'Chakra Petch',system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:210mm;height:297mm;padding:15mm 15mm 13mm;position:relative;overflow:hidden;page-break-after:always;background:radial-gradient(ellipse at 100% 0%,#2a0d2e 0,transparent 55%),radial-gradient(ellipse at 0% 100%,#052233 0,transparent 55%),#07040f}
+.pg:last-child{page-break-after:auto}
+.pg::after{content:attr(data-n);position:absolute;right:15mm;bottom:6mm;font:9pt 'Share Tech Mono',monospace;color:#8f88b3}
+.pg::before{content:"MIASTO NOCY · INSTRUKCJA MG";position:absolute;left:15mm;bottom:6mm;font:8pt 'Share Tech Mono',monospace;letter-spacing:.2em;color:#5b5480}
+h1,h2,h3{font-family:Orbitron,sans-serif;margin:0}
+h2{font-size:19pt;color:#05d9e8;text-shadow:0 0 12px #05d9e866;margin-bottom:2mm}
+h2 small{display:block;font:600 9pt 'Share Tech Mono',monospace;color:#ff2a6d;letter-spacing:.25em;text-shadow:none;margin-bottom:1mm}
+h3{font-size:11.5pt;color:#f9f002;margin:4mm 0 1.5mm}
+p{margin:0 0 2.4mm}
+ul,ol{margin:0 0 2.5mm;padding-left:5mm}li{margin:0 0 1.1mm}
+b{color:#fff}
+.k{font:9.5pt 'Share Tech Mono',monospace;background:#1d1433;border:1px solid #3b2d66;padding:0 4px;color:#05d9e8;white-space:nowrap}
+.lead{font-size:11.5pt;color:#cfe9f7}
+img{display:block;max-width:100%;border:1px solid #05d9e855;box-shadow:0 0 18px #05d9e822}
+figure{margin:2.5mm 0 3mm}
+figcaption{font:8.5pt 'Share Tech Mono',monospace;color:#8f88b3;margin-top:1.2mm}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.tip{border-left:3px solid #f9f002;background:#f9f00210;padding:2mm 3mm;margin:2.5mm 0;font-size:10pt}
+.tip::before{content:"WSKAZÓWKA  ";font:700 8.5pt 'Share Tech Mono',monospace;color:#f9f002;letter-spacing:.15em}
+.mg{border-left:3px solid #ff2a6d;background:#ff2a6d12;padding:2mm 3mm;margin:2.5mm 0;font-size:10pt}
+.mg::before{content:"DLA MG  ";font:700 8.5pt 'Share Tech Mono',monospace;color:#ff2a6d;letter-spacing:.15em}
+table{border-collapse:collapse;width:100%;font-size:9.6pt;margin:1mm 0 3mm}
+td,th{border-bottom:1px solid #2b2150;padding:1.4mm 2mm;text-align:left;vertical-align:top}
+th{color:#05d9e8;font-weight:600}
+/* okładka */
+.cover{display:flex;flex-direction:column;padding:18mm 15mm}
+.cover h1{font-size:44pt;font-weight:900;line-height:1;color:#fff;text-shadow:3px 0 #ff2a6d,-3px 0 #05d9e8,0 0 30px #ff2a6d88;margin-top:6mm}
+.cover .sub{font:700 13pt 'Share Tech Mono',monospace;letter-spacing:.3em;color:#05d9e8;margin-top:4mm}
+.cover .tag{font-size:14pt;margin:7mm 0 6mm;max-width:160mm;color:#e7f6ff}
+.cover img{max-height:122mm;width:auto;margin:2mm auto 6mm;border-color:#ff2a6d88;box-shadow:0 0 40px #ff2a6d44}
+.pills{display:flex;flex-wrap:wrap;gap:2.5mm}
+.pills span{border:1px solid #05d9e8;color:#05d9e8;padding:1mm 3mm;font:9pt 'Share Tech Mono',monospace;letter-spacing:.08em}
+.pills span:nth-child(3n+2){border-color:#ff2a6d;color:#ff7aa3}.pills span:nth-child(3n){border-color:#f9f002;color:#f9f002}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm;margin-top:3mm}
+.tile{border:1px solid #2b2150;background:#120a20cc;padding:3mm 3.5mm;position:relative}
+.tile::before{content:"";position:absolute;left:0;top:0;width:12mm;height:2px;background:#05d9e8}
+.tile h3{margin:0 0 1.5mm;font-size:10.5pt;color:#05d9e8}.tile p{font-size:9.6pt;margin:0;color:#cfd8e6}
+.toc{columns:2;column-gap:10mm;font-size:11pt}.toc div{break-inside:avoid;display:flex;justify-content:space-between;border-bottom:1px dotted #3b2d66;padding:1.6mm 0}
+.toc b{font-weight:600;color:#e7f6ff}.toc span{font-family:'Share Tech Mono',monospace;color:#ff2a6d}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding-left:10mm;margin-bottom:2.4mm}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-.5mm;width:7mm;height:7mm;border:1px solid #ff2a6d;color:#ff2a6d;font:700 10pt Orbitron,sans-serif;display:flex;align-items:center;justify-content:center}
+.fit{max-height:120mm;width:auto;margin:auto}
+</style></head><body>
+
+<!-- 1 okładka -->
+<section class="pg cover" data-n="">
+  <div class="sub">WIRTUALNY STÓŁ · CYBERPUNK · ZASADY GRUPY</div>
+  <h1>MIASTO<br>NOCY</h1>
+  <p class="tag">Wszystko, czego potrzebujesz do prowadzenia cyberpunkowej kampanii przez internet: mapy z mgłą wojny, walka liczona automatycznie, karty postaci według naszych zasad, dragi i wszczepy, handouty jak prawdziwe e-maile z korporacji – w jednym oknie przeglądarki.</p>
+  <img src="out/img/ekran-mg.jpg" alt="">
+  <div class="pills"><span>MAPY + MGŁA WOJNY</span><span>WALKA AUTOMATYCZNA</span><span>KOŚCI LOSOWANE NA SERWERZE</span><span>12 SZABLONÓW HANDOUTÓW</span><span>CZAT I SZEPTY</span><span>DRAGI · LEKI · CYBERWARE</span><span>NOTATNIK PRZYGODY</span><span>DZIAŁA NA TELEFONIE</span></div>
+  <p style="margin-top:auto;font:9pt 'Share Tech Mono',monospace;color:#8f88b3">Instrukcja obsługi dla Mistrza Gry · wersja z grudnia 2026 · zrzuty ekranu z pokazowej kampanii „Doki”</p>
+</section>
+
+<!-- 2 dlaczego -->
+<section class="pg" data-n="2">
+  <h2><small>01 · W SKRÓCIE</small>Co dostajesz jako MG</h2>
+  <p class="lead">Miasto Nocy to stół zrobiony pod <b>naszą domową mechanikę</b> (pula kości k6–k12, CUF, cyberpsychoza, reputacja). Program liczy to, co nudne – zasięgi, pule, pancerz, amunicję, czas działania dragów – a Ty skupiasz się na opowieści.</p>
+  <div class="grid3">
+    <div class="tile"><h3>Mapa taktyczna</h3><p>Własne tło, siatka, osłony i ściany, żetony postaci i NPC, biblioteka gotowych map.</p></div>
+    <div class="tile"><h3>Mgła wojny</h3><p>Włączana jednym przyciskiem. Przeciwników we mgle serwer w ogóle nie wysyła graczom.</p></div>
+    <div class="tile"><h3>Ping i linijka</h3><p>„Tu patrzcie!” jednym dwuklikiem. Linijka liczy pola i metry, ostrzega o ścianie na linii.</p></div>
+    <div class="tile"><h3>Walka automatyczna</h3><p>Wybierasz atakującego i cel – program składa pulę, liczy lokację, pancerz, osłonę, ranę krytyczną i amunicję.</p></div>
+    <div class="tile"><h3>Inicjatywa kartami</h3><p>Rozdanie jednym kliknięciem, „Następny”, pomijanie obezwładnionych, zegar rund.</p></div>
+    <div class="tile"><h3>Uczciwe kości</h3><p>Losuje serwer. Każdy rzut w dzienniku ma znaczek ✓ – nikt nie „poprawi” wyniku.</p></div>
+    <div class="tile"><h3>Karty postaci</h3><p>Cechy, umiejki, obrażenia, stres, CUF, talenty, cybernetyka z punktami cyberpsychozy, ekwipunek.</p></div>
+    <div class="tile"><h3>Katalog sklepu</h3><p>Broń, pancerze, sprzęt, 90 wszczepów, 14 dragów i 18 leków. Gracz kupuje, kasa schodzi sama.</p></div>
+    <div class="tile"><h3>Dragi w czasie</h3><p>Zegar gry liczy działanie, zjazd, uzależnienie i głód. Premie same wchodzą do rzutów.</p></div>
+    <div class="tile"><h3>Handouty jak z 2077</h3><p>12 szablonów: korpo-mail, wiadomość hakera, brukowiec, raport policji, list gończy… Wpisujesz tylko tekst.</p></div>
+    <div class="tile"><h3>Czat ze szeptami</h3><p>Osobny czat każdej drużyny, szepty do MG i graczy, akcje postaci <span class="k">/me</span>.</p></div>
+    <div class="tile"><h3>Notatnik przygody</h3><p>Drzewo scen, kartoteka NPC, relacje z bohaterami, kreator NPC – tylko dla Twoich oczu.</p></div>
+  </div>
+  <h3>Spis treści</h3>
+  <div class="toc">
+    <div><b>Pierwsze kroki: konto, gra, gracze</b><span>3</span></div>
+    <div><b>Karta postaci</b><span>4</span></div>
+    <div><b>Kości i dziennik</b><span>5</span></div>
+    <div><b>Mapa i żetony</b><span>6</span></div>
+    <div><b>Mgła wojny</b><span>7</span></div>
+    <div><b>Ping i linijka</b><span>8</span></div>
+    <div><b>Inicjatywa i walka</b><span>9</span></div>
+    <div><b>Testy specjalne</b><span>10</span></div>
+    <div><b>Katalog, dragi i leki</b><span>11</span></div>
+    <div><b>Handouty i szablony</b><span>12</span></div>
+    <div><b>Teczka gracza i czat</b><span>14</span></div>
+    <div><b>Przygoda: drzewo, NPC, relacje</b><span>15</span></div>
+    <div><b>Świat, kronika, notatki</b><span>16</span></div>
+    <div><b>Kampania i efekty ekranu</b><span>17</span></div>
+    <div><b>Pierwsza sesja krok po kroku</b><span>18</span></div>
+    <div><b>Ściąga skrótów i FAQ</b><span>19</span></div>
+  </div>
+</section>
+
+<!-- 3 start -->
+<section class="pg" data-n="3">
+  <h2><small>02 · START</small>Konto, gra, gracze</h2>
+  <div class="two">
+    <figure><img src="out/img/login.jpg"><figcaption>Ekran wejścia: logowanie, nowe konto albo konto Google.</figcaption></figure>
+    <figure><img src="out/img/lobby.jpg"><figcaption>Lobby gracza: jego gry, jego postacie, ustawienia konta.</figcaption></figure>
+  </div>
+  <p>Każdy ma <b>własne konto</b> (e-mail i hasło albo Google) i wybiera „nazwę gracza”, którą widać przy stole. Postacie należą do konta gracza – tworzy je i edytuje sam, także w lobby.</p>
+  <ol class="steps">
+    <li><b>Załóż grę.</b> W lobby wpisz nazwę i kliknij <span class="k">ZAŁÓŻ GRĘ</span>. Kto zakłada grę, ten jest jej Mistrzem Gry.</li>
+    <li><b>Dodaj graczy.</b> Zakładka <span class="k">Kampania</span> → „Gracze w grze”: wpisz e-mail albo nazwę gracza.</li>
+    <li><b>Utwórz drużyny.</b> Gra może mieć kilka drużyn – każda ma własną mapę, żetony, inicjatywę, dziennik, czat i księgę. Świat i kronika są wspólne.</li>
+    <li><b>Przydziel postacie.</b> „Przydział postaci do drużyn” – gracz widzi wyłącznie drużynę, do której trafiła jego postać.</li>
+    <li><b>Wybierz drużynę</b> w górnym pasku (pole „Drużyna”) – wszystko na ekranie dotyczy teraz jej.</li>
+  </ol>
+  <div class="mg">Uprawnień pilnuje serwer, nie tylko wygląd strony. Gracz nie zobaczy Twoich notatek, ukrytych wpisów świata ani cudzej drużyny nawet „podglądając kod strony” – te dane po prostu do niego nie trafiają.</div>
+  <h3>Górny pasek – zawsze pod ręką</h3>
+  <table><tr><th>Element</th><th>Do czego służy</th></tr>
+  <tr><td>Drużyna</td><td>przełącza drużynę (MG widzi wszystkie)</td></tr>
+  <tr><td>Dzień</td><td>dzień kampanii tej drużyny</td></tr>
+  <tr><td>📁 Teczka (licznik)</td><td>handouty od MG; liczba = nieprzeczytane</td></tr>
+  <tr><td>💬 Czat (licznik)</td><td>czat drużyny i szepty; liczba = nowe wiadomości</td></tr>
+  <tr><td>Gram jako</td><td>którą postacią rzuca gracz (tacka, czat, katalog)</td></tr>
+  <tr><td>X do zatwierdzenia</td><td>(MG) zmiany w świecie zgłoszone przez graczy</td></tr></table>
+</section>
+
+<!-- 4 karta -->
+<section class="pg" data-n="4">
+  <h2><small>03 · POSTAĆ</small>Karta postaci</h2>
+  <figure><img src="out/img/karta.jpg" style="max-height:178mm;margin:auto"><figcaption>Karta Kiry „Brzytwy”: cechy i umiejki, obrażenia, stres, CUF, talenty, działający drag Nitro, cybernetyka, ekwipunek.</figcaption></figure>
+  <div class="two">
+    <div>
+      <h3>Co jest na karcie</h3>
+      <ul><li><b>Cechy</b> Ciało, Refleks, Umysł, Psyche – poziomy A–D (k12–k6), po cztery umiejki.</li>
+      <li><b>Obrażenia i stres</b> liczą się same ze ścianek cech (± borgizacje). Klikasz kwadraciki.</li>
+      <li><b>CUF</b> = kość Psyche + lepsza z Siły Woli / Opanowania; przyciski −1 / +1 / odnów.</li>
+      <li><b>Cybernetyka</b> z sumą punktów cyberpsychozy i przyciskiem <span class="k">test</span>.</li></ul>
+    </div>
+    <div>
+      <h3>Wskazówki</h3>
+      <ul><li>Przycisk <span class="k">k</span> przy umiejce od razu ustawia tackę na ten rzut.</li>
+      <li><span class="k">+ z katalogu</span> dodaje wszczep, przedmiot albo drag ze sklepu gry.</li>
+      <li><span class="k">Postaw token</span> wystawia postać na mapę drużyny.</li>
+      <li>„Dragi i leki” pokazują, co <b>teraz</b> działa na rzuty – program dolicza to automatycznie.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 5 kości -->
+<section class="pg" data-n="5">
+  <h2><small>04 · KOŚCI</small>Tacka z kośćmi i dziennik</h2>
+  <div class="two" style="grid-template-columns:78mm 1fr">
+    <figure><img src="out/img/kosci.jpg"><figcaption>Tacka, wynik i dziennik drużyny. ✓ = wynik z serwera.</figcaption></figure>
+    <div>
+      <h3>Jak rzucać</h3>
+      <ol class="steps"><li>Wybierz <b>cechę</b> i <b>umiejkę</b> (albo kliknij <span class="k">k</span> na karcie).</li>
+      <li>Ustaw <b>modyfikator</b> w poziomach: +1 podnosi kość umiejki o poziom, −1 obniża.</li>
+      <li>Kliknij <span class="k">RZUĆ</span>. Kości losuje serwer, wynik widzi cała drużyna.</li>
+      <li>Nie wyszło? <span class="k">Forsuj ostatni</span> – przerzut z ryzykiem pecha.</li></ol>
+      <h3>Jak czytać wynik</h3>
+      <table><tr><th>Wynik na kości</th><th>Znaczy</th></tr><tr><td>6–9</td><td>1 sukces</td></tr><tr><td>10 i więcej</td><td>2 sukcesy</td></tr><tr><td>1</td><td>pech</td></tr></table>
+      <p>Poziomy: <b>A = k12, B = k10, C = k8, D = k6</b>. Zapis „B+1” to kość B i jeden pewny sukces.</p>
+      <h3>Przyciski „Szybko”</h3>
+      <p><span class="k">CUF</span> <span class="k">Strzał</span> <span class="k">Wręcz</span> <span class="k">Diagnoza</span> <span class="k">Chirurgia</span> <span class="k">Handel</span> – gotowe pule najczęstszych testów, z modyfikatorami dragów i wszczepów.</p>
+      <p><b>Kości amunicji</b> (k6) rzucasz osobno albo razem z atakiem w zakładce Walka.</p>
+      <div class="tip">Dziennik jest wspólny dla drużyny i zapisuje także zakupy, ataki, efekty dragów i przypomnienia o zjazdach. To gotowa „kronika sesji”.</div>
+      <div class="mg">MG rzuca za NPC z ich karty w zakładce Przygoda – wynik trafia do dziennika z imieniem NPC.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 mapa -->
+<section class="pg" data-n="6">
+  <h2><small>05 · MAPA</small>Mapa, osłony i żetony</h2>
+  <figure><img src="out/img/mapa-mg.jpg" style="max-height:150mm;width:auto;margin:auto"><figcaption>Widok MG: własne tło „Doki”, osłony (zielone), ściany (kreskowane), zagrożenie (czerwone), żetony postaci i NPC.</figcaption></figure>
+  <div class="two">
+    <div>
+      <h3>Przygotowanie mapy</h3>
+      <ol class="steps"><li><span class="k">🖼 tło i siatka</span> – wgraj obrazek (PNG/JPG/WEBP/GIF do 10 MB), ustaw kolumny i wiersze, „metry na pole” dla linijki.</li>
+      <li>Pędzle MG: <b>osłona częściowa, pełna, ściana, zagrożenie</b> – klikaj albo maluj po polach.</li>
+      <li><span class="k">✋ przesuwaj</span> wraca do zwykłego trybu.</li>
+      <li><span class="k">biblioteka map</span> zapisuje mapę jako projekt i wczytuje ją dowolnej drużynie.</li></ol>
+    </div>
+    <div>
+      <h3>Żetony</h3>
+      <ul><li>Gracz stawia swoją postać przyciskiem <span class="k">Postaw token</span> na karcie.</li>
+      <li>MG dodaje NPC przyciskiem <span class="k">+ token NPC</span> albo z kartoteki NPC (całe grupy statystów naraz).</li>
+      <li>Przeciągnij żeton, żeby go przesunąć. Dwuklik na żetonie NPC – rany i nazwa.</li>
+      <li>Znaczki: pasek ran, <b>!</b> przygwożdżony, <b>?</b> czeka na test CUF, <b>⚗</b> drag (zielony – działa, fioletowy – zjazd).</li></ul>
+      <div class="tip">Osłony i ściany nie są ozdobą: walka sama liczy z nich pancerz osłony i linię strzału.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 mgła -->
+<section class="pg" data-n="7">
+  <h2><small>06 · MGŁA WOJNY</small>Gracze widzą tylko to, co odkryli</h2>
+  <div class="two">
+    <figure><img src="out/img/mgla-mg.jpg"><figcaption>Tak widzi MG: mgła to przyciemnienie, wszystkie żetony widoczne, ukryte – półprzezroczyste.</figcaption></figure>
+    <figure><img src="out/img/mgla-gracz.jpg"><figcaption>Ta sama chwila u gracza: czerń. Snajpera na dachu Helix po prostu nie ma.</figcaption></figure>
+  </div>
+  <h3>Obsługa – pasek „Mgła wojny” pod mapą</h3>
+  <table>
+  <tr><th style="width:52mm">Przycisk</th><th>Działanie</th></tr>
+  <tr><td><span class="k">🌫 mgła: wyłączona / włączona</span></td><td>włącza i wyłącza mgłę u graczy. Odsłonięte pola są pamiętane – po ponownym włączeniu mgła wraca w tym samym kształcie.</td></tr>
+  <tr><td><span class="k">👁 odsłoń</span> <span class="k">▦ zasłoń</span></td><td>pędzle; rozmiar 1×1, 3×3 albo 5×5. <b>Shift + przeciągnięcie</b> zaznacza prostokąt – idealne na całe pomieszczenie.</td></tr>
+  <tr><td><span class="k">odsłoń wokół postaci</span></td><td>odsłania 3 pola wokół każdej postaci gracza.</td></tr>
+  <tr><td><span class="k">odsłoń / zasłoń wszystko</span></td><td>całą mapę naraz.</td></tr></table>
+  <div class="mg">Żetonów NPC stojących we mgle <b>serwer w ogóle nie wysyła</b> graczom – nie da się ich podejrzeć w przeglądarce. Gdy wróg wejdzie w odsłonięte pole, pojawia się u graczy natychmiast. Postacie graczy widać zawsze.</div>
+  <div class="tip">Przygotuj mgłę przed sesją: wybierz pędzel, gdy mgła jest wyłączona – zobaczysz ją u siebie jako podgląd. Włącz dopiero, gdy drużyna wchodzi do lokacji.</div>
+  <div class="tip">Wczytanie mapy z biblioteki zachowuje ustawienie mgły, ale zaczyna od zasłoniętej całości – nowa lokacja, nowa tajemnica.</div>
+</section>
+
+<!-- 8 ping linijka -->
+<section class="pg" data-n="8">
+  <h2><small>07 · KOMUNIKACJA NA MAPIE</small>Ping i linijka</h2>
+  <figure><img src="out/img/linijka-ping.jpg" style="max-height:120mm;width:auto;margin:auto"><figcaption>Widok MG: linijka gracza Oli (pola i metry) i ping Bartka przy kontenerach – wszystko na żywo.</figcaption></figure>
+  <div class="two">
+    <div>
+      <h3>Ping</h3>
+      <ul><li><b>Dwuklik w puste pole</b> – pulsujący znacznik z Twoim imieniem u całej drużyny.</li>
+      <li>Na telefonie: <b>przytrzymaj palec</b> na polu.</li>
+      <li><b>MG: Shift + dwuklik</b> – ping, który przewija widok wszystkich graczy do tego miejsca. Świetne przy dużych mapach: „Patrzcie – dach biura!”</li></ul>
+    </div>
+    <div>
+      <h3>Linijka</h3>
+      <ul><li>Kliknij <span class="k">📏 linijka</span> i przeciągnij po mapie.</li>
+      <li>Pokazuje <b>pola</b> – tak samo liczy się zasięg broni w walce.</li>
+      <li>Pokazuje <b>metry</b>, jeśli MG ustawił „metry na pole” w <span class="k">🖼 tło i siatka</span>.</li>
+      <li>Ostrzega: <b>„ściana na linii”</b>.</li>
+      <li>Linijkę widzą wszyscy w drużynie – podpisaną imieniem.</li></ul>
+    </div>
+  </div>
+  <h3>Zasięg w walce – dla przypomnienia</h3>
+  <table><tr><th>Odległość w polach</th><th>Modyfikator</th></tr><tr><td>do zasięgu broni</td><td>bez kary</td></tr><tr><td>do ×2</td><td>−1</td></tr><tr><td>do ×4</td><td>−2</td></tr><tr><td>do ×8</td><td>−3</td></tr><tr><td>dalej</td><td>nie da się strzelić</td></tr></table>
+</section>
+
+<!-- 9 inicjatywa walka -->
+<section class="pg" data-n="9">
+  <h2><small>08 · STARCIE</small>Inicjatywa i walka automatyczna</h2>
+  <figure><img src="out/img/inicjatywa.jpg" style="max-height:62mm;width:auto;margin:auto"><figcaption>Inicjatywa: karty rozdane jednym kliknięciem, najniższa karta działa pierwsza.</figcaption></figure>
+  <figure><img src="out/img/walka.jpg"><figcaption>Zakładka Walka: Kira strzela do Szczura 1 – program podaje odległość, pulę i kości amunicji, potem pokazuje wynik do zatwierdzenia.</figcaption></figure>
+  <ol class="steps">
+    <li><b>Rozdaj karty</b> w zakładce Inicjatywa. Nowe żetony dołączają same, obezwładnieni nie dostają kart. <span class="k">Następny</span> przesuwa turę, a każda nowa runda to +3 s na zegarze gry.</li>
+    <li>W <b>Walce</b> wybierz atakującego i cel – z listy albo <span class="k">⌖ z mapy</span>. Na mapie pojawia się strzałka „kto do kogo”.</li>
+    <li>Zaznacz okoliczności (celowanie, strzał mierzony, cel w ruchu, światło, pomocnicy) i kliknij <span class="k">ATAKUJ</span>.</li>
+    <li>Wynik to <b>podgląd</b>: możesz <span class="k">Forsuj</span> albo <span class="k">Odrzuć</span>. Dopiero <span class="k">ZASTOSUJ</span> rozlicza lokację, pancerz z osłoną, ranę krytyczną, obrażenia, amunicję i test CUF celu.</li>
+  </ol>
+</section>
+
+<!-- 10 testy -->
+<section class="pg" data-n="10">
+  <h2><small>09 · MECHANIKA</small>Walka – szczegóły i testy specjalne</h2>
+  <figure><img src="out/img/walka-mapa.jpg" style="max-height:72mm;width:auto;margin:auto"><figcaption>Strzałka ataku na mapie (czerwona dla wrogów, błękitna dla drużyny).</figcaption></figure>
+  <h3>Co program liczy za Ciebie</h3>
+  <ul><li>odległość i zasięg broni, linię strzału (ściany blokują), osłonę z pól mapy, leżący cel;</li>
+  <li>pulę ataku (Refleks + Strzelanie / Walka Wręcz / Sprawność) z modyfikatorami, także z dragów;</li>
+  <li>lokację trafienia (k6: 1 nogi, 2–4 tułów, 5 ręce, 6 głowa), pancerz i jego ubytek;</li>
+  <li>ranę krytyczną od progu broni, zużycie amunicji (suma kości + 1), zacięcie po forsowaniu;</li>
+  <li>przygwożdżenie: trafienie z broni palnej albo szóstka amunicji przy pudle → test CUF z kością sojusznika.</li></ul>
+  <figure><img src="out/img/testy.jpg" style="max-height:82mm;width:auto;margin:auto"><figcaption>Testy specjalne: przygwożdżenie (CUF), cyberpsychoza, netrunning, dostępność towaru, rzut przeciwstawny, reputacja.</figcaption></figure>
+  <div class="mg">Wybuchy i tabele ran krytycznych rozstrzygasz Ty – program podaje lokację i wynik k10. Broń i pancerz NPC edytujesz przyciskiem <span class="k">broń i pancerz</span>; są gotowe wzorce (pistolet, PM, strzelba, karabin, ostrza, pancerze).</div>
+</section>
+
+<!-- 11 katalog -->
+<section class="pg" data-n="11">
+  <h2><small>10 · SKLEP</small>Katalog, dragi i leki</h2>
+  <figure><img src="out/img/katalog.jpg" style="max-height:120mm;width:auto;margin:auto"><figcaption>Katalog gry: wyszukiwarka, filtry, ceny, punkty cyberpsychozy, gniazda, statystyki broni.</figcaption></figure>
+  <div class="two">
+    <div>
+      <h3>Dla MG</h3>
+      <ul><li><span class="k">zestaw startowy</span> – broń, pancerze, sprzęt, usługi.</li>
+      <li><span class="k">pakiety</span> – gotowe listy: <b>Dragi i leki</b> (14 + 18) i <b>Nowe wszczepy</b> (90 pozycji).</li>
+      <li>Import z tekstu (np. skopiowanego z PDF) albo pliku, eksport JSON do innej gry.</li>
+      <li>Edycja, kopie wariantów, <b>ukrywanie pozycji</b> przed graczami.</li></ul>
+    </div>
+    <div>
+      <h3>Dla graczy</h3>
+      <ul><li><span class="k">kup</span> – cena schodzi z kasy, wpis w dzienniku.</li>
+      <li><span class="k">szukaj u dilera</span> – test dostępności z progiem z ceny.</li>
+      <li>Wszczep trafia do Cybernetyki, broń i pancerz od razu do Walki.</li></ul>
+    </div>
+  </div>
+  <h3>Dragi i leki w czasie gry</h3>
+  <p><span class="k">zażyj</span> w Ekwipunku wpisuje efekt na kartę i doliczą go wszystkie rzuty. <b>Zegar gry</b> przy nazwie sceny (MG: +10 min, +1 h, sen, doba) odmierza działanie, potem <b>zjazd</b> z karami – dziennik przypomina. Drag uzależniający wymaga testu CUF; porażka to poziom uzależnienia, a bez dawki działa głód. Leki leczą, przerywają działanie dragów, kuracje mają w karcie „test dnia”.</p>
+  <div class="tip">Tanie dragi uliczne dają to samo co drogie, ale mają długi zjazd i łatwiej uzależniają – świetny materiał na decyzje graczy.</div>
+</section>
+
+<!-- 12 handouty -->
+<section class="pg" data-n="12">
+  <h2><small>11 · HANDOUTY</small>Wpisz tekst – szablon zrobi resztę</h2>
+  <div class="two" style="grid-template-columns:72mm 1fr">
+    <figure><img src="out/img/handout-form.jpg"><figcaption>Formularz MG z podglądem na żywo.</figcaption></figure>
+    <div>
+      <figure><img src="out/img/handout-okno.jpg"><figcaption>Tak handout pojawia się u gracza – w ruchomym oknie nad grą.</figcaption></figure>
+      <ol class="steps"><li>Zakładka <span class="k">Teczka</span> → wybierz <b>szablon</b>.</li>
+      <li>Wypełnij pola nagłówka (Od, Do, Temat, sygnatura…) i tekst. <span class="k">wstaw przykład</span> daje gotowiec do przeróbki.</li>
+      <li>Opcjonalnie obrazek (wgraj albo wklej ze schowka) i folder, np. „Dowody”.</li>
+      <li>Odbiorcy: wszyscy albo wybrani gracze.</li>
+      <li><span class="k">wyślij</span> – trafia do teczki. <span class="k">wyślij i pokaż na ekranie</span> – od razu otwiera się u odbiorców. <span class="k">schowaj</span> zamyka okno u wszystkich.</li></ol>
+    </div>
+  </div>
+  <h3>Formatowanie tekstu</h3>
+  <table><tr><th>Wpisujesz</th><th>Dostajesz</th></tr>
+  <tr><td><span class="k"># Wytyczne</span></td><td>śródtytuł</td></tr><tr><td><span class="k">- punkt</span></td><td>punkt listy</td></tr>
+  <tr><td><span class="k">**ważne**</span> / <span class="k">_kursywa_</span></td><td>pogrubienie / kursywa</td></tr>
+  <tr><td><span class="k">[[tajny kanał]]</span></td><td>zaczerniony fragment jak w ocenzurowanym dokumencie (działa też w polach nagłówka)</td></tr>
+  <tr><td>pusta linia</td><td>nowy akapit</td></tr></table>
+</section>
+
+<!-- 13 szablony -->
+<section class="pg" data-n="13">
+  <h2><small>12 · SZABLONY</small>12 wzorów do świata cyberpunka</h2>
+  <figure><img src="out/img/tpl-sheet1.jpg" style="max-height:106mm;width:auto;margin:auto"><figcaption>E-mail korporacyjny · prywatna wiadomość · wiadomość hakera · portal informacyjny · brukowiec · podziemny zin</figcaption></figure>
+  <figure><img src="out/img/tpl-sheet2.jpg" style="max-height:106mm;width:auto;margin:auto"><figcaption>Raport policyjny · dokument wojskowy · zlecenie od fixera · dokumentacja medyczna · list gończy · odręczna notatka</figcaption></figure>
+  <div class="tip">Przycisk <span class="k">kopia</span> przy handoucie tworzy podobny dokument dla kolejnego gracza – np. ten sam e-mail, ale z innym fragmentem zaczernionym dla każdego.</div>
+</section>
+
+<!-- 14 teczka czat -->
+<section class="pg" data-n="14">
+  <h2><small>13 · GRACZE</small>Teczka i czat</h2>
+  <div class="two" style="grid-template-columns:1fr 64mm">
+    <div>
+      <figure><img src="out/img/teczka.jpg"><figcaption>Teczka gracza: foldery, miniatury w szablonach, wyszukiwarka, filtr „tylko nowe”.</figcaption></figure>
+      <h3>Teczka</h3>
+      <p>Wszystko, co gracz dostał, zostaje w teczce. Licznik na <span class="k">📁 Teczka</span> pokazuje nowe. Okno handoutu można przesuwać, powiększać, otworzyć kilka naraz, a <span class="k">↗ osobne okno</span> przenosi je do osobnego okna przeglądarki – np. na drugi monitor. <span class="k">Esc</span> zamyka górne okno.</p>
+    </div>
+    <div>
+      <figure><img src="out/img/czat.jpg"><figcaption>Czat u gracza: wiadomość, akcja /me, szept do MG i szept od MG.</figcaption></figure>
+    </div>
+  </div>
+  <h3>Czat drużyny</h3>
+  <table><tr><th>Wpisujesz</th><th>Efekt</th></tr>
+  <tr><td>zwykły tekst</td><td>wiadomość do całej drużyny i MG</td></tr>
+  <tr><td><span class="k">/w Ola tekst</span></td><td>szept do gracza Ola (albo wybierz adresata z listy)</td></tr>
+  <tr><td><span class="k">/mg tekst</span></td><td>szept do Mistrza Gry</td></tr>
+  <tr><td><span class="k">/me przykuca za skrzynią</span></td><td>akcja postaci, zapisana kursywą</td></tr>
+  <tr><td><span class="k">Enter</span> / <span class="k">Shift+Enter</span></td><td>wyślij / nowa linia</td></tr></table>
+  <div class="mg">Szept widzi <b>tylko nadawca i adresat</b> – także MG nie czyta cudzych szeptów. Szept do kogoś spoza drużyny jest odrzucany, nigdy nie trafia omyłkowo do wszystkich. Szepty od MG to idealne miejsce na „tylko ty to zauważasz”.</div>
+</section>
+
+<!-- 15 przygoda -->
+<section class="pg" data-n="15">
+  <h2><small>14 · NOTATNIK MG</small>Przygoda: drzewo, NPC, relacje</h2>
+  <figure><img src="out/img/przygoda.jpg"><figcaption>Drzewo przygody jako mapa: akt, sceny i wątki. Kolor i linia pokazują stan: planowane, w toku, rozegrane.</figcaption></figure>
+  <figure><img src="out/img/npc.jpg" style="max-height:92mm;width:auto;margin:auto"><figcaption>Kartoteka NPC: rola, frakcja, sekret, stosunek do drużyn i bohaterów, karta bojowa z kreatora.</figcaption></figure>
+  <ul><li><b>Drzewo:</b> akty, sceny, wątki, tropy z punktami do odhaczenia, dniem, lokacją i rezultatem – co gracze naprawdę zrobili. Widok mapy albo listy.</li>
+  <li><b>Kreator NPC:</b> archetyp (ochroniarz, glina, fixer, netrunner…), waga (kluczowy / typowy / statysta), losowe imię. Z karty rzucasz za NPC i wystawiasz żetony – także całe grupy.</li>
+  <li><b>Relacje</b> od −3 (wrogi) do +3 (oddany) z powodem, sceną i dniem – widać historię.</li>
+  <li><span class="k">👁 Pokaż graczom</span> zamienia NPC albo scenę we wpis w Świecie – bez Twoich sekretów.</li></ul>
+</section>
+
+<!-- 16 świat notatki -->
+<section class="pg" data-n="16">
+  <h2><small>15 · WSPÓLNA WIEDZA</small>Świat, kronika, notatki</h2>
+  <figure><img src="out/img/swiat.jpg"><figcaption>Świat gry: lokacje, frakcje, NPC, wydarzenia – ze stanem i opisem.</figcaption></figure>
+  <ul><li><b>Świat</b> jest wspólny dla całej gry. MG może ukryć wpis przed wybranymi drużynami – serwer im go nie wyśle.</li>
+  <li>Gracze <b>zgłaszają zmiany</b> („spaliliśmy Neon Pit”), MG je zatwierdza albo odrzuca. <b>Kronika zmian</b> pokazuje, która drużyna co zmieniła i którego dnia.</li></ul>
+  <figure><img src="out/img/notatki.jpg" style="max-height:105mm;width:auto;margin:auto"><figcaption>Księga drużyny i prywatne notatki gracza.</figcaption></figure>
+  <ul><li><b>Księga drużyny</b> – wspólne notatki z sesji. Przy fragmencie widać autora i edytujących; gdy dwie osoby poprawiają naraz, nikt nie traci tekstu.</li>
+  <li><b>Prywatne notatki</b> – widzi je tylko gracz i MG (MG tylko czyta). Można wczytać plik .txt i pobrać całość.</li></ul>
+</section>
+
+<!-- 17 kampania -->
+<section class="pg" data-n="17">
+  <h2><small>16 · USTAWIENIA</small>Kampania i efekty ekranu</h2>
+  <figure><img src="out/img/kampania.jpg" style="max-height:130mm;width:auto;margin:auto"><figcaption>Kampania: drużyny, gracze, nazwa gry, przydział postaci, efekty ekranu.</figcaption></figure>
+  <div class="two" style="grid-template-columns:1fr 58mm">
+    <div>
+      <h3>Efekty ekranu – klimat</h3>
+      <p>Co kilka minut wszyscy widzą w tej samej chwili krótkie <b>cyfrowe zakłócenie</b>, po krawędziach przebiegają iskry, a przy zmianie widoku pojawia się „ładowanie”. W „Efektach ekranu” włączasz każdy efekt osobno, ustawiasz częstotliwość zakłóceń i siłę pasków CRT (0% = czysty obraz). <span class="k">Wyślij zakłócenie teraz</span> wysyła je od razu – np. w chwili, gdy netrunner wpada w lód.</p>
+      <p>Każdy gracz może u siebie wyłączyć animacje; przy systemowym „ogranicz ruch” są wyłączone same.</p>
+      <h3>Na telefonie</h3>
+      <p>Strona sama dopasowuje się do małego ekranu: karta, kości, mapa z mgłą, teczka i czat działają bez instalowania czegokolwiek. Ping – przytrzymanie palca.</p>
+    </div>
+    <figure><img src="out/img/telefon.jpg"><figcaption>Widok gracza na telefonie.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 18 pierwsza sesja -->
+<section class="pg" data-n="18">
+  <h2><small>17 · W PRAKTYCE</small>Pierwsza sesja krok po kroku</h2>
+  <h3>Przed sesją (ok. 30 minut)</h3>
+  <ol class="steps">
+    <li>Załóż grę, dodaj graczy, utwórz drużynę. Poproś graczy o stworzenie postaci w lobby i <b>przydziel je</b> do drużyny.</li>
+    <li>W <b>Katalogu</b> wczytaj zestaw startowy i pakiety – gracze zrobią zakupy przed grą.</li>
+    <li>W <b>Przygodzie</b> rozpisz akt i 3–4 sceny z punktami do odhaczenia. Kreatorem zrób NPC dla pierwszej sceny.</li>
+    <li>Wgraj mapę pierwszej lokacji, namaluj osłony i ściany, zapisz ją w <b>bibliotece map</b>. Wystaw żetony NPC i zasłoń mapę mgłą (jeszcze wyłączoną).</li>
+    <li>Przygotuj 2–3 handouty jako <b>szkice</b> (nie wysyłaj) – np. zlecenie od fixera i newsa z portalu.</li>
+  </ol>
+  <h3>W trakcie sesji</h3>
+  <ol class="steps">
+    <li>Otwórz scenę: wpisz nazwę sceny nad mapą, <span class="k">wyślij i pokaż na ekranie</span> zlecenie fixera.</li>
+    <li>Gdy drużyna wchodzi do lokacji – <span class="k">🌫 mgła: włączona</span>, <span class="k">odsłoń wokół postaci</span>, a potem odsłaniaj pokoje prostokątem (Shift).</li>
+    <li>Pokaż coś ważnego: <b>Shift + dwuklik</b> – ping przyciąga widok wszystkich.</li>
+    <li>Sekret dla jednego gracza: <b>szept</b> na czacie albo handout tylko do niego.</li>
+    <li>Walka: <span class="k">Rozdaj karty</span> → zakładka Walka → <span class="k">ATAKUJ</span> → <span class="k">ZASTOSUJ</span>. Każda runda sama przesuwa zegar gry.</li>
+    <li>Po scenie: odhacz punkty w drzewie, wpisz rezultat, przesuń zegar (np. <span class="k">+1 h</span>) – dragi same przejdą w zjazd.</li>
+  </ol>
+  <h3>Po sesji</h3>
+  <ol class="steps"><li>Poproś kogoś z graczy o wpis do <b>Księgi drużyny</b>.</li><li>Zatwierdź zgłoszone zmiany w świecie (przycisk „do zatwierdzenia” w górnym pasku).</li><li>Podnieś dzień kampanii drużyny i rozdaj PD na kartach.</li></ol>
+  <div class="tip">Kilka drużyn w jednym mieście? Każda ma osobną mapę, czat i inicjatywę, ale wspólny Świat – zmiany jednej drużyny widać w kronice u wszystkich.</div>
+</section>
+
+<!-- 19 ściąga -->
+<section class="pg" data-n="19">
+  <h2><small>18 · ŚCIĄGA</small>Skróty, zasady w pigułce, FAQ</h2>
+  <div class="two">
+    <div>
+      <h3>Skróty</h3>
+      <table>
+      <tr><td>Dwuklik w puste pole</td><td>ping</td></tr>
+      <tr><td>Shift + dwuklik (MG)</td><td>ping + przewinięcie widoku graczy</td></tr>
+      <tr><td>Przytrzymanie palca</td><td>ping na telefonie</td></tr>
+      <tr><td>Shift + przeciągnięcie</td><td>prostokąt mgły</td></tr>
+      <tr><td>Dwuklik na żetonie</td><td>karta postaci / edycja NPC</td></tr>
+      <tr><td>Esc</td><td>zamyka okno handoutu / czat</td></tr>
+      <tr><td>Enter / Shift+Enter</td><td>wyślij / nowa linia w czacie</td></tr>
+      <tr><td>/w nick · /mg · /me</td><td>szept · szept do MG · akcja</td></tr></table>
+      <h3>Zasady w pigułce</h3>
+      <ul><li>A=k12, B=k10, C=k8, D=k6. Rzut: cecha + umiejka.</li>
+      <li>6–9 = sukces, 10+ = 2 sukcesy, 1 = pech.</li>
+      <li>Modyfikator przesuwa kość o poziom.</li>
+      <li>Inicjatywa: karty, najniższa pierwsza. Akcja wolna + szybka.</li>
+      <li>Szóstka na amunicji: +1 obrażenie albo kolejny cel.</li>
+      <li>Pełna ściąga zasad jest w zakładce <span class="k">Ściąga zasad</span>.</li></ul>
+    </div>
+    <div>
+      <h3>FAQ</h3>
+      <p><b>Czy gracze mogą oszukiwać rzutami?</b><br>Nie. Kości losuje serwer, a dziennik oznacza takie rzuty ✓.</p>
+      <p><b>Czy gracz zobaczy NPC ukrytych we mgle albo moje notatki?</b><br>Nie. Serwer w ogóle nie wysyła mu tych danych.</p>
+      <p><b>Czy MG widzi szepty graczy między sobą?</b><br>Nie – tylko te, w których jest nadawcą lub adresatem.</p>
+      <p><b>Mam własne mapy z internetu.</b><br>Wgraj je w <span class="k">🖼 tło i siatka</span> i dopasuj liczbę pól do kratek; przycisk sam dobierze wiersze do proporcji obrazka.</p>
+      <p><b>Gracz zgubił handout.</b><br>Jest w jego <span class="k">📁 Teczce</span>, dopóki go nie usuniesz.</p>
+      <p><b>Ile miejsca na obrazki?</b><br>Do 10 MB na plik i 300 MB na grę (ustawia administrator). Lista „Pliki MG” w Teczce pokazuje rozmiary i pozwala usuwać.</p>
+      <p><b>Czy trzeba coś instalować?</b><br>Nie – wystarczy przeglądarka. Serwer stawia raz administrator.</p>
+    </div>
+  </div>
+  <figure><img src="out/img/zasady.jpg" style="max-height:62mm;width:auto;margin:auto;object-fit:cover;object-position:top"><figcaption>Zakładka „Ściąga zasad” w programie – zawsze pod ręką przy stole.</figcaption></figure>
+</section>
+
+</body></html>

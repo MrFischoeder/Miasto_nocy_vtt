@@ -1,0 +1,139 @@
+/* Wygląd szablonów handoutów (okno w grze, podgląd MG i osobne okno przeglądarki) */
+.tp{--ink:#1b1b22;position:relative;line-height:1.5;font-size:15px;overflow-wrap:anywhere}
+.tp :where(h1,h2,h4){animation:none;color:inherit;text-shadow:none;letter-spacing:normal;text-transform:none}
+.tp :where(th,td){border-bottom:0;padding:0;vertical-align:top}.tp :where(table){width:auto}
+.tp p{margin:0 0 .75em}.tp ul{margin:0 0 .75em 1.2em;padding:0}.tp h4{margin:1em 0 .4em;font-size:1.05em;letter-spacing:.03em}
+.tp-red{background:#000;color:#000;border-radius:1px;letter-spacing:-1px;user-select:none}
+.tp-fig{margin:0 0 12px}.tp-fig img{max-width:100%;display:block;margin:0 auto;cursor:zoom-in}
+.zoom .tp-fig img{max-width:none;cursor:zoom-out}
+
+/* zwykły */
+.tp-plain{color:#e8e6ff;white-space:normal}
+
+/* e-mail korporacyjny */
+.tp-corp{background:#f4f6fa;color:#1d2433;font-family:"Chakra Petch",system-ui,sans-serif;border-top:6px solid #2457c5}
+.tc-bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#14213d;color:#dfe8ff;padding:10px 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.tc-logo{font-weight:700;color:#fff;letter-spacing:.14em}.tc-sec{opacity:.7}
+.tc-head{width:calc(100% - 32px);margin:12px 16px;border-collapse:collapse;font-size:14px}
+.tc-head th{width:70px;text-align:left;color:#6b7690;font-weight:600;padding:4px 0;vertical-align:top}.tc-head td{padding:4px 0;border-bottom:1px solid #dde3ee}
+.tc-body{padding:6px 16px 10px;font-family:system-ui,sans-serif}
+.tc-foot{margin:0 16px;padding:10px 0 14px;border-top:1px solid #cdd5e3;font-size:11px;color:#7a8499}
+
+/* prywatna wiadomość */
+.tp-priv{background:linear-gradient(160deg,#1a1033,#0c1a2b);color:#eef;font-family:system-ui,sans-serif;min-height:220px}
+.tv-head{display:flex;gap:10px;align-items:center;padding:10px 14px;background:#ffffff12;border-bottom:1px solid #ffffff1a}
+.tv-head small{display:block;color:#9fb0d0;font-size:11px}
+.tv-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff2a6d,#b14cff);font-weight:700;color:#fff}
+.tv-chat{padding:16px 14px}
+.tv-bub{position:relative;max-width:88%;background:#2b3f73;border-radius:16px 16px 16px 4px;padding:10px 14px 22px;box-shadow:0 4px 18px #0006}
+.tv-t{display:block;margin-bottom:4px}.tv-time{position:absolute;right:12px;bottom:5px;font-size:11px;color:#a9bbdf}
+.tv-bub .tp-fig img{border-radius:10px}
+
+/* haker */
+.tp-hack{background:#030806;color:#39ff88;font-family:"Share Tech Mono",monospace;padding:14px 16px;border:1px solid #39ff8855;
+  background-image:repeating-linear-gradient(0deg,#39ff8808 0 1px,transparent 1px 3px)}
+.th-top{color:#ff2a6d;font-size:12px;border-bottom:1px dashed #ff2a6d88;padding-bottom:6px;margin-bottom:10px}
+.th-title{font-family:"Orbitron",monospace;color:#eafff2;font-size:24px;margin:6px 0;text-transform:uppercase;text-shadow:2px 0 #ff2a6d,-2px 0 #05d9e8;animation:thg 3s infinite steps(1)}
+@keyframes thg{0%,92%,100%{transform:none}93%{transform:translateX(3px) skewX(8deg)}95%{transform:translateX(-4px)}97%{transform:translateX(2px) skewX(-6deg)}}
+.th-meta{font-size:13px;color:#8fd9a8;margin-bottom:12px}
+.th-body p::before{content:"> ";color:#ff2a6d}
+.th-img img{filter:grayscale(1) contrast(1.4) sepia(1) hue-rotate(70deg) saturate(3);border:1px solid #39ff8866}
+.th-sig{margin-top:14px;color:#ff2a6d;animation:thb 1.2s infinite steps(2)}@keyframes thb{50%{opacity:.35}}
+.tp-hack .tp-red{background:#39ff88;color:#39ff88}
+
+/* portal informacyjny */
+.tp-news{background:#fff;color:#16161d;font-family:Georgia,"Times New Roman",serif;padding:0 0 12px}
+.tn-bar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#c8102e;color:#fff;padding:8px 16px;font:600 12px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.tn-logo{font:900 16px "Orbitron",sans-serif;letter-spacing:.08em}
+.tn-tag{display:inline-block;margin:14px 16px 0;background:#16161d;color:#ffd400;font:700 11px "Chakra Petch",sans-serif;padding:2px 8px;letter-spacing:.1em;text-transform:uppercase}
+.tn-h{font:700 28px/1.15 "Oswald",Georgia,serif;margin:8px 16px 8px;color:#111;text-transform:none}
+.tp-news .tn-lead{font-weight:700;margin:0 16px 8px;font-size:16px}
+.tn-by{margin:0 16px 10px;color:#666;font:12px "Chakra Petch",sans-serif}
+.tn-img{margin:0 0 10px}.tn-img img{width:100%}
+.tn-body{padding:0 16px;columns:2 320px;column-gap:24px}.tn-body h4{column-span:all}
+.tn-foot{margin:10px 16px 0;padding-top:8px;border-top:1px solid #ddd;color:#888;font:12px "Chakra Petch",sans-serif}
+
+/* tabloid */
+.tp-tab{background:#ffe600;color:#111;font-family:"Oswald",Impact,sans-serif;padding:0 0 14px;overflow:hidden}
+.tt-mast{background:#e1001a;color:#fff;font:900 30px/1 "Oswald",Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;padding:10px 16px;display:flex;justify-content:space-between;align-items:end;gap:8px}
+.tt-mast small{font:600 12px "Chakra Petch",sans-serif}
+.tt-star{position:absolute;right:14px;top:58px;background:#e1001a;color:#ffe600;font:900 18px "Oswald",sans-serif;padding:14px 10px;transform:rotate(12deg);
+  clip-path:polygon(50% 0,61% 30%,95% 25%,70% 50%,95% 75%,61% 70%,50% 100%,39% 70%,5% 75%,30% 50%,5% 25%,39% 30%);min-width:90px;text-align:center}
+.tt-h{font:900 34px/1.02 "Oswald",Impact,sans-serif;text-transform:uppercase;margin:14px 110px 6px 16px;color:#111;-webkit-text-stroke:.5px #111}
+.tp-tab .tt-sub{margin:0 16px 10px;font:700 18px "Oswald",sans-serif;color:#e1001a;text-transform:uppercase}
+.tt-img{margin:0 16px 10px}.tt-img img{border:6px solid #fff;box-shadow:4px 4px 0 #111;transform:rotate(-1deg)}
+.tt-body{padding:0 16px;font:15px/1.45 Georgia,serif}.tt-by{padding:0 16px;font:italic 13px Georgia,serif}
+
+/* zin */
+.tp-zine{background:#d9d6cc;color:#161616;font-family:"Special Elite","Courier New",monospace;padding:14px 16px;
+  background-image:radial-gradient(#0000001a 1px,transparent 1px);background-size:5px 5px;border:2px dashed #333}
+.tz-mast{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;border-bottom:3px solid #111;padding-bottom:6px;margin-bottom:10px}
+.tz-mast span{font:28px "Black Ops One","Special Elite",monospace;letter-spacing:.04em}.tz-mast small{font-size:12px}
+.tz-h{margin:8px 0 12px;font:22px/1.25 "Special Elite",monospace;text-transform:uppercase}.tz-h span{background:#111;color:#d9d6cc;padding:2px 8px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.tz-img img{filter:grayscale(1) contrast(1.8) brightness(1.05);mix-blend-mode:multiply;transform:rotate(1deg)}
+.tz-foot{margin-top:10px;border-top:2px solid #111;padding-top:6px;font-size:12px;letter-spacing:.1em}
+
+/* policja */
+.tp-pol{background:#fbfbf7;color:#1a1d26;font-family:"Chakra Petch",system-ui,sans-serif;border:1px solid #9aa3b5}
+.tp-band{display:flex;gap:12px;align-items:center;background:#12285c;color:#fff;padding:10px 14px}
+.tp-band small{display:block;font-size:12px;color:#b9c8ee;text-transform:uppercase;letter-spacing:.05em}
+.tp-badge{width:40px;height:40px;display:grid;place-items:center;border:2px solid #d9b44a;border-radius:50%;color:#d9b44a;font-size:20px;flex:none}
+.tp-cls{margin-left:auto;border:2px solid #ff5b5b;color:#ff8b8b;padding:2px 8px;font-weight:700;letter-spacing:.1em;font-size:12px}
+.tp-grid{width:100%;border-collapse:collapse;font-size:13px}.tp-grid th{background:#e7eaf2;text-align:left;padding:5px 8px;width:110px;color:#3b4666;font-weight:600}
+.tp-grid td{padding:5px 8px;border-bottom:1px solid #cfd5e2}
+.tp-body{padding:12px 16px;font-family:"Courier New",monospace;font-size:14px;background-image:repeating-linear-gradient(#fbfbf7 0 23px,#dfe4ee 23px 24px);line-height:24px}
+.tp-ev img{border:1px solid #888;padding:4px;background:#fff;max-width:60%}
+.tp-sign{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 14px;font-size:12px;color:#555}
+.tp-stamp{border:3px double #c22;color:#c22;padding:4px 10px;font-weight:700;transform:rotate(-8deg);letter-spacing:.12em;opacity:.8}
+
+/* wojsko */
+.tp-mil{background:#cfc7a8;color:#1f1d14;font-family:"Share Tech Mono","Courier New",monospace;padding:0 0 4px;
+  background-image:linear-gradient(90deg,#0000000a 1px,transparent 1px);background-size:22px 100%}
+.tm-cls{background:#9b1111;color:#fff;text-align:center;font:16px "Black Ops One","Orbitron",monospace;letter-spacing:.3em;padding:4px}
+.tm-head{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:2px solid #1f1d14}.tm-head small{display:block;font-size:12px}
+.tm-grid{margin:8px 16px;border-collapse:collapse;font-size:14px}.tm-grid th{text-align:left;padding:2px 12px 2px 0;vertical-align:top}
+.tm-t{font:22px "Black Ops One","Orbitron",monospace;margin:8px 16px;text-transform:uppercase;letter-spacing:.05em}
+.tm-body{padding:0 16px 8px;font-size:14px}.tm-img img{filter:grayscale(.8) sepia(.5) contrast(1.2);border:1px solid #1f1d14}
+.tm-stamp{position:absolute;right:22px;top:90px;border:4px solid #9b1111;color:#9b1111;font:20px "Black Ops One",monospace;padding:6px 12px;transform:rotate(-14deg);opacity:.55;letter-spacing:.15em;pointer-events:none}
+
+/* fixer */
+.tp-fix{background:#120c02;color:#ffb000;font-family:"Share Tech Mono",monospace;padding:14px 16px;border:1px solid #ffb00066;box-shadow:inset 0 0 40px #ffb0001a}
+.tf-top{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.2em;border-bottom:1px solid #ffb00055;padding-bottom:6px}
+.tf-blink{color:#39ff88;animation:thb 1.6s infinite steps(2)}
+.tf-h{font:22px "Orbitron",sans-serif;color:#ffd36a;margin:10px 0;text-transform:uppercase}
+.tf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.tf-grid div{border:1px solid #ffb00044;padding:6px 8px}.tf-grid small{display:block;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:#b07a00}
+.tf-pay{color:#39ff88}.tf-body{color:#ffd9a0}.tf-foot{margin-top:12px;font-size:11px;letter-spacing:.2em;color:#b07a00;text-transform:uppercase}
+
+/* medycyna */
+.tp-med{background:#fff;color:#18323a;font-family:system-ui,sans-serif;border-top:6px solid #0fb5ae}
+.td-head{display:flex;gap:12px;align-items:center;padding:12px 16px}.td-head small{display:block;color:#4d7c86;font-size:12px}
+.td-cross{width:38px;height:38px;display:grid;place-items:center;background:#0fb5ae;color:#fff;font-size:22px;border-radius:8px;flex:none}
+.td-ref{margin-left:auto;font:12px "Share Tech Mono",monospace;color:#4d7c86}
+.td-grid{width:100%;border-collapse:collapse;font-size:13px}.td-grid th{background:#e5f6f5;color:#29646c;text-align:left;padding:5px 10px;width:100px;font-weight:600}.td-grid td{padding:5px 10px;border-bottom:1px solid #d7ecea}
+.td-ekg{height:34px;margin:6px 16px;background:linear-gradient(#fff,#fff) padding-box;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='34'%3E%3Cpath d='M0 17h50l6-10 6 22 6-30 6 26 5-8h81' fill='none' stroke='%230fb5ae' stroke-width='2'/%3E%3C/svg%3E");background-repeat:repeat-x}
+.td-body{padding:4px 16px 8px}.td-foot{margin:0 16px;padding:8px 0 12px;border-top:1px solid #d7ecea;font-size:11px;color:#6b8c92}
+
+/* list gończy */
+.tp-want{background:#e9dcbc;color:#2a1c0c;font-family:"Oswald",Georgia,serif;text-align:center;padding:16px 18px;border:10px solid #2a1c0c;
+  background-image:radial-gradient(circle at 20% 15%,#00000014,transparent 40%),radial-gradient(circle at 80% 90%,#00000018,transparent 45%)}
+.tw-h{font:900 44px/1 "Oswald",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a0d0d}
+.tw-img{margin:12px auto}.tw-img img{max-height:300px;filter:grayscale(1) sepia(.6) contrast(1.2);border:4px solid #2a1c0c}
+.tw-noimg{margin:12px auto;width:200px;height:220px;border:4px dashed #2a1c0c;display:grid;place-items:center;font-family:"Special Elite",monospace}
+.tw-name{font:700 26px "Oswald",sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.tw-pay{margin:10px auto;display:inline-block;border:3px solid #7a0d0d;color:#7a0d0d;padding:4px 18px;font-size:14px;letter-spacing:.2em}.tw-pay b{font-size:30px;letter-spacing:.02em}
+.tw-body{text-align:left;font:15px/1.5 Georgia,serif;margin-top:10px}.tw-foot{margin-top:10px;font:12px "Special Elite",monospace;border-top:2px solid #2a1c0c;padding-top:6px}
+
+/* odręczna notatka */
+.tp-note{background:#fff59d;color:#1d2a6b;font:24px/1.35 "Caveat","Segoe Print","Comic Sans MS",cursive;padding:30px 26px 22px;margin:10px auto;max-width:560px;
+  transform:rotate(-1.2deg);box-shadow:0 10px 24px #0007;background-image:linear-gradient(#ffffff40,transparent 30%)}
+.tk-pin{position:absolute;top:-8px;left:50%;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a8a,#c0102b);box-shadow:0 3px 4px #0006}
+.tk-t{font-size:30px;text-decoration:underline;margin-bottom:6px}.tk-sig{text-align:right;margin-top:6px}.tk-date{text-align:right;font-size:18px;opacity:.75}
+.tk-img img{transform:rotate(2deg);border:6px solid #fff;box-shadow:0 4px 10px #0005;max-width:80%}
+.tp-note .tp-red{background:#1d2a6b;color:#1d2a6b}
+
+/* miniatury w teczce */
+.hmini{height:150px;overflow:hidden;position:relative;background:#05030b;pointer-events:none}
+.hmini>.hmin{width:300%;transform:scale(.3333);transform-origin:0 0}
+.hmini .tp *{animation:none!important}

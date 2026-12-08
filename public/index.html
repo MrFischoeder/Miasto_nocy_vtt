@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Miasto Nocy – stół</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Chakra+Petch:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/handout.css">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Chakra+Petch:wght@400;600;700&family=Share+Tech+Mono&family=Special+Elite&family=Caveat:wght@500;700&family=Oswald:wght@500;700&family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
 /* VOICE: uliczny terminal najemnika – szybki, czytelny, trochę brudny.
    IDEA: interfejs HUD z wszczepu optycznego: panele z uciętymi rogami, neonowe krawędzie, linie skanowania.
@@ -60,6 +61,7 @@ main{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax
 .hcard{border:1px solid #05d9e855;padding:8px;cursor:pointer;background:#0b0718}.hcard:hover{border-color:#05d9e8}.hcard.draft{opacity:.6;border-style:dashed}
 .hcard img{width:100%;height:150px;object-fit:cover;display:block}.htxt{height:150px;overflow:hidden;white-space:pre-wrap;font-size:13px;color:var(--mut)}
 .hmeta{margin-top:6px}
+.hlive{max-height:520px;overflow:auto;border:1px solid var(--line);margin:6px 0 10px;background:#05030b}
 #hwins{position:fixed;inset:0;pointer-events:none;z-index:60}
 .hwin{position:fixed;pointer-events:auto;display:flex;flex-direction:column;background:#0b0718;border:1px solid #05d9e8;box-shadow:0 0 30px #05d9e855,0 10px 40px #000c;resize:both;overflow:hidden;min-width:260px;min-height:160px}
 .hwin.flash{animation:hwf .9s ease-out}@keyframes hwf{0%{box-shadow:0 0 0 4px #ff2a6d,0 0 60px #ff2a6d}100%{box-shadow:0 0 30px #05d9e855,0 10px 40px #000c}}
@@ -608,9 +610,12 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     <div class="card" id="hForm">
       <div class="row" style="align-items:center"><h2 id="hMode">Nowy handout</h2><div class="f0"><button class="sm hide" id="hNew">+ nowy</button></div></div>
       <div class="kgrid"><label>Tytuł<input id="hTitle" maxlength="120" placeholder="np. List od fixera"></label><label>Teczka (folder u graczy)<input id="hDir" maxlength="60" list="hFolds" placeholder="np. Akt 1, Dowody, Mapy"></label></div><datalist id="hFolds"></datalist>
-      <label>Tekst (możesz też wkleić tu obrazek ze schowka)<textarea id="hText" rows="7" placeholder="Wklej treść listu, wiadomości, notatki…"></textarea></label>
+      <div class="kgrid"><label>Szablon<select id="hTpl"></select></label><div class="f0" style="align-self:end"><button type="button" class="sm" id="hEx" title="Wypełnia formularz przykładową treścią dla tego szablonu">wstaw przykład</button></div></div>
+      <div id="hMeta" class="kgrid"></div>
+      <label>Tekst (możesz też wkleić tu obrazek ze schowka)<textarea id="hText" rows="9" placeholder="Wklej treść listu, wiadomości, artykułu…"></textarea></label>
+      <p class="mut" style="margin:2px 0 8px">Pusta linia – nowy akapit · <b>#</b> śródtytuł · <b>-</b> punkt listy · <b>**pogrubienie**</b> · <i>_kursywa_</i> · <b>[[tekst]]</b> – zaczernione przez cenzurę</p>
       <div class="kgrid"><label>Obrazek<select id="hImg"></select></label><label>Wgraj nowy<input type="file" id="hUp" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
-      <div id="hPrev" class="mdprev"></div>
+      <h3 style="margin-top:8px">Podgląd – tak zobaczą to gracze</h3><div id="hPrev" class="hlive"></div>
       <fieldset style="border:1px solid var(--line);margin:8px 0"><legend class="mut">Dla kogo</legend><div id="hTo"></div></fieldset>
       <div class="tools"><button class="pri" id="hShow" title="Wysyła i od razu otwiera u odbiorców">wyślij i pokaż na ekranie</button><button id="hSend">wyślij</button><button id="hDraft">zapisz szkic</button></div>
     </div>
@@ -786,6 +791,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <h3>Mapy i handouty (MG)</h3>
   <ul><li>Pod mapą: „🖼 tło i siatka” – własny obrazek mapy i liczba pól; „biblioteka map” – zapis i wczytywanie gotowych map.</li>
   <li>Zakładka „Teczka”: tekst i/lub obrazek dla wszystkich albo wybranych graczy, w folderach. „Wyślij i pokaż na ekranie” otwiera go od razu u odbiorców w oknie, „schowaj” zamyka.</li>
+  <li>Szablony: e-mail korporacyjny i prywatny, haker, portal, brukowiec, zin, raport policyjny, dokument wojskowy, zlecenie fixera, karta medyczna, list gończy, notatka. W tekście: # śródtytuł, - lista, **pogrubienie**, [[zaczernienie]].</li>
   <li>Gracz: „📁 Teczka” w górnym pasku. Okno handoutu przesuwasz za pasek, powiększasz za róg, „↗ osobne okno” przenosi je do osobnego okna przeglądarki.</li></ul>
   <h3>Dragi i leki</h3>
   <ul><li>Zażywasz przyciskiem „zażyj” w Ekwipunku. Efekt trafia do karty i sam dolicza się do rzutów (tacka, walka, CUF, inicjatywa); na tokenie pojawia się ⚗ (zielony – działa, fioletowy – zjazd).</li>
@@ -810,6 +816,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 
 <script src="/fx.js"></script>
 <script src="/catparse.js"></script>
+<script src="/handouts.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

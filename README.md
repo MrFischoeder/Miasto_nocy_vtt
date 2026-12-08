@@ -73,7 +73,13 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   u odbiorców w osobnym oknie, **schowaj** zamyka to okno u wszystkich. Okno handoutu nie blokuje gry: można je
   przesuwać, zmieniać rozmiar, otworzyć kilka naraz albo przyciskiem **↗ osobne okno** przenieść do osobnego okna
   przeglądarki (np. na drugi monitor). Teczka ma foldery, wyszukiwarkę i filtr „tylko nowe” – wszystko, co gracz
-  dostał, zostaje w niej, dopóki MG tego nie zabierze. Szkice widzi tylko MG; **kopia** pozwala szybko dać
+  dostał, zostaje w niej, dopóki MG tego nie zabierze.
+  **Szablony handoutów** (`public/handouts.js`, wygląd w `public/handout.css`): MG wpisuje tylko tekst i kilka pól,
+  a szablon nadaje oprawę. Jest 12 szablonów: e-mail korporacyjny, prywatna wiadomość z komunikatora, wiadomość
+  hakera, portal informacyjny, brukowiec, podziemny zin, raport policyjny, dokument wojskowy, zlecenie od fixera,
+  dokumentacja medyczna, list gończy i odręczna notatka. Do tego „bez szablonu”. Każdy ma przycisk
+  „wstaw przykład” i podgląd na żywo. W tekście: pusta linia to akapit, `#` śródtytuł, `-` punkt listy,
+  `**pogrubienie**`, `_kursywa_`, `[[tekst]]` zaczernia fragment jak cenzura (działa też w polach nagłówka). Szkice widzi tylko MG; **kopia** pozwala szybko dać
   podobny handout kolejnemu graczowi. Serwer wysyła handout i jego obrazek wyłącznie odbiorcom (adres pliku
   nic nie da komuś innemu). W „Plikach MG” są wszystkie wgrane obrazki z rozmiarem i przyciskiem usuwania.
 - **Dragi i leki z działaniem w czasie.** Przycisk **zażyj** w Ekwipunku zapisuje efekt w karcie postaci

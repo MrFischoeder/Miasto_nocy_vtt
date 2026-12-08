@@ -502,6 +502,8 @@ function cleanHand(g, d) {
   const sent = !!d.sent;
   return { title: str(d.title, 120) || 'Handout', folder: str(d.folder, 60), text: str(d.text, MAX_TEXT), img: FILE_ID.test(d.img || '') && g.files?.[d.img] ? d.img : '', imgx: FILE_ID.test(d.img || '') && g.files?.[d.img]?.ext || '',
     to: d.to === 'all' ? 'all' : [...new Set((Array.isArray(d.to) ? d.to : []).filter(x => g.members.includes(x)))],
+    tpl: /^[a-z]{1,12}$/.test(d.tpl || '') ? d.tpl : 'plain',
+    meta: Object.fromEntries(['src', 'from', 'to', 'subj', 'date', 'ref', 'extra'].map(k => [k, str(d.meta?.[k], 300)]).filter(([, x]) => x)),
     sent, pop: sent ? Math.max(0, Math.min(Date.now() + 5000, Math.round(+d.pop || 0))) : 0, t: Date.now() };
 }
 

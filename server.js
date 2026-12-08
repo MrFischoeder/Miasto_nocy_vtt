@@ -449,6 +449,16 @@ function cleanCat(d) {
   if (d.w && typeof d.w === 'object') o.w = { k: ['gun', 'melee', 'throw'].includes(d.w.k) ? d.w.k : 'melee', d: n(d.w.d, 0, 20), c: n(d.w.c, 0, 20), r: n(d.w.r, 0, 200),
     rof: n(d.w.rof, 0, 20), mag: n(d.w.mag, 0, 500), am: n(d.w.am, -5, 5), light: d.w.light ? 1 : 0, sg: d.w.sg ? 1 : 0 };
   if (d.ar && typeof d.ar === 'object') o.ar = { h: n(d.ar.h, 0, 10), t: n(d.ar.t, 0, 10), a: n(d.ar.a, 0, 10), l: n(d.ar.l, 0, 10) };
+  if (d.fx && typeof d.fx === 'object') {
+    // działanie dragów i leków: czasy w sekundach gry, modyfikatory w poziomach kości
+    const F = d.fx, mods = m => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).slice(0, 12)
+      .map(([k, v]) => [str(k, 30), n(v, -3, 3)]).filter(([k, v]) => k && v));
+    const f = { t: n(F.t, 0, 2592000), m: mods(F.m), note: str(F.note, 300), dt: n(F.dt, 0, 2592000), dm: mods(F.dm), ds: n(F.ds, 0, 5), dn: str(F.dn, 300),
+      ad: n(F.ad, 0, 6), wm: mods(F.wm), wn: str(F.wn, 300), heal: n(F.heal, 0, 10), hs: n(F.hs, 0, 10), g: str(F.g, 60),
+      purge: F.purge ? 1 : 0, nw: F.nw ? 1 : 0, ther: F.ther ? 1 : 0, dep: F.dep ? 1 : 0 };
+    for (const k of Object.keys(f)) if (!f[k] || typeof f[k] === 'object' && !Object.keys(f[k]).length) delete f[k];
+    if (Object.keys(f).length) o.fx = f;
+  }
   for (const k of Object.keys(o)) if (o[k] === '' || o[k] === 0 && !['price', 'cp'].includes(k)) delete o[k];
   return o;
 }

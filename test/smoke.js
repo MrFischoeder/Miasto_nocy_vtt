@@ -212,6 +212,9 @@ function client(cookie) {
   assert.strictEqual(p1.cache.cat.k1.junk, undefined, 'serwer czyści pola pozycji');
   assert.strictEqual(p1.cache.cat.k1.w.rof, 20, 'serwer ogranicza liczby');
   e0 = p1.msgs.filter(m => m.op === 'err').length;
+  gm.send({ op: 'put', coll: 'cat', id: 'd1', doc: { n: 'Rdza', cat: 'Dragi', kind: 'drug', price: 40, fx: { t: 600, m: { Refleks: 9, 'Walka Wręcz': 1, x: 0 }, dt: 99999999, ad: 2, purge: 'tak', evil: 1 } } });
+  await p1.wait(() => p1.cache.cat?.d1, 'drag w katalogu');
+  assert.deepStrictEqual(p1.cache.cat.d1.fx, { t: 600, m: { Refleks: 3, 'Walka Wręcz': 1 }, dt: 2592000, ad: 2, purge: 1 }, 'serwer czyści działanie dragu');
   p1.send({ op: 'put', coll: 'cat', id: 'k3', doc: { n: 'Darmowy czołg', price: 0 } });
   await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'gracz nie edytuje katalogu');
   gm.send({ op: 'catBulk', game: gameId, docs: { b1: { n: 'Nóż', cat: 'Broń' }, b2: { n: 'Apteczka', cat: 'Sprzęt' } } });

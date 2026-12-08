@@ -63,6 +63,8 @@ main{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax
 .tok.prone{border-style:dashed;transform:scale(.85)}
 .tok.tgt{outline:2px solid #ff2a6d;outline-offset:3px}
 .tok .tb{position:absolute;top:-7px;right:-7px;width:15px;height:15px;border-radius:50%;font:700 10px/15px sans-serif;text-align:center;background:#ff2a6d;color:#fff}
+.tok .tb.drug{background:#39ff88;color:#000;top:auto;bottom:-7px}.tok .tb.drug.down{background:#b14cff;color:#fff}
+.fxnow{margin:4px 0;color:var(--warn)}
 .tok .tb.cuf{background:var(--warn);color:#000;right:auto;left:-7px}
 #map svg.arrows{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 #map svg.arrows line{stroke:#05d9e8;stroke-width:2;stroke-dasharray:6 4;opacity:.85}
@@ -366,6 +368,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     <div class="row" style="align-items:center">
       <h2 id="sceneT">Scena</h2>
       <input id="scene" class="gmonly" placeholder="Nazwa sceny (MG)" style="max-width:280px">
+      <span class="chip f0" id="clk" title="Czas w grze – liczy działanie dragów i leków. Każda nowa runda walki to 3 s.">⏱ —</span>
+      <select id="clkAdd" class="gmonly f0" style="max-width:150px" title="Przesuń czas gry"><option value="">+ czas…</option><option value="60">+1 min</option><option value="600">+10 min</option><option value="1800">+30 min</option><option value="3600">+1 h</option><option value="14400">+4 h</option><option value="28800">+8 h (sen)</option><option value="86400">+1 doba</option><option value="set">ustaw…</option></select>
     </div>
     <div class="mapwrap" style="margin-top:10px"><div id="map"></div></div>
     <div class="tools">
@@ -523,7 +527,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
       <div><label for="kFor">Dla postaci</label><select id="kFor"></select></div>
       <div class="gmonly tools" style="margin:0">
         <button class="sm" id="kNew">+ pozycja</button><button class="sm" id="kImp">import (tekst / plik)</button><button class="sm" id="kExp">eksport JSON</button>
-        <button class="sm" id="kStart">zestaw startowy</button><button class="sm" id="kDelC">usuń kategorię</button>
+        <button class="sm" id="kStart">zestaw startowy</button><button class="sm" id="kPack" title="Gotowe listy z repozytorium: nowe wszczepy, dragi i leki">pakiety</button><button class="sm" id="kDelC">usuń kategorię</button>
       </div>
     </div>
     <p class="mut" id="kSum" style="margin:8px 0"></p>
@@ -739,6 +743,12 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <li>Obrażenia: broń + 1 za każdy dodatkowy sukces. Lokacja k6: 1 nogi, 2–4 tułów, 5 ręce, 6 głowa. Odejmij pancerz lokacji (+ osłona: częściowa chroni tułów i nogi, pełna – wszystko). Broń słabsza od pancerza o 2 – nie przebija.</li>
   <li>Obrażenia ≥ próg krytyczny broni → rana krytyczna (k10, co 2 punkty ponad próg dodatkowa kość, bierz najwyższą). Rana nóg – upadek, rąk – upuszczona broń.</li>
   <li>Trafienie z broni palnej lub szóstka amunicji przy pudle → test CUF. Forsowanie z 2+ pechami zacina broń.</li></ul>
+  <h3>Dragi i leki</h3>
+  <ul><li>Zażywasz przyciskiem „zażyj” w Ekwipunku. Efekt trafia do karty i sam dolicza się do rzutów (tacka, walka, CUF, inicjatywa); na tokenie pojawia się ⚗ (zielony – działa, fioletowy – zjazd).</li>
+  <li>Czas liczy zegar przy scenie: MG przesuwa go ręcznie, a każda nowa runda walki to 3 s. Po końcu działania zaczyna się zjazd z karami, a dziennik o tym przypomina.</li>
+  <li>Drag uzależniający: test CUF (z karą −1 za każdy poziom uzależnienia od tego dragu). Za mało sukcesów – uzależnienie +1. Bez dawki działa głód: kary na każdy poziom.</li>
+  <li>Kolejna dawka, gdy poprzednia działa albo trwa zjazd: nie sumuje premii, wydłuża zjazd, test CUF z dodatkową karą. Porażka to przedawkowanie – obrażenia.</li>
+  <li>Tanie dragi uliczne dają to samo co drogie, ale mają długi i ciężki zjazd i łatwiej uzależniają. Leki z apteki i kliniki leczą, przerywają działanie dragów albo pomagają w terapii (immunosupresanty, neurostymulatory, odwyk – test dnia w karcie).</li></ul>
   <h3>Postacie niezależne (NPC)</h3>
   <ul><li>NPC działają na tych samych zasadach co bohaterowie: cechy, umiejętności, wytrzymałość i stres liczone tak samo.</li>
   <li>Kluczowy NPC może mieć pełną kartę. Typowemu wystarczą cechy, 2–4 umiejętności i sprzęt – brakująca umiejętność to rzut samą cechą.</li>

@@ -58,8 +58,17 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   wkleja tekst (np. skopiowany z PDF z cyborgizacjami lub dragami) albo wczytuje plik .txt / .json. Parser
   rozpoznaje kategorie (NAGŁÓWKI), rodziny wszczepów, warianty „Type1/Type2”, modyfikacje i linie z ceną „1.000e$”.
   **Eksport JSON** przenosi katalog do innej gry. Z wiersza poleceń: `node tools/import-catalog.js plik.txt`
-  zamienia tekst (np. z `pdftotext -layout`) na plik do importu. Własnych materiałów grupy nie ma w repozytorium –
-  trafiają tylko do bazy na serwerze.
+  zamienia tekst (np. z `pdftotext -layout`) na plik do importu. Przycisk **pakiety** wczytuje gotowe listy
+  z repozytorium (`public/katalog/`): **Dragi i leki** (14 dragów, 18 leków) oraz **Nowe wszczepy** (90 pozycji
+  przeliczonych na zasady grupy). Opisy i tabele przeliczeń są w `docs/katalog/`.
+- **Dragi i leki z działaniem w czasie.** Przycisk **zażyj** w Ekwipunku zapisuje efekt w karcie postaci
+  („Dragi i leki”). Premie i kary same doliczają się do rzutów: tacka, walka, CUF, testy cyberpsychozy
+  i karty inicjatywy. Token dostaje znaczek ⚗. Czas liczy **zegar gry** przy scenie: MG przesuwa go ręcznie
+  (+10 min, +1 h, sen, doba), a każda nowa runda walki dodaje 3 s. Po końcu działania zaczyna się zjazd z karami,
+  a dziennik o tym przypomina. Drag uzależniający wymaga testu CUF; porażka podnosi poziom uzależnienia, a bez
+  dawki działa głód. Kolejna dawka wydłuża zjazd i grozi przedawkowaniem. Leki leczą obrażenia i stres, przerywają
+  działanie dragów, a kuracje (odwyk, neurostymulatory) mają w karcie „test dnia”. Immunosupresanty dają premię
+  do testów cyberpsychozy, a po odstawieniu karę. Działanie każdej pozycji MG ustawia w edycji katalogu.
 - **Walka automatyczna.** Zakładka **Walka**: wybierasz atakującego i cel (z listy albo klikając token na mapie),
   a na mapie pojawia się strzałka „kto do kogo” (czerwona dla wrogów). Program sam liczy odległość w polach,
   zasięg broni, linię strzału (ściany ją blokują), osłonę z pól mapy, leżący cel, celowanie, strzał mierzony,
@@ -221,7 +230,8 @@ Cały stan to jeden plik: `/var/lib/miasto-nocy/db.json`. Wystarczy go kopiować
 
 Strona zawiera wyłącznie mechanikę (zasady działania kości, progi, wzory) opisaną własnymi słowami,
 na podstawie domowych zasad grupy. Nie zawiera tekstów, nazw, grafik ani układu żadnego podręcznika.
-Katalogi sprzętu, wszczepów i narkotyków gracze wpisują sami.
+Pakiety w `public/katalog/` to praca grupy: własne opisy i przeliczenia na jej zasady. Pakiet wszczepów
+podaje dla porządku nazwy pierwowzorów z Cyberpunka 2020, ale bez ich opisów i tabel.
 
 ## Struktura
 
@@ -233,6 +243,9 @@ public/fx.js       efekty ekranu (zakłócenia, iskry, ładowanie widoku)
 public/catparse.js parser list do katalogu (przeglądarka i Node)
 test/smoke.js      test dymny (npm test)
 test/mail.js       test potwierdzania e-maila i resetu hasła
+public/katalog/    pakiety katalogu (dragi i leki, nowe wszczepy) + index.json z ich listą
+docs/katalog/      opisy pakietów i tabele przeliczeń
 tools/             reset hasła z konsoli, import-catalog.js (tekst → JSON katalogu)
+tools/katalog/     skrypty, które generują pakiety i ich opisy
 deploy/            przykładowa usługa systemd i konfiguracja nginx
 ```

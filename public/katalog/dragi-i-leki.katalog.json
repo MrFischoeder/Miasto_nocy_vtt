@@ -1,0 +1,768 @@
+{
+ "format": "miasto-nocy-katalog",
+ "v": 1,
+ "items": [
+  {
+   "n": "Rdza",
+   "cat": "Dragi",
+   "fam": "Bojowe",
+   "price": 40,
+   "unit": "dawka",
+   "where": "ulica",
+   "eff": "Tani stymulant do bijatyk – mocny kop, długi i ciężki zjazd.",
+   "desc": "Rdzawy proszek wcierany w dziąsła. Ulubiony drag gangów z dolnych poziomów: przez kilka minut nie czujesz bólu i masz ochotę komuś przyłożyć. Potem przez pół nocy trzęsą ci się ręce.",
+   "kind": "drug",
+   "fx": {
+    "t": 600,
+    "m": {
+     "Walka Wręcz": 1,
+     "Impet": 1
+    },
+    "note": "nie czujesz bólu – ignorujesz kary z ran krytycznych; jesteś agresywny i trudno ci się wycofać",
+    "dt": 28800,
+    "dm": {
+     "Refleks": -1,
+     "Opanowanie": -1
+    },
+    "ds": 1,
+    "dn": "drżenie rąk, rozdrażnienie",
+    "ad": 2,
+    "wm": {
+     "Siła Woli": -1
+    },
+    "wn": "drażliwość, szukasz zaczepki"
+   }
+  },
+  {
+   "n": "Szkarłat M-9",
+   "cat": "Dragi",
+   "fam": "Bojowe",
+   "price": 900,
+   "unit": "dawka",
+   "where": "czarny rynek",
+   "eff": "Wojskowy stymulant bojowy – czyste skupienie i krótki zjazd.",
+   "desc": "Autostrzykawka z oznaczeniami korporacyjnej armii prywatnej. Daje chłodny spokój pod ostrzałem; zjazd to głównie zmęczenie.",
+   "kind": "drug",
+   "fx": {
+    "t": 600,
+    "m": {
+     "Refleks": 1,
+     "CUF": 1
+    },
+    "note": "chłodne skupienie, łatwiej znosisz ostrzał",
+    "dt": 3600,
+    "dm": {
+     "Refleks": -1
+    },
+    "dn": "zmęczenie",
+    "ad": 1,
+    "wm": {
+     "Refleks": -1
+    }
+   }
+  },
+  {
+   "n": "Nitro",
+   "cat": "Dragi",
+   "fam": "Bojowe",
+   "price": 60,
+   "unit": "dawka",
+   "where": "ulica",
+   "eff": "Uliczny przyspieszacz refleksu – minuta przewagi, potem godziny ociężałości.",
+   "desc": "Mały inhalator. Na kilkanaście sekund świat zwalnia – potem płacisz za to z nawiązką.",
+   "kind": "drug",
+   "fx": {
+    "t": 60,
+    "m": {
+     "INI": 1,
+     "Szybkość": 1
+    },
+    "note": "świat zwalnia, mówisz za szybko",
+    "dt": 14400,
+    "dm": {
+     "INI": -1,
+     "Refleks": -1
+    },
+    "ds": 1,
+    "dn": "ociężałość, spóźnione reakcje",
+    "ad": 2,
+    "wm": {
+     "INI": -1
+    },
+    "wn": "nerwowość, opóźnione reakcje"
+   }
+  },
+  {
+   "n": "Tachion",
+   "cat": "Dragi",
+   "fam": "Bojowe",
+   "price": 1500,
+   "unit": "dawka",
+   "where": "czarny rynek",
+   "eff": "Drogi przyspieszacz refleksu dla zawodowców – precyzja bez dużego zjazdu.",
+   "desc": "Syntetyk projektowany pod wszczepy refleksowe. Działa krótko, czysto i kosztuje majątek.",
+   "kind": "drug",
+   "fx": {
+    "t": 60,
+    "m": {
+     "INI": 1,
+     "Strzelanie": 1
+    },
+    "note": "precyzyjne, wyostrzone ruchy",
+    "dt": 600,
+    "dm": {
+     "Szybkość": -1
+    },
+    "ad": 1,
+    "wm": {
+     "Strzelanie": -1
+    }
+   }
+  },
+  {
+   "n": "Żelazo",
+   "cat": "Dragi",
+   "fam": "Bojowe",
+   "price": 150,
+   "unit": "dawka",
+   "where": "czarny rynek",
+   "eff": "Analgetyk bojowy – walczysz mimo ran, ale ból wraca naraz.",
+   "desc": "Plaster z mieszanką opioidów i blokerów nerwowych używany przez najemników.",
+   "kind": "drug",
+   "fx": {
+    "t": 3600,
+    "m": {
+     "Wytrzymałość": 1
+    },
+    "note": "ignorujesz kary z ran krytycznych; nie czujesz nowych ran – MG może ci o nich powiedzieć dopiero po walce",
+    "dt": 14400,
+    "dm": {
+     "Sprawność": -1,
+     "Percepcja": -1
+    },
+    "dn": "ból wraca naraz",
+    "ad": 1,
+    "wm": {
+     "Wytrzymałość": -1
+    }
+   }
+  },
+  {
+   "n": "Czuwak",
+   "cat": "Dragi",
+   "fam": "Wydolność",
+   "price": 20,
+   "unit": "dawka",
+   "where": "ulica",
+   "eff": "Tabletki na czuwanie – noc bez snu, a potem dzień jak z waty.",
+   "desc": "Najpopularniejsze tabletki kierowców, ochroniarzy i studentów. Sprzedawane wszędzie, w paczkach po dziesięć.",
+   "kind": "drug",
+   "fx": {
+    "t": 43200,
+    "m": {
+     "Percepcja": 1
+    },
+    "note": "nie potrzebujesz snu",
+    "dt": 43200,
+    "dm": {
+     "Umysl": -1
+    },
+    "ds": 1,
+    "dn": "musisz się przespać – bez snu zjazd trwa dalej (MG)",
+    "ad": 1,
+    "wm": {
+     "Percepcja": -1
+    }
+   }
+  },
+  {
+   "n": "Doba",
+   "cat": "Dragi",
+   "fam": "Wydolność",
+   "price": 450,
+   "unit": "dawka",
+   "where": "apteka korporacyjna",
+   "eff": "Korporacyjny środek na czuwanie – doba pracy z jasną głową.",
+   "desc": "Legalny w strefach korporacyjnych, „na receptę” dla kadry zarządzającej. Na ulicy kosztuje podwójnie.",
+   "kind": "drug",
+   "fx": {
+    "t": 86400,
+    "m": {
+     "Wiedza": 1
+    },
+    "note": "nie potrzebujesz snu, jasny umysł",
+    "dt": 7200,
+    "dm": {
+     "Percepcja": -1
+    },
+    "ad": 1,
+    "wm": {
+     "Wiedza": -1
+    }
+   }
+  },
+  {
+   "n": "Miód",
+   "cat": "Dragi",
+   "fam": "Społeczne",
+   "price": 40,
+   "unit": "dawka",
+   "where": "ulica",
+   "eff": "Gadane w sprayu – jesteś duszą towarzystwa, a potem ci wstyd.",
+   "desc": "Słodki spray do ust. Rozwiązuje język i odbiera hamulce – również te, które przydają się w negocjacjach.",
+   "kind": "drug",
+   "fx": {
+    "t": 7200,
+    "m": {
+     "Charyzma": 1,
+     "Empatia": -1
+    },
+    "note": "gadane bez hamulców – mówisz więcej, niż słuchasz",
+    "dt": 21600,
+    "dm": {
+     "Charyzma": -1,
+     "Siła Woli": -1
+    },
+    "ds": 1,
+    "dn": "wstyd, przygnębienie",
+    "ad": 2,
+    "wm": {
+     "Charyzma": -1
+    },
+    "wn": "bez dawki czujesz się nudny i nikomu niepotrzebny"
+   }
+  },
+  {
+   "n": "Aksamit",
+   "cat": "Dragi",
+   "fam": "Społeczne",
+   "price": 1200,
+   "unit": "dawka",
+   "where": "klub, dealer korporacyjny",
+   "eff": "Elitarny drag towarzyski – urok i wyczucie ludzi, prawie bez kaca.",
+   "desc": "Kapsułki w złotych blistrach, popularne na przyjęciach korporacyjnych i w drogich klubach.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "Charyzma": 1,
+     "Empatia": 1
+    },
+    "note": "ciepło i pewność siebie, ludzie do ciebie lgną",
+    "dt": 3600,
+    "dm": {
+     "Empatia": -1
+    },
+    "ad": 1,
+    "wm": {
+     "Empatia": -1
+    }
+   }
+  },
+  {
+   "n": "Lód",
+   "cat": "Dragi",
+   "fam": "Społeczne",
+   "price": 120,
+   "unit": "dawka",
+   "where": "czarny rynek",
+   "eff": "Tłumik emocji – kamienna twarz i stalowe nerwy na kilka godzin.",
+   "desc": "Bezbarwne krople do oczu. Używają ich negocjatorzy, gracze i zabójcy.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "CUF": 1,
+     "Opanowanie": 1,
+     "Empatia": -1
+    },
+    "note": "emocje stłumione, mówisz płasko i bez wyrazu",
+    "dt": 14400,
+    "dm": {
+     "CUF": -1
+    },
+    "dn": "wszystko wraca naraz – niepokój",
+    "ad": 2,
+    "wm": {
+     "Opanowanie": -1
+    }
+   }
+  },
+  {
+   "n": "Pryzmat",
+   "cat": "Dragi",
+   "fam": "Umysłowe",
+   "price": 30,
+   "unit": "dawka",
+   "where": "ulica",
+   "eff": "Tani dopalacz myślenia – godziny geniuszu, potem pół doby pustki.",
+   "desc": "Kolorowe tabletki z garażowych laboratoriów. Myśli biegną szybko – i coraz bardziej podejrzliwie.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "Umysl": 1
+    },
+    "note": "myśli biegną szybko, ale robisz się podejrzliwy (paranoja – odgrywaj)",
+    "dt": 43200,
+    "dm": {
+     "Umysl": -1,
+     "Psyche": -1
+    },
+    "ds": 1,
+    "dn": "pustka w głowie, trudno się skupić",
+    "ad": 2,
+    "wm": {
+     "Umysl": -1
+    }
+   }
+  },
+  {
+   "n": "Kod",
+   "cat": "Dragi",
+   "fam": "Umysłowe",
+   "price": 600,
+   "unit": "dawka",
+   "where": "czarny rynek",
+   "eff": "Drag netrunnerów i techników – tunelowe skupienie na maszynie.",
+   "desc": "Krople pod język projektowane dla programistów. Świat dookoła znika, zostaje tylko maszyna.",
+   "kind": "drug",
+   "fx": {
+    "t": 7200,
+    "m": {
+     "Technika": 1,
+     "Wiedza": 1,
+     "Percepcja": -1
+    },
+    "note": "świat dookoła znika – nie zauważasz, co się dzieje obok",
+    "dt": 7200,
+    "dm": {
+     "Technika": -1
+    },
+    "dn": "ból głowy",
+    "ad": 1,
+    "wm": {
+     "Technika": -1
+    }
+   }
+  },
+  {
+   "n": "Neon",
+   "cat": "Dragi",
+   "fam": "Rozrywkowe",
+   "price": 15,
+   "unit": "dawka",
+   "where": "ulica",
+   "eff": "Imprezowy drag – euforia, taniec i mniej stresu; rano smutno.",
+   "desc": "Świecące w ciemności tabletki sprzedawane pod każdym klubem.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "Charyzma": 1,
+     "Percepcja": -1,
+     "Opanowanie": -1
+    },
+    "hs": 1,
+    "note": "euforia, chcesz się bawić",
+    "dt": 28800,
+    "dm": {
+     "Siła Woli": -1
+    },
+    "dn": "smutek po imprezie",
+    "ad": 2,
+    "wm": {
+     "Empatia": -1
+    },
+    "wn": "nic nie cieszy"
+   }
+  },
+  {
+   "n": "Cisza",
+   "cat": "Dragi",
+   "fam": "Rozrywkowe",
+   "price": 30,
+   "unit": "dawka",
+   "where": "ulica",
+   "eff": "Uliczny środek na nerwy – otępiały spokój, łatwo wpaść.",
+   "desc": "Syrop w małych fiolkach. Wszystko robi się dalekie i nieważne – dopóki działa.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "Opanowanie": 1,
+     "Refleks": -1
+    },
+    "hs": 1,
+    "note": "otępiały spokój, wszystko jest daleko",
+    "ad": 2,
+    "wm": {
+     "Opanowanie": -1
+    },
+    "wn": "lęk i bezsenność"
+   }
+  },
+  {
+   "n": "Opatrunek hemostatyczny",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Pierwsza pomoc i urazy",
+   "price": 60,
+   "unit": "szt.",
+   "where": "apteka",
+   "eff": "Zatrzymuje krwawienie na godzinę.",
+   "desc": "Gąbka z żelem krzepnącym, wciskana w ranę. Standard każdej apteczki.",
+   "kind": "drug",
+   "fx": {
+    "t": 3600,
+    "note": "rana nie krwawi: obrażenia nie narastają, a ranny nie traci przytomności z upływu krwi"
+   }
+  },
+  {
+   "n": "Żel regeneracyjny",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Pierwsza pomoc i urazy",
+   "price": 250,
+   "unit": "tubka",
+   "where": "apteka",
+   "eff": "Leczy 1 obrażenie (raz na dobę na tę samą osobę).",
+   "desc": "Żel z czynnikami wzrostu i nanowłóknem – przyspiesza gojenie drobnych ran.",
+   "kind": "drug",
+   "fx": {
+    "heal": 1
+   }
+  },
+  {
+   "n": "Autostrzykawka urazowa",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Pierwsza pomoc i urazy",
+   "price": 1200,
+   "unit": "szt.",
+   "where": "klinika",
+   "eff": "Pierwsza pomoc pola walki: leczy 2 obrażenia i stawia na nogi.",
+   "desc": "Wojskowy zestaw: koagulant, środek przeciwwstrząsowy i lekki stymulant w jednej strzykawce.",
+   "kind": "drug",
+   "fx": {
+    "heal": 2,
+    "t": 600,
+    "m": {
+     "Wytrzymałość": 1
+    },
+    "note": "stymulant pola walki",
+    "dt": 3600,
+    "dm": {
+     "Refleks": -1
+    },
+    "dn": "osłabienie"
+   }
+  },
+  {
+   "n": "Morfina syntetyczna",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Pierwsza pomoc i urazy",
+   "price": 80,
+   "unit": "dawka",
+   "where": "apteka (recepta)",
+   "eff": "Silny lek przeciwbólowy – ból znika, refleks też.",
+   "desc": "Klasyczny opioid w autostrzykawce. Na receptę – w praktyce u każdego ulicznego lekarza.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "Refleks": -1,
+     "Percepcja": -1
+    },
+    "note": "ignorujesz kary z ran krytycznych",
+    "ad": 1,
+    "wm": {
+     "Opanowanie": -1
+    }
+   }
+  },
+  {
+   "n": "Antybiotyk szerokiego spektrum",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Pierwsza pomoc i urazy",
+   "price": 150,
+   "unit": "kuracja 5 dni",
+   "where": "apteka",
+   "eff": "Chroni przed zakażeniem ran i chorobą przez 5 dni.",
+   "desc": "Pięciodniowa kuracja. Podróbki z ulicy kosztują połowę i działają albo nie.",
+   "kind": "drug",
+   "fx": {
+    "t": 432000,
+    "note": "+1 poziom do testów Ciało + Wytrzymałość przeciw chorobie i zakażeniu ran (MG dolicza); leczenie chorób trwa krócej"
+   }
+  },
+  {
+   "n": "Antidotum uniwersalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Pierwsza pomoc i urazy",
+   "price": 700,
+   "unit": "dawka",
+   "where": "klinika",
+   "eff": "Na trucizny i toksyny: +2 poziomy do obrony przez godzinę.",
+   "desc": "Mieszanka chelatorów i przeciwciał. Nie zastępuje leczenia biotoksyn, ale daje czas.",
+   "kind": "drug",
+   "fx": {
+    "t": 3600,
+    "note": "+2 poziomy do testów przeciw truciznom i toksynom (MG dolicza); przy biotoksynach nie zastępuje leczenia"
+   }
+  },
+  {
+   "n": "Płukanka",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Pierwsza pomoc i urazy",
+   "price": 400,
+   "unit": "dawka",
+   "where": "klinika",
+   "eff": "Detoks: natychmiast przerywa działanie dragów i zjazdy (+1 stres).",
+   "desc": "Szpitalny środek odtruwający. Wypłukuje z organizmu wszystko – przyjemne i nieprzyjemne.",
+   "kind": "drug",
+   "fx": {
+    "purge": 1
+   }
+  },
+  {
+   "n": "Spokój",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Pierwsza pomoc i urazy",
+   "price": 100,
+   "unit": "dawka",
+   "where": "apteka",
+   "eff": "Lek przeciwlękowy: zdejmuje 1 punkt stresu, ale usypia.",
+   "desc": "Popularna tabletka uspokajająca. Łatwo się przyzwyczaić.",
+   "kind": "drug",
+   "fx": {
+    "hs": 1,
+    "t": 28800,
+    "m": {
+     "Refleks": -1
+    },
+    "note": "senność",
+    "ad": 1,
+    "wm": {
+     "Opanowanie": -1
+    }
+   }
+  },
+  {
+   "n": "Neuroleptyk ratunkowy",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 800,
+   "unit": "dawka",
+   "where": "klinika",
+   "eff": "Gasi epizod cyberpsychozy: −1 stres, +1 CUF i testy cyberpsychozy na godzinę.",
+   "desc": "Zastrzyk podawany przez ekipy ratunkowe przy atakach cyberpsychozy. Otępia na resztę dnia.",
+   "kind": "drug",
+   "fx": {
+    "hs": 1,
+    "t": 3600,
+    "m": {
+     "CUF": 1,
+     "CYB": 1
+    },
+    "note": "gasi epizod cyberpsychozy",
+    "dt": 28800,
+    "dm": {
+     "Umysl": -1
+    },
+    "dn": "otępienie",
+    "ad": 1,
+    "wm": {
+     "CUF": -1
+    }
+   }
+  },
+  {
+   "n": "Kuracja odwykowa",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 1500,
+   "unit": "tydzień",
+   "where": "klinika",
+   "eff": "Tydzień bez głodu i codzienny test, który zmniejsza uzależnienie.",
+   "desc": "Leki substytucyjne i stabilizatory nastroju pod opieką kliniki.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "m": {
+     "TER": 1
+    },
+    "nw": 1,
+    "ther": 1,
+    "note": "głód nie działa; test dnia: sukces zmniejsza uzależnienie albo przywraca punkt"
+   }
+  },
+  {
+   "n": "Immunosupresanty – podróby",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 200,
+   "unit": "tydzień",
+   "where": "ulica",
+   "eff": "Brane stale przy wszczepach: bez premii. Odstawienie: −2 do testów cyberpsychozy.",
+   "desc": "Tłumią odrzucanie wszczepów. Kto je raz zacznie brać, musi brać, dopóki ma cybernetykę.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Immunosupresanty",
+    "dep": 1,
+    "wm": {
+     "CYB": -2
+    },
+    "wn": "organizm odrzuca wszczepy – kup kolejny tydzień",
+    "note": "premia do testów cyberpsychozy przy wszczepach"
+   }
+  },
+  {
+   "n": "Immunosupresanty – profesjonalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 500,
+   "unit": "tydzień",
+   "where": "klinika",
+   "eff": "Brane stale przy wszczepach: +1 do testów cyberpsychozy. Odstawienie: −2 do testów cyberpsychozy.",
+   "desc": "Tłumią odrzucanie wszczepów. Kto je raz zacznie brać, musi brać, dopóki ma cybernetykę.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "m": {
+     "CYB": 1
+    },
+    "g": "Immunosupresanty",
+    "dep": 1,
+    "wm": {
+     "CYB": -2
+    },
+    "wn": "organizm odrzuca wszczepy – kup kolejny tydzień",
+    "note": "premia do testów cyberpsychozy przy wszczepach"
+   }
+  },
+  {
+   "n": "Immunosupresanty – wojskowe",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 2000,
+   "unit": "tydzień",
+   "where": "klinika",
+   "eff": "Brane stale przy wszczepach: +2 do testów cyberpsychozy. Odstawienie: −2 do testów cyberpsychozy.",
+   "desc": "Tłumią odrzucanie wszczepów. Kto je raz zacznie brać, musi brać, dopóki ma cybernetykę.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "m": {
+     "CYB": 2
+    },
+    "g": "Immunosupresanty",
+    "dep": 1,
+    "wm": {
+     "CYB": -2
+    },
+    "wn": "organizm odrzuca wszczepy – kup kolejny tydzień",
+    "note": "premia do testów cyberpsychozy przy wszczepach"
+   }
+  },
+  {
+   "n": "Immunosupresanty – eksperymentalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 5000,
+   "unit": "tydzień",
+   "where": "klinika",
+   "eff": "Brane stale przy wszczepach: +3 do testów cyberpsychozy. Odstawienie: −2 do testów cyberpsychozy.",
+   "desc": "Tłumią odrzucanie wszczepów. Kto je raz zacznie brać, musi brać, dopóki ma cybernetykę.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "m": {
+     "CYB": 3
+    },
+    "g": "Immunosupresanty",
+    "dep": 1,
+    "wm": {
+     "CYB": -2
+    },
+    "wn": "organizm odrzuca wszczepy – kup kolejny tydzień",
+    "note": "premia do testów cyberpsychozy przy wszczepach"
+   }
+  },
+  {
+   "n": "Neurostymulatory – podróby",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 1200,
+   "unit": "kuracja 7 dni",
+   "where": "ulica",
+   "eff": "Tydzień po psychorekonstrukcji: test dnia odzyskuje punkt stresu, cechę albo zmniejsza fobię lub uzależnienie.",
+   "desc": "Odbudowują połączenia nerwowe uszkodzone przez cyberpsychozę. Działają tylko po terapii u psychorekonstruktora.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Neurostymulatory",
+    "ther": 1,
+    "note": "test dnia: CUF + premia kuracji + immunosupresanty; sukces odzyskuje punkt"
+   }
+  },
+  {
+   "n": "Neurostymulatory – profesjonalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 2500,
+   "unit": "kuracja 7 dni",
+   "where": "klinika",
+   "eff": "Tydzień po psychorekonstrukcji: test dnia z premią +1 odzyskuje punkt stresu, cechę albo zmniejsza fobię lub uzależnienie.",
+   "desc": "Odbudowują połączenia nerwowe uszkodzone przez cyberpsychozę. Działają tylko po terapii u psychorekonstruktora.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "m": {
+     "TER": 1
+    },
+    "g": "Neurostymulatory",
+    "ther": 1,
+    "note": "test dnia: CUF + premia kuracji + immunosupresanty; sukces odzyskuje punkt"
+   }
+  },
+  {
+   "n": "Neurostymulatory – wojskowe",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 6000,
+   "unit": "kuracja 7 dni",
+   "where": "klinika",
+   "eff": "Tydzień po psychorekonstrukcji: test dnia z premią +2 odzyskuje punkt stresu, cechę albo zmniejsza fobię lub uzależnienie.",
+   "desc": "Odbudowują połączenia nerwowe uszkodzone przez cyberpsychozę. Działają tylko po terapii u psychorekonstruktora.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "m": {
+     "TER": 2
+    },
+    "g": "Neurostymulatory",
+    "ther": 1,
+    "note": "test dnia: CUF + premia kuracji + immunosupresanty; sukces odzyskuje punkt"
+   }
+  },
+  {
+   "n": "Neurostymulatory – eksperymentalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Psychiatria i cyberpsychoza",
+   "price": 15000,
+   "unit": "kuracja 7 dni",
+   "where": "klinika",
+   "eff": "Tydzień po psychorekonstrukcji: test dnia z premią +3 odzyskuje punkt stresu, cechę albo zmniejsza fobię lub uzależnienie.",
+   "desc": "Odbudowują połączenia nerwowe uszkodzone przez cyberpsychozę. Działają tylko po terapii u psychorekonstruktora.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "m": {
+     "TER": 3
+    },
+    "g": "Neurostymulatory",
+    "ther": 1,
+    "note": "test dnia: CUF + premia kuracji + immunosupresanty; sukces odzyskuje punkt"
+   }
+  }
+ ]
+}

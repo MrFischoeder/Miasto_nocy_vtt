@@ -73,7 +73,8 @@ function attach(){unsub.forEach(f=>f&&f());unsub=[
  S.col(tp('toks'),a=>{toks=a;renderMap();renderIni()}),
  S.col(tp('log'),a=>{logs=a;renderLog()},60),
  S.doc(tp('table/map'),d=>{map=d||{cells:'',scene:''};renderMap()}),
- S.doc(tp('table/init'),d=>{ini=d||{list:[],cur:-1,round:0};renderIni()}),
+ S.doc(tp('table/init'),d=>{const pr=ini.round;ini=d||{list:[],cur:-1,round:0};if(GM&&pr&&ini.round>pr)advClock((ini.round-pr)*RND);renderIni()}),
+ S.doc(tp('table/clock'),d=>{clock=d||{s:8*3600};renderClock()}),
  S.col(tp('book'),a=>{book=a;renderBook()})]}
 
 /* ---------- kości ---------- */
@@ -87,7 +88,7 @@ const d=n=>1+Math.floor(Math.random()*n);
 function score(vals,x){let s=x,f=0;vals.forEach(v=>{s+=v.v>=10?2:v.v>=6?1:0;if(v.v===1)f++});return{s:Math.max(0,s),f}}
 async function rollPool(p){const r=await R(p.dice);return{vals:r.vals,x:p.x,rt:[r.token],...score(r.vals,p.x)}}
 function cufPool(c,extra=0){const sw=c.skills?.['Siła Woli']||'',op=c.skills?.['Opanowanie']||'';
- const best=LV.indexOf(sw)>=LV.indexOf(op)?sw:op;return pool(c.attr?.Psyche||'C',best,extra-(c.cufPen||0))}
+ const best=LV.indexOf(sw)>=LV.indexOf(op)?'Siła Woli':'Opanowanie';return fxPool(c,'Psyche',best,extra-(c.cufPen||0)+(fxMods(c).CUF||0))}
 async function log(e){e.t=Date.now();e.uid=ME?.id;e.who=e.who||(byId($('#who').value)?.name)||(GM?'MG':ME?.login)||'?';const id=e.t.toString(36)+rid();await S.put(tp('log/')+id,e);e.id=id;return e}
 function diceHtml(vals,fresh){return vals.map(v=>`<span class="d ${v.v>=10?'s2':v.v>=6?'s1':v.v===1?'f':''} ${fresh?'new':''}"><small>k${esc(SZ[v.l])}</small>${esc(v.v)}</span>`).join('')}
 
@@ -100,7 +101,8 @@ function fillSelects(){
 function fillSkills(){const a=$('#rA').value;$('#rS').innerHTML='<option value="">— bez umiejki —</option>'+Object.values(SK).flat().map(s=>`<option ${SK[a].includes(s)?'':'class="mut"'}>${s}</option>`).join('');talentHint()}
 function talentHint(){const c=byId($('#who').value),s=$('#rS').value;
  const t=(c?.talents||[]).filter(t=>t.skill===s);
- $('#rT').innerHTML=t.length?'Talenty: '+t.map(t=>`<label style="display:inline-flex;gap:4px;margin-right:10px;color:var(--ink)"><input type="checkbox" class="tal" value="${+t.lvl||0}" style="width:auto;min-height:0"> ${esc(t.name)} +${esc(t.lvl)}</label>`).join(''):''}
+ const fm=fxMods(c),a=$('#rA').value,fl=Object.entries(fm).filter(([k])=>k===a||k===s);
+ $('#rT').innerHTML=(t.length?'Talenty: '+t.map(t=>`<label style="display:inline-flex;gap:4px;margin-right:10px;color:var(--ink)"><input type="checkbox" class="tal" value="${+t.lvl||0}" style="width:auto;min-height:0"> ${esc(t.name)} +${esc(t.lvl)}</label>`).join(''):'')+(fl.length?`<div class="fxnow">Dragi/leki doliczą się same: ${esc(modTxt(Object.fromEntries(fl)))}</div>`:'')}
 $('#rA').onchange=fillSkills;$('#rS').onchange=talentHint;
 const noTeam=()=>{if(TEAM)return false;info('Brak drużyny',GM?'Dodaj drużynę w zakładce „Kampania”.':'MG nie przydzielił jeszcze twojej postaci do drużyny w tej grze.');return true};
 async function doRoll(label,p,extra){if(noTeam())return null;try{const r=await rollPool(p);
@@ -109,7 +111,7 @@ async function doRoll(label,p,extra){if(noTeam())return null;try{const r=await r
 function showLast(e){$('#last').innerHTML=`<div class="dice">${diceHtml(e.vals,true)}${e.x?`<span class="d s1">${e.x>0?'+':''}${esc(e.x)}</span>`:''}</div><div class="res">${e.s?`<span class="x">${e.s}</span> sukces${e.s===1?'':'y'}`:'Porażka'}${e.f?` · ${e.f} pech`:''}</div>${e.note?`<div class="mut">${esc(e.note)}</div>`:''}`}
 function trayPool(){const c=byId($('#who').value),a=$('#rA').value,s=$('#rS').value;
  const tal=$$('.tal:checked').reduce((n,i)=>n+ +i.value,0);
- return pool(c?.attr?.[a]||'C',s?(c?.skills?.[s]||''):'',+$('#rM').value+tal)}
+ return fxPool(c,a,s,+$('#rM').value+tal)}
 $('#roll').onclick=()=>{const a=$('#rA').value,s=$('#rS').value;const ex=$('#rX').value.trim()?parsePool($('#rX').value):null;
  if($('#rX').value.trim()&&!ex)return info('Zła pula','Wpisz np. „B+1”, „CC” albo „AA+2”.');
  doRoll(($('#rL').value||ATTR[a]+(s?' + '+s:'')),trayPool(),ex)};
@@ -174,9 +176,10 @@ function renderSheet(){const ae=document.activeElement;if(ae&&$('#sheet').contai
  <div class="card"><h3>Talenty</h3><p class="mut">Talent dodaje poziomy do rzutu na wskazaną umiejkę (zaznaczasz go na tacce).</p>
  <table>${(c.talents||[]).map((t,i)=>`<tr><td><input data-t="${i}|name" value="${esc(t.name)}"></td><td style="width:70px"><input data-t="${i}|lvl" type="number" value="${esc(t.lvl)}"></td><td><select data-t="${i}|skill"><option value="">—</option>${Object.values(SK).flat().map(s=>`<option ${s===t.skill?'selected':''}>${s}</option>`).join('')}</select></td><td><button class="sm" data-tx="${i}">×</button></td></tr>`).join('')}</table>
  <button class="sm" id="addT" style="margin-top:6px">+ talent</button></div>
+ ${fxCard(c)}
  <div class="card" style="grid-column:1/-1"><h3>Cybernetyka <span class="mut" title="suma punktów cyberpsychozy wszczepów">· cbrps ${(c.cyber||[]).reduce((n,x)=>n+(+x.p||0),0)}</span></h3><table>${(c.cyber||[]).map((t,i)=>`<tr title="${esc(catl.find(e=>e.id===t.ref)?.eff||'')}"><td style="width:60%"><input data-c="${i}|name" value="${esc(t.name)}"></td><td style="width:80px"><input data-c="${i}|p" type="number" title="punkty cyberpsychozy" value="${esc(t.p)}"></td><td><button class="sm" data-cp="${i}" title="Test cyberpsychozy">test</button></td><td><button class="sm" data-cx="${i}">×</button></td></tr>`).join('')}</table>
  <div class="tools"><button class="sm" id="addCy">+ wszczep</button><button class="sm" data-cat="cyber">+ z katalogu</button></div></div>
- <div class="card" style="grid-column:1/-1"><h3>Ekwipunek</h3><table>${(c.items||[]).map((t,i)=>`<tr><td style="width:40%"><input data-it="${i}|n" value="${esc(t.n)}"></td><td style="width:64px"><input data-it="${i}|q" type="number" min="0" value="${esc(t.q??1)}" title="ilość"></td><td><input data-it="${i}|note" value="${esc(t.note||'')}" placeholder="uwagi"></td><td><button class="sm" data-ix="${i}">×</button></td></tr>`).join('')}</table>
+ <div class="card" style="grid-column:1/-1"><h3>Ekwipunek</h3><table>${(c.items||[]).map((t,i)=>`<tr><td style="width:40%"><input data-it="${i}|n" value="${esc(t.n)}"></td><td style="width:64px"><input data-it="${i}|q" type="number" min="0" value="${esc(t.q??1)}" title="ilość"></td><td><input data-it="${i}|note" value="${esc(t.note||'')}" placeholder="uwagi"></td><td style="white-space:nowrap">${(e=>e&&(e.fx||e.kind==='drug'))(catl.find(x=>x.id===t.ref))?`<button class="sm pri" data-take="${i}" title="${esc(fxSum(catl.find(x=>x.id===t.ref).fx)||'')}">zażyj</button>`:''}<button class="sm" data-ix="${i}">×</button></td></tr>`).join('')}</table>
  <div class="tools"><button class="sm" id="addIt">+ przedmiot</button><button class="sm" data-cat="">+ z katalogu</button></div></div>
  <div class="card"><h3>Sprzęt – notatki</h3><textarea data-k="gear">${esc(c.gear)}</textarea></div>
  <div class="card"><h3>Notatki, fobie, uzależnienia</h3><textarea data-k="notes">${esc(c.notes)}</textarea></div></div>`;
@@ -198,6 +201,7 @@ $('#sheet').addEventListener('click',e=>{const t=e.target,c0=byId(cur);if(!c0||t
  if(t.id==='addIt'){c.items=[...(c.items||[]),{n:'Przedmiot',q:1,note:''}];return save(c)}
  if(t.dataset.ix){c.items.splice(+t.dataset.ix,1);return save(c)}
  if(t.dataset.cat!==undefined)return openCat(c.id,t.dataset.cat);
+ if(fxClick(t,c))return;
  if(t.dataset.tx){c.talents.splice(+t.dataset.tx,1);return save(c)}
  if(t.dataset.cx){c.cyber.splice(+t.dataset.cx,1);return save(c)}
  if(t.dataset.cp){$('#who').value=c.id;$('#cpP').value=c.cyber[+t.dataset.cp].p;cyberTest(c.cyber[+t.dataset.cp].name)}});
@@ -214,7 +218,7 @@ function renderMap(){const m=$('#map'),box=m.parentElement.clientWidth||700;CS=M
  const act=ini.list?.[ini.cur]?.id;
  h+=toks.map(t=>{const c=t.char?byId(t.char):null;const name=c?.name||t.name||'?';const mh=c?maxH(c):+t.max||0,dm=c?c.dmg:+t.dmg||0;
   const side=t.side||(t.char?'pc':'wróg'),inc=mh>0&&dm>=mh;
-  return`<div class="tok ${act===t.id?'act':''} ${side==='wróg'?'foe':''} ${inc?'incap':''} ${t.pr?'prone':''} ${FS.t===t.id?'tgt':''}" data-id="${esc(t.id)}" title="${esc(name)}${inc?' – obezwładniony':''}${t.pr?' – leży':''}${t.sup?' – przygwożdżony':''}" style="left:${t.x*CS+2}px;top:${t.y*CS+2}px;width:${CS-4}px;height:${CS-4}px;background:${esc(c?.color||t.color||'#555')}">${esc(name.slice(0,2))}${mh?`<span class="hb"><i style="width:${Math.max(0,100*(mh-dm)/mh)}%"></i></span>`:''}${t.sup?'<span class="tb sup" title="przygwożdżony">!</span>':''}${t.cuf?'<span class="tb cuf" title="czeka na test CUF">?</span>':''}</div>`}).join('');
+  return`<div class="tok ${act===t.id?'act':''} ${side==='wróg'?'foe':''} ${inc?'incap':''} ${t.pr?'prone':''} ${FS.t===t.id?'tgt':''}" data-id="${esc(t.id)}" title="${esc(name)}${inc?' – obezwładniony':''}${t.pr?' – leży':''}${t.sup?' – przygwożdżony':''}" style="left:${t.x*CS+2}px;top:${t.y*CS+2}px;width:${CS-4}px;height:${CS-4}px;background:${esc(c?.color||t.color||'#555')}">${esc(name.slice(0,2))}${mh?`<span class="hb"><i style="width:${Math.max(0,100*(mh-dm)/mh)}%"></i></span>`:''}${t.sup?'<span class="tb sup" title="przygwożdżony">!</span>':''}${t.cuf?'<span class="tb cuf" title="czeka na test CUF">?</span>':''}${c?.fx?.length?`<span class="tb drug ${c.fx.some(f=>f.ph==='main')?'':'down'}" title="${esc(c.fx.map(f=>f.n+(f.ph==='down'?' (zjazd)':'')).join(', '))}">⚗</span>`:''}</div>`}).join('');
  const ar=toks.filter(t=>t.tg&&T(t.tg)&&t.tg!==t.id).map(t=>{const o=T(t.tg),c=v=>v*CS+CS/2,fx=c(t.x),fy=c(t.y),tx=c(o.x),ty=c(o.y),L=Math.hypot(tx-fx,ty-fy)||1,k=Math.max(0,L-CS*.45)/L;
   return`<line x1="${fx}" y1="${fy}" x2="${fx+(tx-fx)*k}" y2="${fy+(ty-fy)*k}" class="${(t.side||(t.char?'pc':'wróg'))==='wróg'?'foe':''}" marker-end="url(#ah${(t.side||(t.char?'pc':'wróg'))==='wróg'?'f':''})"/>`}).join('');
  if(ar)h+=`<svg class="arrows" width="${W*CS}" height="${H*CS}"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#05d9e8"/></marker><marker id="ahf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff2a6d"/></marker></defs>${ar}</svg>`;
@@ -252,7 +256,7 @@ function renderIni(){setTimeout(joinIni);const l=ini.list||[];$('#rnd').textCont
  ${i<l.length-1?`<button class="sm" data-sw="${i}">zamień ↓</button>`:''}</li>`).join('')||'<li class="mut">Postaw tokeny na mapie, potem rozdaj karty.</li>';renderMapAct();renderFight()}
 function renderMapAct(){const a=ini.list?.[ini.cur]?.id;$$('.tok').forEach(t=>t.classList.toggle('act',t.dataset.id===a))}
 function deal(prev){const two=new Set((prev||[]).filter(x=>x.two).map(x=>x.id));let deck=[];const draw=()=>{if(!deck.length)deck=[1,2,3,4,5,6,7,8,9,10].sort(()=>Math.random()-.5);return deck.pop()};
- return toks.filter(t=>!ti(t).incap).map(t=>{let c=draw(),alt=null;if(two.has(t.id)){const c2=draw();alt=Math.max(c,c2);c=Math.min(c,c2)}return{id:t.id,card:c,alt,two:two.has(t.id)}}).sort((a,b)=>a.card-b.card)}
+ return toks.filter(t=>!ti(t).incap).map(t=>{const fi=t.char?Math.sign(fxMods(byId(t.char)).INI||0):0;let c=draw(),alt=null;if(two.has(t.id)||fi>0){const c2=draw();alt=Math.max(c,c2);c=Math.min(c,c2)}else if(fi<0){const c2=draw();alt=Math.min(c,c2);c=Math.max(c,c2)}return{id:t.id,card:c,alt,two:two.has(t.id)}}).sort((a,b)=>a.card-b.card)}
 $('#deal').onclick=()=>{if(!toks.length)return info('Brak tokenów','Najpierw postaw tokeny na mapie.');S.put(tp('table/init'),{list:deal(ini.list),cur:0,round:1})};
 $('#next').onclick=()=>{const l=ini.list||[];if(!l.length)return;
  const done=T(l[ini.cur]?.id);if(done?.sup&&ini.round*100+ini.cur+1>+done.sup)putTok(done.id,{sup:0});
@@ -317,7 +321,7 @@ function ti(t){const c=t.char?byId(t.char):null;const mh=c?maxH(c):+t.max||0,dm=
 const canAct=t=>GM||(!!t?.char&&mineC(byId(t.char)||{}));
 function putTok(id,patch){const t=T(id);if(!t)return;const{id:_,...r}=t;S.put(tp('toks/')+id,{...r,...patch})}
 function saveCb(t,cb){const c=t.char?byId(t.char):null;if(c){if(!editable(c))return toast('To nie twoja postać.');save({...clone(c),cb})}else putTok(t.id,{cb})}
-function atkPool(i,k,mod){const sk=WSK[k];return i.c?pool(i.c.attr.Refleks,i.c.skills?.[sk]||'',mod):pool(i.t.sk?.R||'C',i.t.sk?.[k]||'',mod)}
+function atkPool(i,k,mod){const sk=WSK[k];return i.c?fxPool(i.c,'Refleks',sk,mod):pool(i.t.sk?.R||'C',i.t.sk?.[k]||'',mod)}
 function cufOf(i){return i.c?cufPool(i.c):parsePool(i.t.sk?.cuf||'C')||{dice:['C'],x:0}}
 const sideOf=i=>i.side==='pc'||i.side==='sojusznik'?'A':'B';
 const seqNow=()=>ini.list?.length?ini.round*100+ini.cur+1:0;
@@ -525,7 +529,7 @@ function renderCat(){if(!$('#t-cat'))return;
   ${e.slots?`<span class="chip" title="zajmuje gniazd">gn. ${esc(e.slots)}</span>`:''}${e.sl?`<span class="chip" title="gniazda na modyfikacje">+${esc(e.sl)} gniazd</span>`:''}${e.hid?'<span class="chip bad">ukryte</span>':''}</div>
   ${w?`<div class="kw">${esc(WK[w.k]||'')}: obr. ${esc(w.d)}, kryt. ${esc(w.c)}${w.am?`, mod. panc. ${w.am>0?'+':''}${esc(w.am)}`:''}${w.k!=='melee'&&w.r?`, zasięg ${esc(w.r)}`:''}${w.rof?`, szybkostr. ${esc(w.rof)}`:''}${w.mag?`, magazynek ${esc(w.mag)}`:''}</div>`:''}
   ${ar?`<div class="kw">pancerz: ${Object.entries(LOC).map(([k,n])=>`${n} ${+ar[k]||0}`).join(' · ')}</div>`:''}
-  ${e.eff?`<div>${esc(e.eff)}</div>`:''}${e.req?`<div class="mut">Wymaga: ${esc(e.req)}</div>`:''}
+  ${e.eff?`<div>${esc(e.eff)}</div>`:''}${e.fx?`<div class="kw">⚗ ${esc(fxSum(e.fx))}</div>`:''}${e.req?`<div class="mut">Wymaga: ${esc(e.req)}</div>`:''}
   ${e.desc&&e.kind!=='cyber'||e.desc&&!e.fam?`<details><summary class="mut">opis</summary><div class="kdesc">${esc(e.desc)}</div></details>`:''}
   <div class="tools"><button class="sm pri" data-kb="${id}" ${c?'':'disabled'} title="Odejmuje cenę z kasy postaci">kup</button><button class="sm" data-ka="${id}" ${c?'':'disabled'}>dodaj bez płacenia</button>
   <button class="sm" data-kt="${id}" ${c&&TEAM?'':'disabled'} title="Test dostępności: Umysł + Wiedza, próg z ceny">szukaj u dilera</button>
@@ -552,7 +556,7 @@ async function catAvail(c,e){if(!c||noTeam())return;const i=tradeIdx(e.price),ne
  let r;try{r=await rollPool(pool(c.attr.Umysl,c.skills?.Wiedza||'',0))}catch(err){return toast('Brak połączenia z serwerem.')}const net=r.s-r.f,late=Math.max(0,needS-net);
  const ev=await log({who:c.name,label:'Szukam: '+e.n,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:`${TRADE[i][0]} – netto ${net} z ${needS}: dostępne ${AVAIL[Math.min(late,AVAIL.length-1)]}.`});showLast(ev);toast(ev.note)}
 function editCat(e,copy){const o=e?clone(e):{n:'',cat:$('#kC').value||'Sprzęt',kind:'item',price:0};if(copy){o.n+=' (kopia)'}
- const w=o.w||{},ar=o.ar||{},f=(k,l,v,ty)=>`<label>${l}<input data-ce="${k}" ${ty?`type="${ty}"`:''} value="${esc(v??'')}"></label>`;
+ const w=o.w||{},ar=o.ar||{},fx=o.fx||{},f=(k,l,v,ty)=>`<label>${l}<input data-ce="${k}" ${ty?`type="${ty}"`:''} value="${esc(v??'')}"></label>`;
  $('#dlgT').textContent=e&&!copy?'Edycja: '+e.n:'Nowa pozycja katalogu';
  $('#dlgB').innerHTML=`<div class="wiz"><div class="kgrid">${f('n','Nazwa',o.n)}${f('cat','Kategoria',o.cat)}${f('fam','Rodzina / grupa (np. Cyberoko)',o.fam)}
   <label>Rodzaj<select data-ce="kind">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${k===o.kind?'selected':''}>${v}</option>`).join('')}</select></label>
@@ -564,12 +568,22 @@ function editCat(e,copy){const o=e?clone(e):{n:'',cat:$('#kC').value||'Sprzęt',
   ${[['d','Obrażenia'],['c','Próg kryt.'],['r','Zasięg (pola)'],['rof','Szybkostrz.'],['mag','Magazynek'],['am','Mod. pancerza']].map(([k,l])=>`<label>${l}<input type="number" data-cw="${k}" value="${esc(w[k]??'')}"></label>`).join('')}</div>
   <label class="ck"><input type="checkbox" data-ce="hasa" ${o.ar?'checked':''}> chroni jak pancerz (trafi do walki)</label>
   <div class="wattr">${Object.entries(LOC).map(([k,n])=>`<label>${n}<input type="number" min="0" data-ca="${k}" value="${+ar[k]||0}"></label>`).join('')}</div>
+  <details ${o.fx?'open':''}><summary>Działanie w grze (dragi, leki) – liczone automatycznie</summary>
+  <p class="mut">Czas: np. „20 rund”, „10 min”, „4 h”, „7 d”. Modyfikatory: np. „Refleks +1, Charyzma −1, CUF +1, inicjatywa +1, testy cyberpsychozy +2, test terapii +1”.</p>
+  <div class="kgrid">${[['t','Działa przez',durTxt(fx.t)],['m','Modyfikatory',modEdit(fx.m)],['note','Uwagi do działania',fx.note],['dt','Zjazd przez',durTxt(fx.dt)],['dm','Modyfikatory zjazdu',modEdit(fx.dm)],['ds','Stres na start zjazdu',fx.ds||''],['dn','Uwagi do zjazdu',fx.dn],
+   ['ad','Uzależnia: sukcesy CUF (0 = nie)',fx.ad||''],['wm','Głód: modyfikatory na poziom',modEdit(fx.wm)],['wn','Głód: uwagi',fx.wn],['heal','Leczy obrażeń',fx.heal||''],['hs','Zdejmuje stresu',fx.hs||''],['g','Wspólna grupa (np. immunosupresanty)',fx.g]]
+   .map(([k,l,v])=>`<label>${l}<input data-cf="${k}" value="${esc(v??'')}"></label>`).join('')}</div>
+  ${[['purge','przerywa działanie wszystkich dragów i zjazdy (+1 stres)'],['nw','znosi głód (objawy odstawienia)'],['ther','kuracja – test CUF raz dziennie odzyskuje punkt'],['dep','po odstawieniu kara (głód stale, bez poziomów)']].map(([k,l])=>`<label class="ck"><input type="checkbox" data-cf="${k}" ${fx[k]?'checked':''}> ${l}</label>`).join('')}</details>
   <label class="ck"><input type="checkbox" data-ce="hid" ${o.hid?'checked':''}> ukryj przed graczami</label></div>`;
  dlg.returnValue='';dlg.showModal();dlg.onclose=()=>{if(dlg.returnValue!=='ok')return;const g=k=>$(`#dlgB [data-ce="${k}"]`);
   const d={n:g('n').value.trim()||'Pozycja',cat:g('cat').value.trim()||'Inne',fam:g('fam').value.trim(),kind:g('kind').value,price:+g('price').value||0,unit:g('unit').value.trim(),where:g('where').value.trim(),
    cp:+g('cp').value||0,slots:+g('slots').value||0,sl:+g('sl').value||0,req:g('req').value.trim(),eff:g('eff').value.trim(),desc:g('desc').value.trim(),hid:g('hid').checked};
   if(g('hasw').checked)d.w=Object.fromEntries($$('#dlgB [data-cw]').map(i=>[i.dataset.cw,i.dataset.cw==='k'?i.value:+i.value||0]));
   if(g('hasa').checked)d.ar=Object.fromEntries($$('#dlgB [data-ca]').map(i=>[i.dataset.ca,+i.value||0]));
+  const cf=k=>$(`#dlgB [data-cf="${k}"]`),F={t:parseDur(cf('t').value),m:parseMods(cf('m').value),note:cf('note').value.trim(),dt:parseDur(cf('dt').value),dm:parseMods(cf('dm').value),ds:+cf('ds').value||0,dn:cf('dn').value.trim(),
+   ad:+cf('ad').value||0,wm:parseMods(cf('wm').value),wn:cf('wn').value.trim(),heal:+cf('heal').value||0,hs:+cf('hs').value||0,g:cf('g').value.trim()};
+  for(const k of['purge','nw','ther','dep'])if(cf(k).checked)F[k]=1;
+  const FX={};for(const[k,v]of Object.entries(F))if(v&&!(typeof v==='object'&&!Object.keys(v).length))FX[k]=v;if(Object.keys(FX).length)d.fx=FX;
   S.put('cat/'+(e&&!copy?e.id:rid()),d)}}
 function catBulk(list,opt={}){if(!list.length&&!opt.clear&&!opt.clearCat)return;let i=0,first=true;
  // paczki do ~600 kB, żeby zmieścić się w limicie wiadomości
@@ -592,6 +606,11 @@ function importDlg(){$('#dlgT').textContent='Import do katalogu';
   const m=$('#kiM').value;if(m==='all')catBulk(l,{clear:true});else if(m==='cat')[...new Set(l.map(e=>e.cat))].forEach(c=>catBulk(l.filter(e=>e.cat===c),{clearCat:c}));else catBulk(l);
   toast(`Importuję ${l.length} pozycji…`)}}
 $('#kNew').onclick=()=>editCat(null);$('#kImp').onclick=importDlg;
+$('#kPack').onclick=async()=>{let idx;try{idx=await(await fetch('/katalog/index.json')).json()}catch(e){return toast('Nie udało się pobrać listy pakietów.')}
+ const r=await form('Pakiety katalogu',[['p','Pakiet',idx[0]?.file,'select',idx.map(x=>[x.file,`${x.name} – ${x.n} poz.`])],['m','Tryb','add','select',[['add','dopisz (pomija pozycje o tej samej nazwie)'],['cat','zastąp kategorie z pakietu']]]]);if(!r)return;
+ let j;try{j=await(await fetch('/katalog/'+encodeURIComponent(r.p))).json()}catch(e){return toast('Nie udało się pobrać pakietu.')}const l=(j.items||[]).map(({id,...x})=>x);
+ if(r.m==='cat')[...new Set(l.map(e=>e.cat))].forEach(c=>catBulk(l.filter(e=>e.cat===c),{clearCat:c}));else{const have=new Set(catl.map(e=>e.cat+'|'+e.n));const nl=l.filter(e=>!have.has(e.cat+'|'+e.n));if(!nl.length)return toast('Ten pakiet już jest w katalogu.');catBulk(nl)}
+ toast(`Wczytuję pakiet: ${l.length} pozycji…`)};
 $('#kExp').onclick=()=>{const items=catl.map(({id,...e})=>e);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'miasto-nocy-katalog',v:1,items},null,1)],{type:'application/json'}));a.download=`katalog-${(GAME?.name||'gra').replace(/[^\wąćęłńóśźż-]+/gi,'_')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 $('#kStart').onclick=()=>{const have=new Set(catl.map(e=>e.cat+'|'+e.n));const l=STARTER.filter(e=>!have.has(e.cat+'|'+e.n));if(!l.length)return toast('Zestaw startowy już jest w katalogu.');catBulk(l);toast(`Dodaję ${l.length} pozycji zestawu startowego.`)};
 $('#kDelC').onclick=async()=>{const c=$('#kC').value;if(!c)return info('Wybierz kategorię','Najpierw wybierz kategorię w filtrze.');if(await ask('Usunąć kategorię?',`Wszystkie pozycje z „${esc(c)}” znikną z katalogu (postacie zachowają to, co już mają).`))send({op:'catBulk',game:GAME?.id,clearCat:c,docs:{}})};
@@ -601,6 +620,99 @@ $('#kL').addEventListener('click',async ev=>{const b=ev.target.closest('button')
  if(d.kh){const e=get(d.kh);const{id,...r}=e;return S.put('cat/'+id,{...r,hid:!e.hid})}
  if(d.kd){const e=get(d.kd);if(await ask('Usunąć pozycję?',`„${esc(e.n)}” zniknie z katalogu.`))S.del('cat/'+e.id)}});
 
+/* ---------- czas gry, dragi i leki ----------
+   Zegar gry (MG przesuwa, runda walki = 3 s) liczy działanie dragów i leków zapisanych w karcie postaci (c.fx).
+   Pozycja katalogu z polem fx: t – działanie (s), m – modyfikatory, dt/dm/ds – zjazd (czas, modyfikatory, stres na start),
+   ad – sukcesy CUF, żeby się nie uzależnić, wm – objawy odstawienia na poziom uzależnienia, heal/hs – leczy obrażenia/stres,
+   purge – przerywa dragi, nw – znosi głód, dep – po odstawieniu kara (immunosupresanty), ther – kuracja z testem dnia, g – wspólna grupa.
+   Klucze modyfikatorów: cechy (Cialo, Refleks, Umysl, Psyche), nazwy umiejek, CUF, CYB (testy cyberpsychozy), TER (test terapii), INI (karta inicjatywy). */
+let clock={s:8*3600};const RND=3;
+const pad2=n=>String(n).padStart(2,'0');
+const fmtClock=s=>{s=Math.max(0,s|0);return`dzień ${Math.floor(s/86400)+1}, ${pad2(Math.floor(s%86400/3600))}:${pad2(Math.floor(s%3600/60))}`};
+const fmtDur=s=>{s=Math.max(0,Math.round(s));if(!s)return'0';if(s<60)return Math.max(1,Math.round(s/RND))+' rund';if(s<3600)return Math.round(s/60)+' min';
+ if(s<86400){const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h+' h'+(m?' '+m+' min':'')}const d=Math.floor(s/86400),h=Math.round(s%86400/3600);return d+' d'+(h?' '+h+' h':'')};
+const durTxt=s=>!s?'':s%86400===0?s/86400+' d':s%3600===0?s/3600+' h':s%60===0?s/60+' min':Math.round(s/RND)+' rund';
+const parseDur=t=>{t=(t||'').trim().toLowerCase().replace(',','.');if(!t)return 0;const m=t.match(/^([\d.]+)\s*(r|run|s|sek|m|min|h|godz|d|dn|dni|dzie|t|tydz)?/);if(!m)return 0;const v=+m[1]||0,u=m[2]||'h';
+ return Math.round(v*(u[0]==='r'?RND:u[0]==='s'?1:u[0]==='m'?60:u[0]==='h'||u[0]==='g'?3600:u[0]==='d'?86400:604800))};
+const MODL={CUF:'CUF',CYB:'testy cyberpsychozy',TER:'test terapii',INI:'inicjatywa'};
+const MODK=(()=>{const o={};for(const[k,v]of Object.entries(ATTR)){o[k.toLowerCase()]=k;o[v.toLowerCase()]=k}Object.values(SK).flat().forEach(s=>o[s.toLowerCase()]=s);
+ Object.assign(o,{cuf:'CUF',cyb:'CYB','testy cyberpsychozy':'CYB',cyberpsychoza:'CYB',ter:'TER','test terapii':'TER',terapia:'TER',ini:'INI',inicjatywa:'INI','karta inicjatywy':'INI'});return o})();
+const modName=k=>ATTR[k]||MODL[k]||k;
+const modTxt=m=>Object.entries(m||{}).filter(([,v])=>v).map(([k,v])=>k==='INI'?(v>0?'2 karty inicjatywy, lepsza':'2 karty inicjatywy, gorsza'):`${v>0?'+':'−'}${Math.abs(v)} ${modName(k)}`).join(', ');
+const modEdit=m=>Object.entries(m||{}).filter(([,v])=>v).map(([k,v])=>`${modName(k)} ${v>0?'+':''}${v}`).join(', ');
+const parseMods=t=>{const o={};for(const p of(t||'').split(/[,;\n]/)){const m=p.trim().match(/^(.+?)\s*([+\-−])\s*(\d)$/);if(!m)continue;const k=MODK[m[1].trim().toLowerCase()];if(k)o[k]=(m[2]==='+'?1:-1)*+m[3]}return o};
+const fxKey=f=>f.k||f.n;
+function fxMods(c){const o={};const add=(m,k=1)=>{for(const[a,v]of Object.entries(m||{}))o[a]=(o[a]||0)+v*k};const fx=c?.fx||[];
+ for(const f of fx)add(f.ph==='down'?f.dm:f.m);
+ const calm=fx.some(f=>f.ph==='main'&&f.nw);
+ for(const a of c?.addict||[]){if(!(+a.lvl>0)||fx.some(f=>f.ph==='main'&&fxKey(f)===a.k)||calm&&!a.dep)continue;add(a.wm,a.dep?1:+a.lvl)}
+ for(const k of Object.keys(o))if(!o[k])delete o[k];return o}
+const shiftLv=(l,n)=>{let i=LV.indexOf(l||'C')+(n||0),r=0;if(i>3){r=i-3;i=3}if(i<0){r=i;i=0}return[LV[i],r]};
+function fxPool(c,a,s,mod=0){const m=fxMods(c);const[al,r]=shiftLv(c?.attr?.[a]||'C',m[a]);return pool(al,s?(c?.skills?.[s]||''):'',mod+r+(s?m[s]||0:0))}
+const fxSum=F=>F?[F.t?`działa ${fmtDur(F.t)}${modTxt(F.m)?': '+modTxt(F.m):''}`:'',F.heal?`leczy ${F.heal} obr.`:'',F.hs?`−${F.hs} stres`:'',F.purge?'przerywa działanie dragów i zjazdy, +1 stres':'',
+ F.dt?`zjazd ${fmtDur(F.dt)}${modTxt(F.dm)?': '+modTxt(F.dm):''}${F.ds?`, +${F.ds} stres`:''}`:'',F.ad?`uzależnia (CUF, potrzeba ${F.ad} sukc.)${modTxt(F.wm)?' – głód: '+modTxt(F.wm)+' na poziom':''}`:'',
+ F.dep&&modTxt(F.wm)?`po odstawieniu: ${modTxt(F.wm)}`:'',F.nw?'znosi głód':'',F.ther?'kuracja: test CUF raz dziennie':''].filter(Boolean).join(' · '):'';
+const advClock=ds=>GM&&GAME&&S.put(tp('table/clock'),{s:Math.max(0,(clock.s||0)+ds)});
+function renderClock(){if(!$('#clk'))return;$('#clk').textContent='⏱ '+fmtClock(clock.s||0);tickFx();if($('#t-sheet')?.classList.contains('on'))renderSheet()}
+$('#clkAdd').onchange=async e=>{const v=e.target.value;e.target.value='';if(!v)return;if(v!=='set')return advClock(+v);
+ const r=await form('Czas gry',[['d','Dzień',String(Math.floor((clock.s||0)/86400)+1)],['h','Godzina (gg:mm)',`${pad2(Math.floor((clock.s||0)%86400/3600))}:${pad2(Math.floor((clock.s||0)%3600/60))}`]]);if(!r)return;
+ const[h,m]=(r.h||'').split(':').map(Number);const s=(Math.max(1,+r.d||1)-1)*86400+((h||0)%24)*3600+((m||0)%60)*60;
+ if(s<(clock.s||0)&&!await ask('Cofnąć czas?','Efekty, które już minęły, nie wrócą.'))return;S.put(tp('table/clock'),{s})};
+// MG pilnuje końca działania i zjazdów (tylko jego klient, żeby wpisy się nie dublowały)
+const fxDone=new Set();
+function tickFx(){if(!GM||!GAME)return;const now=clock.s||0;
+ for(const c0 of chars){if(c0.game!==GAME.id||!c0.fx?.some(f=>f.end<=now))continue;const c=clone(c0),msgs=[];let ch=false;
+  c.fx=c.fx.flatMap(f=>{if(f.end>now)return[f];const key=c.id+'|'+f.id+'|'+f.ph+'|'+f.end;if(fxDone.has(key))return[f];fxDone.add(key);ch=true;let g=f;
+   while(g&&g.end<=now){if(g.ph==='main'&&g.dt>0){msgs.push(`${g.n}: koniec działania – zjazd na ${fmtDur(g.dt)}${modTxt(g.dm)?' ('+modTxt(g.dm)+')':''}${g.ds?`, +${g.ds} stres`:''}${g.dn?'. '+g.dn:''}`);
+     if(g.ds)c.stress=Math.min(maxS(c),(+c.stress||0)+g.ds);g={...g,ph:'down',end:g.end+g.dt}}
+    else{msgs.push(`${g.n}: ${g.ph==='down'?'zjazd minął':'działanie minęło'}`);g=null}}return g?[g]:[]});
+  if(!ch)continue;save(c);if(TEAM)log({who:c.name,kind:'info',label:'Dragi i leki',vals:[],x:0,s:0,f:0,note:msgs.join(' · ')});toast(c.name+': '+msgs.join(' · '))}}
+async function takeDrug(cid,e,ix){const c0=byId(cid);if(!c0||!e)return;if(!editable(c0))return toast('To nie twoja postać.');const F=e.fx;
+ if(!F){const n=clone(c0);if(ix!=null&&n.items?.[ix]){n.items[ix].q=(+n.items[ix].q||1)-1;if(n.items[ix].q<=0)n.items.splice(ix,1)}save(n);
+  if(TEAM&&inTeam(c0))log({who:c0.name,kind:'info',label:'Zażywa: '+e.n,vals:[],x:0,s:0,f:0,note:(e.eff||'')+' (ta pozycja nie ma zapisanego działania – czas i skutki pilnuje MG)'});return}
+ if(F.ad&&noTeam())return;const key=F.g||e.n,now=clock.s||0;
+ const inBody=(c0.fx||[]).filter(f=>fxKey(f)===key).length,L=+(c0.addict||[]).find(a=>a.k===key&&!a.dep)?.lvl||0;const notes=[];let fail=false;
+ if(inBody&&!await ask('Kolejna dawka?',`${esc(c0.name)} ma jeszcze ${esc(e.n)} w organizmie. Kolejna dawka tylko przedłuża działanie, wydłuża zjazd i grozi przedawkowaniem (test CUF z karą −${inBody}).`))return;
+ if(F.ad){const r=await doRoll(`CUF – ${e.n}${L?` (uzależnienie ${L})`:''}${inBody?' – kolejna dawka':''}`,cufPool(c0,-L-inBody));if(!r)return;fail=r.s<F.ad;
+  notes.push(fail?`za mało sukcesów (${r.s}/${F.ad})`:`bez uzależnienia (${r.s}/${F.ad})`)}
+ const c=clone(byId(cid));c.fx=c.fx||[];c.addict=c.addict||[];
+ if(ix!=null&&c.items?.[ix]&&c.items[ix].ref===e.id){c.items[ix].q=(+c.items[ix].q||1)-1;if(c.items[ix].q<=0)c.items.splice(ix,1)}
+ if(fail){let a=c.addict.find(a=>a.k===key&&!a.dep);if(!a)c.addict.push(a={k:key,n:e.n,lvl:0,wm:F.wm||{},wn:F.wn||''});a.lvl++;notes.push(`uzależnienie: poziom ${a.lvl}`);
+  if(inBody){const w=F.ad+inBody;c.dmg=Math.min(maxH(c),(+c.dmg||0)+w);notes.push(`PRZEDAWKOWANIE: ${w} obr.`)}}
+ if(F.purge){const n=c.fx.length;c.fx=[];c.stress=Math.min(maxS(c),(+c.stress||0)+1);notes.push(n?`przerywa ${n} efekt(y), +1 stres`:'+1 stres')}
+ if(F.heal){const h=Math.min(+c.dmg||0,F.heal);c.dmg=(+c.dmg||0)-h;notes.push(`leczy ${h} obr.`)}
+ if(F.hs){const h=Math.min(+c.stress||0,F.hs);c.stress=(+c.stress||0)-h;notes.push(`−${h} stres`)}
+ if(F.t){const old=c.fx.filter(f=>fxKey(f)===key);c.fx=c.fx.filter(f=>fxKey(f)!==key);
+  c.fx.push({id:rid(),k:key,n:e.n,ref:e.id,ph:'main',st:now,end:now+F.t,m:F.m||{},note:F.note||'',dt:(F.dt||0)*(1+old.length),dm:F.dm||{},ds:F.ds||0,dn:F.dn||'',...(F.nw?{nw:1}:{}),...(F.ther?{ther:1}:{})});
+  notes.push(`działa ${fmtDur(F.t)}${modTxt(F.m)?' ('+modTxt(F.m)+')':''}${F.note?' – '+F.note:''}`);if(F.dt)notes.push(`potem zjazd ${fmtDur(F.dt*(1+old.length))}${modTxt(F.dm)?' ('+modTxt(F.dm)+')':''}`)}
+ if(F.dep){let a=c.addict.find(a=>a.k===key&&a.dep);if(!a)c.addict.push({k:key,n:F.g||e.n,lvl:1,dep:1,wm:F.wm||{},wn:F.wn||''})}
+ save(c);const note=notes.join(' · ');toast(`${c.name}: ${e.n} – ${note}`);
+ if(TEAM&&inTeam(c))log({who:c.name,kind:'info',label:'Zażywa: '+e.n,vals:[],x:0,s:0,f:0,note})}
+async function therapyTest(cid,fid){const c0=byId(cid),f=c0?.fx?.find(x=>x.id===fid);if(!f||noTeam())return;const day=Math.floor((clock.s||0)/86400);
+ if(f.last===day)return info('Już dziś','Test terapii robi się raz na dzień gry. MG przesuwa czas zegarem przy scenie.');const m=fxMods(c0);
+ const r=await doRoll(`Terapia: ${f.n} (dzień ${day+1})`,cufPool(c0,(m.TER||0)+(m.CYB||0)));if(!r)return;const c=clone(byId(cid)),g=c.fx.find(x=>x.id===fid);if(g)g.last=day;
+ if(!r.s){save(c);return toast('Bez postępu – spróbuj jutro.')}
+ const opts=[['s','+1 do maks. stresu (odzyskany punkt)'],...(c.addict||[]).filter(a=>+a.lvl>0&&!a.dep).map(a=>['a|'+a.k,`−1 poziom uzależnienia: ${a.n} (${a.lvl})`]),['x','cecha albo fobia – poprawię ręcznie']];
+ const o=await form('Udana terapia – co odzyskujesz?',[['w','Wybierz',opts[0][0],'select',opts]]);let note='sukces terapii';
+ if(o?.w==='s'){c.stressMod=(+c.stressMod||0)+1;note+=': +1 maks. stresu'}else if(o?.w?.startsWith('a|')){const a=c.addict.find(a=>a.k===o.w.slice(2)&&!a.dep);if(a){a.lvl--;note+=`: uzależnienie od ${a.n} → ${a.lvl}`}}else note+=': cecha / fobia (ręcznie)';
+ c.addict=(c.addict||[]).filter(a=>+a.lvl>0);save(c);log({who:c.name,kind:'info',label:'Terapia',vals:[],x:0,s:0,f:0,note})}
+function fxCard(c){const now=clock.s||0,m=fxMods(c),fx=c.fx||[],ad=c.addict||[];const calm=fx.some(f=>f.ph==='main'&&f.nw);const ed=editable(c);
+ return`<div class="card" style="grid-column:1/-1"><h3>Dragi i leki <span class="mut">· ${esc(fmtClock(now))}</span></h3>
+ ${Object.keys(m).length?`<p class="fxnow"><b>Teraz działa na rzuty:</b> ${esc(modTxt(m))} <span class="mut">(liczone automatycznie)</span></p>`:''}
+ ${fx.length?`<table>${fx.map(f=>`<tr><td><b>${esc(f.n)}</b> <span class="chip ${f.ph==='down'?'bad':'ok'}">${f.ph==='down'?'zjazd':'działa'}</span> <span class="mut">jeszcze ${esc(fmtDur(f.end-now))}</span>
+  <div class="mut">${esc(modTxt(f.ph==='down'?f.dm:f.m)||'bez modyfikatorów')}${(f.ph==='down'?f.dn:f.note)?' · '+esc(f.ph==='down'?f.dn:f.note):''}${f.ph==='main'&&f.dt?` · potem zjazd ${esc(fmtDur(f.dt))}`:''}</div></td>
+  <td style="width:150px;text-align:right">${f.ther&&f.ph==='main'?`<button class="sm" data-fth="${esc(f.id)}" title="Test CUF z premią kuracji">test dnia</button>`:''}<button class="sm" data-fxx="${esc(f.id)}" title="Usuń efekt">×</button></td></tr>`).join('')}</table>`:'<p class="mut">Nic nie działa.</p>'}
+ ${ad.length?`<h3 style="margin-top:10px">Uzależnienia i zależności</h3><table>${ad.map((a,i)=>{const on=fx.some(f=>f.ph==='main'&&fxKey(f)===a.k);return`<tr><td><b>${esc(a.n)}</b> ${a.dep?'<span class="chip">zależność</span>':`<span class="chip warn">poziom ${esc(a.lvl)}</span>`}
+  <div class="mut">${on?'pod wpływem – głód nie działa':calm&&!a.dep?'kuracja odwykowa – głód nie działa':`bez dawki: ${esc(modTxt(Object.fromEntries(Object.entries(a.wm||{}).map(([k,v])=>[k,v*(a.dep?1:+a.lvl||1)])))||'—')}`}${a.wn?' · '+esc(a.wn):''}${a.dep?'':' · CUF przy tym dragu −'+esc(a.lvl)}</div></td>
+  <td style="width:150px;text-align:right">${a.dep?'':`<button class="sm" data-adl="${i}|1">+</button><button class="sm" data-adl="${i}|-1">−</button>`}<button class="sm" data-adx="${i}">×</button></td></tr>`}).join('')}</table>`:''}
+ ${ed?`<div class="tools"><button class="sm" data-cat="drug">+ z katalogu</button></div><p class="mut">Zażywasz przyciskiem „zażyj” w Ekwipunku. Czas przesuwa MG (zegar przy scenie, runda walki to 3 s).</p>`:''}</div>`}
+function fxClick(t,c){if(t.dataset.fth)return therapyTest(c.id,t.dataset.fth),true;
+ if(t.dataset.fxx){c.fx=(c.fx||[]).filter(f=>f.id!==t.dataset.fxx);save(c);return true}
+ if(t.dataset.adl){const[i,v]=t.dataset.adl.split('|').map(Number);const a=c.addict[i];a.lvl=Math.max(0,(+a.lvl||0)+v);c.addict=c.addict.filter(a=>a.dep||a.lvl>0);save(c);return true}
+ if(t.dataset.adx){c.addict.splice(+t.dataset.adx,1);save(c);return true}
+ if(t.dataset.take!==undefined){const it=c.items?.[+t.dataset.take];const e=it&&catl.find(x=>x.id===it.ref);takeDrug(c.id,e||{n:it?.n||'?',eff:it?.note||''},+t.dataset.take);return true}
+ return false}
+
 /* ---------- testy specjalne ---------- */
 const need=()=>{const c=byId($('#who').value);if(!c)info('Brak postaci','Wybierz postać w „Gram jako”, u góry strony.');return c};
 $('#supR').onclick=()=>{const c=need();if(!c)return;const al=byId($('#ally').value);let ex=null;
@@ -609,7 +721,7 @@ $('#supR').onclick=()=>{const c=need();if(!c)return;const al=byId($('#ally').val
 $('#supF').onclick=()=>{const c=need();if(!c||noTeam())return;const n=clone(c);n.stress=Math.min(maxS(n),(n.stress||0)+1);n.cufPen=(n.cufPen||0)+1;save(n);
  log({label:'Przygwożdżony ogniem',vals:[],x:0,s:0,f:0,note:'Pada na ziemię, +1 stres, traci akcje w następnej turze, CUF −1 poziom.'})};
 async function cyberTest(name){const c=need();if(!c)return;const p=+$('#cpP').value,m=+$('#cpM').value;
- const e=await doRoll('Cyberpsychoza'+(name?': '+name:''),cufPool(c,m));if(!e)return;const miss=Math.max(0,p-e.s);
+ const e=await doRoll('Cyberpsychoza'+(name?': '+name:''),cufPool(c,m+(fxMods(c).CYB||0)));if(!e)return;const miss=Math.max(0,p-e.s);
  const note=(miss?`Brakuje ${miss}: za każdy punkt −1 do cechy, −1 do stresu albo fobia.`:'Bez negatywnych skutków.')+(e.f>e.s?' Pechów więcej niż sukcesów: fobia/uzależnienie +1.':'');
  $('#cpOut').textContent=note;S.put(tp('log/')+e.id,{...e,note})}
 $('#cpR').onclick=()=>cyberTest('');

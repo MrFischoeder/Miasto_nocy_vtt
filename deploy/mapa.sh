@@ -5,13 +5,22 @@
 # Bez argumentu bierze najnowszy plik .zip z /root.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Uruchom jako root."; exit 1; }
-ZIP=${1:-$(ls -t /root/*.zip 2>/dev/null | head -n1 || true)}
-[ -n "$ZIP" ] && [ -f "$ZIP" ] || { echo "Nie znalazłem pliku ZIP z mapą w /root. Wgraj go najpierw (scp)."; exit 1; }
+# ZIP albo rozpakowany folder z pakiet.json (np. wysłany przez scp -r)
+SRC=${1:-}
+if [ -z "$SRC" ]; then
+  SRC=$(ls -t /root/*.zip 2>/dev/null | head -n1 || true)
+  [ -n "$SRC" ] || SRC=$(dirname "$(ls -t /root/*/pakiet.json /root/*/*/pakiet.json 2>/dev/null | head -n1)" 2>/dev/null || true)
+fi
+[ -n "$SRC" ] && [ -e "$SRC" ] || { echo "Nie znalazłem w /root pakietu mapy (ZIP albo folder z pakiet.json). Wgraj go najpierw (scp)."; exit 1; }
 DEST=/var/lib/miasto-nocy/pakiet-miasta
-echo "Pakiet: $ZIP"
+echo "Pakiet: $SRC"
 rm -rf "$DEST.tmp"; mkdir -p "$DEST.tmp"
+if [ -d "$SRC" ]; then
+  find "$SRC" -maxdepth 2 -type f \( -name pakiet.json -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -exec cp -t "$DEST.tmp" {} +
+  ZIP=""
+else ZIP=$SRC; fi
 # rozpakuj płasko (bez folderów), tylko pakiet.json i obrazki
-python3 -I - "$ZIP" "$DEST.tmp" <<'PY'
+[ -z "$ZIP" ] || python3 -I - "$ZIP" "$DEST.tmp" <<'PY'
 import sys, zipfile, os, re
 z = zipfile.ZipFile(sys.argv[1]); out = sys.argv[2]; n = 0
 for i in z.infolist():

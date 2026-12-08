@@ -72,8 +72,23 @@ if [ "$DNSIP" != "$IP" ]; then
   [[ "$ch" =~ ^[tTyY] ]] || exit 1
 fi
 
-say "Pakiety: nginx, certbot, git, zapora"
-apt-get install -y -qq nginx certbot python3-certbot-nginx git curl ca-certificates ufw >/dev/null
+# Kto już słucha na porcie 80? (na serwerze może działać np. Caddy z inną stroną)
+WEB=nginx
+P80=$(ss -Hltnp 'sport = :80' 2>/dev/null || true)
+if echo "$P80" | grep -q '"caddy"'; then WEB=caddy
+elif [ -n "$P80" ] && ! echo "$P80" | grep -q '"nginx"'; then
+  echo "Port 80 zajmuje już inny program:"; echo "$P80"
+  echo "Nie ruszam go. Wyłącz ten program albo napisz, czym on jest, i uruchom skrypt ponownie."; exit 1
+fi
+echo "Serwer WWW: $WEB"
+
+if [ "$WEB" = caddy ]; then
+  say "Pakiety: git (strony obsługuje istniejący Caddy)"
+  apt-get install -y -qq git curl ca-certificates >/dev/null
+else
+  say "Pakiety: nginx, certbot, git, zapora"
+  apt-get install -y -qq nginx certbot python3-certbot-nginx git curl ca-certificates ufw >/dev/null
+fi
 NODE_MAJOR=$(node -v 2>/dev/null | sed 's/^v\([0-9]*\).*/\1/' || true)
 if [ -z "$NODE_MAJOR" ] || [ "$NODE_MAJOR" -lt 20 ]; then
   CAND=$(apt-cache policy nodejs | sed -n 's/ *Candidate: \([0-9]*\).*/\1/p')
@@ -90,8 +105,17 @@ install -d -o miasto -g miasto -m 750 "$DATA"
 install -d -m 750 /etc/miasto-nocy
 
 say "Ustawienia usługi ($ENVF)"
+# wolny port dla gry (3000 bywa zajęty przez inne aplikacje)
+systemctl stop miasto-nocy 2>/dev/null || true
+PORT=""
+for p in 3000 3200 3201 3202 3203 3204 3205 3210 3220 3230; do
+  ss -Hltn "sport = :$p" | grep -q . || { PORT=$p; break; }
+done
+[ -n "$PORT" ] || { echo "Brak wolnego portu dla gry."; exit 1; }
+echo "Gra będzie słuchać lokalnie na porcie $PORT"
 umask 077
 {
+  echo "PORT=$PORT"
   echo "PUBLIC_URL=$(q "https://$DOMAIN")"
   echo "REGISTER_CODE=$(q "$REGISTER_CODE")"
   if [ -n "$SMTP_HOST" ]; then
@@ -108,21 +132,61 @@ systemctl daemon-reload
 systemctl enable -q miasto-nocy
 systemctl restart miasto-nocy
 
-say "nginx dla $DOMAIN"
-sed "s/twoja-domena.pl/$DOMAIN/g" "$APP/deploy/nginx.conf" > /etc/nginx/sites-available/miasto-nocy
-ln -sf /etc/nginx/sites-available/miasto-nocy /etc/nginx/sites-enabled/miasto-nocy
-rm -f /etc/nginx/sites-enabled/default
-nginx -t -q
-systemctl enable -q nginx
-systemctl restart nginx
+if [ "$WEB" = caddy ]; then
+  say "Caddy: strona $DOMAIN (HTTPS ustawi się sam)"
+  CF=/etc/caddy/Caddyfile
+  if [ -f "$CF" ] && systemctl is-active --quiet caddy; then
+    cp -a "$CF" "$CF.bak-$(date +%F-%H%M%S)"
+    sed -i '/^# miasto-nocy BEGIN/,/^# miasto-nocy END/d' "$CF"
+    cat >> "$CF" <<EOF
+# miasto-nocy BEGIN
+$DOMAIN {
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy 127.0.0.1:$PORT
+}
+# miasto-nocy END
+EOF
+    if caddy validate --config "$CF" --adapter caddyfile >/dev/null 2>&1; then
+      systemctl reload caddy
+    else
+      echo "Caddy nie przyjął nowej konfiguracji – przywracam poprzednią."
+      cp -a "$(ls -t "$CF".bak-* | head -n1)" "$CF"; caddy validate --config "$CF" --adapter caddyfile || true
+      exit 1
+    fi
+  else
+    echo "Caddy działa, ale nie jako zwykła usługa z $CF (może w Dockerze)."
+    echo "Dopisz ręcznie do jego konfiguracji:"
+    echo "  $DOMAIN {"; echo "    reverse_proxy <adres-serwera>:$PORT"; echo "  }"
+  fi
+  # nginx nie jest potrzebny – niech nie próbuje startować przy każdym uruchomieniu serwera
+  systemctl disable --now nginx >/dev/null 2>&1 || true
+  echo "Pamiętaj: w panelu IONOS (Network → Firewall Policies) muszą być otwarte porty 80 i 443."
+  say "Sprawdzam HTTPS (Caddy pobiera certyfikat, to może potrwać do minuty)"
+  HTTPS=0
+  for i in $(seq 1 12); do
+    if curl -fsS -o /dev/null --max-time 5 "https://$DOMAIN/"; then HTTPS=1; break; fi
+    sleep 5
+  done
+  [ "$HTTPS" = 1 ] || echo "HTTPS jeszcze nie odpowiada – sprawdź za kilka minut. Logi: journalctl -u caddy -n 30"
+else
+  say "nginx dla $DOMAIN"
+  sed -e "s/twoja-domena.pl/$DOMAIN/g" -e "s/127.0.0.1:3000/127.0.0.1:$PORT/" "$APP/deploy/nginx.conf" > /etc/nginx/sites-available/miasto-nocy
+  ln -sf /etc/nginx/sites-available/miasto-nocy /etc/nginx/sites-enabled/miasto-nocy
+  rm -f /etc/nginx/sites-enabled/default
+  nginx -t -q
+  systemctl enable -q nginx
+  systemctl restart nginx
 
-say "Zapora: SSH, HTTP, HTTPS"
-ufw allow OpenSSH >/dev/null; ufw allow 'Nginx Full' >/dev/null; ufw --force enable >/dev/null
-echo "Pamiętaj: w panelu IONOS (Network → Firewall Policies) też muszą być otwarte porty 80 i 443."
+  say "Zapora: SSH, HTTP, HTTPS"
+  ufw allow OpenSSH >/dev/null; ufw allow 'Nginx Full' >/dev/null; ufw --force enable >/dev/null
+  echo "Pamiętaj: w panelu IONOS (Network → Firewall Policies) też muszą być otwarte porty 80 i 443."
 
-say "Certyfikat HTTPS (Let's Encrypt)"
-if certbot --nginx -n --agree-tos -m "$LE_EMAIL" -d "$DOMAIN" --redirect; then HTTPS=1
-else HTTPS=0; echo "Nie udało się uzyskać certyfikatu – sprawdź DNS i porty 80/443, potem uruchom skrypt ponownie."; fi
+  say "Certyfikat HTTPS (Let's Encrypt)"
+  if certbot --nginx -n --agree-tos -m "$LE_EMAIL" -d "$DOMAIN" --redirect; then HTTPS=1
+  else HTTPS=0; echo "Nie udało się uzyskać certyfikatu – sprawdź DNS i porty 80/443, potem uruchom skrypt ponownie."; fi
+fi
 
 say "Kopie zapasowe: codziennie o 4:17, ostatnie 14 dni w /var/backups/miasto-nocy"
 install -d -m 700 /var/backups/miasto-nocy

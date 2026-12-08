@@ -22,7 +22,11 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   zrobili. *NPC*: kartoteka głównych postaci niezależnych (rola, frakcja, sekrety) i ich stosunek do każdej drużyny
   i każdego bohatera w skali od −3 (wrogi) do +3 (oddany). Każda zmiana zapisuje powód, scenę i dzień, więc widać
   historię relacji, a przy scenie – jakie relacje w niej się zmieniły. *Relacje*: tabela wszystkich NPC wobec drużyn
-  i postaci. Przycisk **👁 Pokaż graczom** zamienia NPC albo scenę we wpis w zakładce *Świat* (bez sekretów MG,
+  i postaci. **Kreator NPC** tworzy kartę według mechaniki: archetyp (np. ochroniarz, glina, fixer, netrunner),
+  waga NPC (kluczowy – pełna karta ze śledzeniem obrażeń i stresu; typowy – cechy i kilka umiejętności; statysta –
+  uproszczony), losowanie imienia i drobnych różnic w cechach. Z karty MG rzuca cechą, umiejętnością albo testem
+  opanowania (wynik trafia do dziennika drużyny z imieniem NPC) i wystawia tokeny na mapę, także całą grupę statystów.
+  Przycisk **👁 Pokaż graczom** zamienia NPC albo scenę we wpis w zakładce *Świat* (bez sekretów MG,
   z wyborem drużyn, które go zobaczą); kolejne kliknięcie aktualizuje ten sam wpis.
 - **Notatki.** *Księga drużyny*: wspólne notatki z sesji, które dopisują i poprawiają wszyscy w drużynie oraz MG.
   Przy każdym fragmencie widać, kto go wpisał i kto edytował (podpisy nadaje serwer). Gdy dwie osoby poprawiają

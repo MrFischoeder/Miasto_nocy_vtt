@@ -190,6 +190,14 @@ table.rel{width:100%;border-collapse:collapse}table.rel td{padding:4px 6px 4px 0
 .filel{display:inline-flex;align-items:center;cursor:pointer}.filel input{position:absolute;width:1px;height:1px;opacity:0}
 .filel span{display:inline-block;padding:5px 12px;border:1px solid var(--line);background:#1a1030;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
 .filel:focus-within span{outline:2px solid var(--warn)}
+/* kreator i karta NPC */
+#dlg:has(.wiz){width:min(860px,96vw);max-width:96vw}.wiz h4{margin:12px 0 6px;color:var(--acc2)}.wiz>label{display:block;margin-bottom:8px}
+.wattr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.wsk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.wsk>div{display:grid;gap:4px;border:1px solid var(--line);padding:6px}.wsk b{color:var(--acc2);font-size:13px}
+.wsk label{display:grid;grid-template-columns:1fr 64px;align-items:center;gap:6px;font-size:14px;color:var(--ink)}.wsk select{min-height:30px;padding:2px 4px}
+.wder{margin:10px 0 0;padding:8px;border:1px solid var(--acc2);color:var(--ink)}.wder b{color:var(--acc2)}
+.nsheet{margin-top:10px;padding:8px;border:1px solid #05d9e844;background:#05d9e80a}.nsh{display:flex;gap:8px;align-items:center}.nsh h4{margin:0}
+.nat,.nsk{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.nat .sm b,.nsk .sm b{color:var(--acc2)}.ntrack{margin:6px 0;font-size:14px}.ngear{font-size:14px;white-space:pre-wrap;color:var(--mut)}
 .fxrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:10px 0}
 .fxrow label.ck{display:inline-flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
 .fxrow input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--acc)}
@@ -586,7 +594,10 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <div id="adv-npc" class="hide">
     <div class="row" style="align-items:end;margin-bottom:12px">
       <div><label for="nQ">Szukaj</label><input id="nQ" placeholder="imię, frakcja, rola"></div>
-      <div class="f0"><button class="pri" id="nAdd">+ NPC</button></div>
+      <div style="flex:0 1 130px"><label for="nMod">Modyfikator rzutów</label><input id="nMod" type="number" value="0" min="-5" max="5"></div>
+      <div style="flex:0 1 220px"><label for="nNote">Opis rzutu (opcjonalnie)</label><input id="nNote" placeholder="np. strzał do Vexa"></div>
+      <div class="f0"><button id="nAdd">+ NPC</button></div>
+      <div class="f0"><button class="pri" id="nGen">+ NPC z kreatora</button></div>
     </div>
     <div id="nL"></div>
   </div>
@@ -618,6 +629,11 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <li>Sojusznik w polu widzenia daje kość bonusową – najwyższą z jego kości CUF.</li></ul>
   <h3>Doświadczenie</h3>
   <ul><li>Cecha +1: nowy poziom×10. Umiejka +1: nowy poziom×6. Nowy talent: 20. Talent zawodowy: nowy poziom×20. Reputacja: nowy poziom×20.</li></ul>
+  <h3>Postacie niezależne (NPC)</h3>
+  <ul><li>NPC działają na tych samych zasadach co bohaterowie: cechy, umiejętności, wytrzymałość i stres liczone tak samo.</li>
+  <li>Kluczowy NPC może mieć pełną kartę. Typowemu wystarczą cechy, 2–4 umiejętności i sprzęt – brakująca umiejętność to rzut samą cechą.</li>
+  <li>Statysty nie trzeba szczegółowo prowadzić: bez stresu i liczenia amunicji, obezwładniony odpada, a kilku podobnych może działać jako grupa – jedna inicjatywa, wspólny rzut.</li>
+  <li>MG nie musi rzucać za NPC, gdy wynik nie dotyczy bezpośrednio bohaterów – może po prostu zdecydować.</li></ul>
   <h3>Handel – progi</h3>
   <ul id="tradeL"></ul>
   </div>

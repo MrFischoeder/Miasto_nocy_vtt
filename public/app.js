@@ -272,14 +272,14 @@ $('#repN').onclick=()=>chars.filter(c=>GAME&&c.game===GAME.id).forEach(c=>c.repU
 
 /* ---------- okna ---------- */
 const dlg=$('#dlg');
-function ask(t,b){$('#dlgT').textContent=t;$('#dlgB').innerHTML=b;dlg.showModal();return new Promise(r=>dlg.onclose=()=>r(dlg.returnValue==='ok'))}
-function info(t,b){$('#dlgT').textContent=t;$('#dlgB').textContent=b;dlg.showModal();dlg.onclose=null}
+function ask(t,b){$('#dlgT').textContent=t;$('#dlgB').innerHTML=b;dlg.returnValue='';dlg.showModal();return new Promise(r=>dlg.onclose=()=>r(dlg.returnValue==='ok'))}
+function info(t,b){$('#dlgT').textContent=t;$('#dlgB').textContent=b;dlg.returnValue='';dlg.showModal();dlg.onclose=null}
 function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o)?o:[o,o];
  $('#dlgB').innerHTML=f.map(([k,l,v,ty,os])=>ty==='area'?`<label>${esc(l)}<textarea name="${k}">${esc(v)}</textarea></label>`
   :ty==='select'?`<label>${esc(l)}<select name="${k}">${os.map(o=>{const[a,b]=pr(o);return`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`}).join('')}</select></label>`
   :ty==='checks'?`<fieldset data-ck="${k}" style="border:1px solid var(--line);margin:8px 0"><legend class="mut">${esc(l)}</legend>${os.map(o=>{const[a,b]=pr(o);return`<label style="display:inline-flex;gap:6px;margin-right:12px;color:var(--ink)"><input type="checkbox" value="${esc(a)}" ${(v||[]).includes(a)?'checked':''} style="width:auto;min-height:0">${esc(b)}</label>`}).join('')}</fieldset>`
   :`<label>${esc(l)}<input name="${k}" value="${esc(v)}"></label>`).join('')+(delLabel?`<button value="del" style="margin-top:10px">${esc(delLabel)}</button>`:'');
- dlg.showModal();return new Promise(r=>dlg.onclose=()=>{const v=dlg.returnValue;if(v==='del')return r('del');if(v!=='ok')return r(null);const o={};
+ dlg.returnValue='';dlg.showModal();return new Promise(r=>dlg.onclose=()=>{const v=dlg.returnValue;if(v==='del')return r('del');if(v!=='ok')return r(null);const o={};
   f.forEach(([k,,,ty])=>o[k]=ty==='checks'?$$(`#dlgB [data-ck="${k}"] input:checked`).map(i=>i.value):$('#dlgB [name="'+k+'"]').value);r(o)})}
 
 /* ---------- drużyny, świat, kronika ---------- */
@@ -565,6 +565,7 @@ function renderNpcs(){const q=$('#nQ').value.toLowerCase();
   <div class="mut">${[n.role,n.faction,n.where&&'⌖ '+n.where].filter(Boolean).map(esc).join(' · ')}</div>
   ${n.desc?`<p style="white-space:pre-wrap">${esc(n.desc)}</p>`:''}
   ${n.secret?`<details><summary>Sekrety i plany</summary><p style="white-space:pre-wrap">${esc(n.secret)}</p></details>`:''}
+  ${sheetHtml(n)}
   <h4>Stosunek do bohaterów</h4>
   <table class="rel">${tg.map(t=>`<tr><td>${t.html}</td><td>${attMeter(att[t.k],t.k in att)}</td><td class="f0"><button class="sm" data-att="${esc(n.id)}|${t.k}|-1" aria-label="Gorzej">−</button><button class="sm" data-att="${esc(n.id)}|${t.k}|1" aria-label="Lepiej">+</button></td></tr>`).join('')||'<tr><td class="mut">Brak drużyn i postaci w grze.</td></tr>'}</table>
   ${(n.hist||[]).length?`<details><summary>Historia relacji (${n.hist.length})</summary><ul>${n.hist.slice().reverse().map(h=>`<li>${tgtHtml(h.target)} <span style="color:${attL(h.from)[1]}">${attL(h.from)[0]}</span> → <span style="color:${attL(h.to)[1]}">${attL(h.to)[0]}</span> <span class="mut">${fmtT(h.t)}${h.day?' · dzień '+esc(h.day):''}</span>${h.why?`<br>${esc(h.why)}`:''}${h.scene&&plot.find(p=>p.id===h.scene)?`<br><span class="mut">scena: ${esc(plot.find(p=>p.id===h.scene).title)}</span>`:''}</li>`).join('')}</ul></details>`:''}
@@ -590,6 +591,98 @@ $('#nL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.npub)return showToPlayers('npc',npcs.find(x=>x.id===b.dataset.npub));
  if(b.dataset.att){const[id,k,d]=b.dataset.att.split('|');changeAtt(id,k,+d)}});
 $('#nAdd').onclick=()=>editNpc(null);$('#nQ').oninput=()=>renderNpcs();
+
+/* ---------- Kreator kart NPC ----------
+   Mechanika jak dla postaci graczy: 4 cechy (k6–k12), umiejętności, wytrzymałość i odporność na stres z cech.
+   Waga NPC: kluczowy – pełna karta i śledzenie obrażeń oraz stresu; typowy – cechy, 2–4 umiejętności, obrażenia;
+   statysta – uproszczony: bez stresu, pada przy pierwszym obezwładnieniu, w walce może działać grupą. */
+const TIERS={kluczowy:'Kluczowy – pełna karta, liczysz obrażenia i stres',typowy:'Typowy – cechy, 2–4 umiejętności, liczysz obrażenia',statysta:'Statysta – uproszczony, pada po pierwszym obezwładnieniu, działa grupą'};
+// archetypy: cechy w kolejności Ciało, Refleks, Umysł, Psyche
+const ARCH={
+ 'Cywil':['CCCC',{Percepcja:'D'},'telefon, trochę gotówki','typowy'],
+ 'Gangster uliczny':['BCDC',{'Walka Wręcz':'C',Strzelanie:'D',Impet:'D'},'nóż sprężynowy, tani pistolet','statysta'],
+ 'Ochroniarz korporacji':['BBCC',{Strzelanie:'C','Walka Wręcz':'C',Percepcja:'C',Opanowanie:'C'},'pistolet służbowy, pałka, kamizelka, krótkofalówka','typowy'],
+ 'Glina patrolowy':['BBCC',{Strzelanie:'C',Kierowanie:'C',Percepcja:'C',Charyzma:'D'},'pistolet, paralizator, kajdanki, kamizelka','typowy'],
+ 'Oddział szturmowy':['AABC',{Strzelanie:'B','Walka Wręcz':'B',Atletyka:'C',Opanowanie:'B',Percepcja:'C'},'karabin szturmowy, granaty, ciężki pancerz','typowy'],
+ 'Najemnik':['BACB',{Strzelanie:'B','Walka Wręcz':'C',Szybkość:'C',Opanowanie:'B'},'pistolet maszynowy, ostrze, lekki pancerz','typowy'],
+ 'Fixer / pośrednik':['CCBA',{Charyzma:'B',Empatia:'B',Wiedza:'C',Percepcja:'C'},'ukryty pistolet, szyfrowany komunikator, kontakty','kluczowy'],
+ 'Technik':['CBAC',{Technika:'B',Wiedza:'C',Kierowanie:'D'},'skrzynka narzędzi, skaner, dron naprawczy','typowy'],
+ 'Uliczny lekarz':['CBAC',{Wiedza:'B',Technika:'C',Empatia:'C',Opanowanie:'D'},'zestaw chirurgiczny, środki przeciwbólowe','typowy'],
+ 'Netrunner':['DBAB',{Technika:'A',Wiedza:'B',Opanowanie:'C',Percepcja:'D'},'deck, kabel, lekki pistolet','kluczowy'],
+ 'Korporacyjny menedżer':['CCBB',{Charyzma:'C',Wiedza:'C',Empatia:'C'},'drogi garnitur, służbowy samochód, ochrona','typowy'],
+ 'Nomada / kierowca':['BBCC',{Kierowanie:'B',Przetrwanie:'C',Strzelanie:'C',Technika:'D'},'strzelba, terenówka, narzędzia','typowy'],
+ 'Gwiazda sceny':['CCCA',{Charyzma:'A',Empatia:'C',Sprawność:'D'},'gitara lub mikrofon, fani, ochroniarz','kluczowy'],
+ 'Cyberpsychol':['AADD',{'Walka Wręcz':'A',Strzelanie:'B',Impet:'B',Wytrzymałość:'B'},'wszczepione ostrza, ciężka broń','kluczowy']};
+const NAMES=['Ada','Bartek','Celina','Dario','Ewa','Filip','Gosia','Hubert','Iga','Jarek','Kira','Leon','Maja','Nikodem','Ola','Rita','Szymon','Tamara','Wiktor','Yuki','Zoe','Marco','Lena','Igor','Nadia','Kenji','Sven','Amir','Tess','Bruno'];
+const NICKS=['Igła','Szczur','Neon','Bit','Kostka','Złom','Czarna','Lis','Duch','Wolt','Smok','Kruk','Mgła','Szkło','Chrom','Iskra','Zero','Rdza','Kobra','Piksel','Tygrys','Śruba','Sowa','Diesel'];
+const SURN=['Nowak','Kowalska','Tanaka','Weber','Okafor','Silva','Kim','Ivanova','Duarte','Haas','Wójcik','Reyes'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const randName=()=>`${pick(NAMES)} „${pick(NICKS)}”${Math.random()<.5?' '+pick(SURN):''}`;
+const ATK=Object.keys(ATTR);
+const sheetOf=n=>n.sheet?{...n.sheet,attr:{...blank().attr,...(n.sheet.attr||{})},skills:n.sheet.skills||{}}:null;
+const skAttr=s=>ATK.find(a=>SK[a].includes(s));
+
+function npcWizard(n){const s=sheetOf(n||{})||{tier:'typowy',attr:{Cialo:'C',Refleks:'C',Umysl:'C',Psyche:'C'},skills:{},gear:'',hitsMod:0,dmg:0,stress:0};
+ const opt=(v,sel,empty)=>(empty?'<option value="">–</option>':'')+LV.slice().reverse().map(l=>`<option ${l===sel?'selected':''}>${l}</option>`).join('');
+ $('#dlgT').textContent=n?'Karta NPC: '+n.name:'Nowy NPC z kreatora';
+ $('#dlgB').innerHTML=`<div class="wiz">
+  <div class="row" style="align-items:end"><div><label>Archetyp<select data-w="arch"><option value="">— własny —</option>${Object.keys(ARCH).map(a=>`<option>${esc(a)}</option>`).join('')}</select></label></div>
+   <div class="f0"><button type="button" class="sm" data-w="rand">🎲 Losuj</button></div></div>
+  <p class="mut" style="margin:4px 0 8px">Archetyp wpisuje cechy, umiejętności i sprzęt. „Losuj” dobiera archetyp, imię i lekko zmienia cechy. Wszystko możesz potem poprawić.</p>
+  ${n?'':`<label>Imię / ksywa<input data-w="name" value="${esc(randName())}"></label><label>Kim jest (rola)<input data-w="role"></label><label>Frakcja<input data-w="faction"></label>`}
+  <label>Waga NPC<select data-w="tier">${Object.entries(TIERS).map(([k,v])=>`<option value="${k}" ${k===s.tier?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
+  <h4>Cechy</h4><div class="wattr">${ATK.map(a=>`<label>${ATTR[a]}<select data-wa="${a}">${opt(0,s.attr[a])}</select></label>`).join('')}</div>
+  <h4>Umiejętności <span class="mut" data-w="skc"></span></h4>
+  <div class="wsk">${ATK.map(a=>`<div><b>${ATTR[a]}</b>${SK[a].map(k=>`<label>${esc(k)}<select data-ws="${esc(k)}">${opt(0,s.skills[k],1)}</select></label>`).join('')}</div>`).join('')}</div>
+  <label>Sprzęt, broń, pancerz, wszczepy<textarea data-w="gear" rows="3">${esc(s.gear||'')}</textarea></label>
+  <label>Modyfikator wytrzymałości (np. wszczepy, pancerz podskórny)<input data-w="hitsMod" type="number" value="${+s.hitsMod||0}"></label>
+  <p class="wder" data-w="der"></p></div>`;
+ const q=k=>$(`#dlgB [data-w="${k}"]`);
+ const read=()=>({tier:q('tier').value,attr:Object.fromEntries(ATK.map(a=>[a,$(`#dlgB [data-wa="${a}"]`).value])),
+  skills:Object.fromEntries($$('#dlgB [data-ws]').filter(e=>e.value).map(e=>[e.dataset.ws,e.value])),gear:q('gear').value,hitsMod:+q('hitsMod').value||0});
+ const der=()=>{const r=read(),c={attr:r.attr,hitsMod:r.hitsMod,skills:r.skills},k=Object.keys(r.skills).length;
+  q('der').innerHTML=`Wytrzymałość <b>${maxH(c)}</b> · odporność na stres <b>${maxS(c)}</b> · pula opanowania (CUF) <b>${cufPool(c).dice.join('')}</b>`;
+  q('skc').textContent=`(${k}${r.tier!=='kluczowy'&&k>4?' – dla typowego NPC zwykle wystarczą 2–4':''})`};
+ const apply=(name,jit)=>{const[at,sk,gear,tier]=ARCH[name];ATK.forEach((a,i)=>{let l=at[i];if(jit&&Math.random()<.3)l=Math.random()<.5?up(l):(dn(l)||l);$(`#dlgB [data-wa="${a}"]`).value=l});
+  $$('#dlgB [data-ws]').forEach(e=>e.value=sk[e.dataset.ws]||'');q('gear').value=gear;q('tier').value=tier;if(q('role')&&!q('role').value)q('role').value=name;der()};
+ $('#dlgB').onchange=e=>{if(e.target.dataset.w==='arch'&&e.target.value)apply(e.target.value);der()};
+ $('#dlgB').onclick=e=>{if(e.target.dataset.w!=='rand')return;const a=pick(Object.keys(ARCH));q('arch').value=a;if(q('role'))q('role').value=a;apply(a,true);if(q('name'))q('name').value=randName()};
+ der();dlg.returnValue='';dlg.showModal();
+ return new Promise(r=>dlg.onclose=()=>{$('#dlgB').onchange=$('#dlgB').onclick=null;if(dlg.returnValue!=='ok')return r(null);
+  r({sheet:{...s,...read()},name:q('name')?.value.trim(),role:q('role')?.value.trim(),faction:q('faction')?.value.trim()})})}
+async function npcFromWizard(n){const r=await npcWizard(n);if(!r)return;
+ if(n)return putNpc({...n,sheet:r.sheet});
+ if(!r.name)return info('Brak imienia','NPC musi mieć imię albo ksywę.');
+ await putNpc({id:rid(),name:r.name,role:r.role,faction:r.faction,status:'żyje',att:{},hist:[],sheet:r.sheet});toast('NPC dodany – jego karta jest w kartotece.')}
+function sheetHtml(n){const s=sheetOf(n);if(!s)return`<div class="tools"><button class="sm" data-nsh="${esc(n.id)}">+ Karta NPC (cechy i umiejętności)</button></div>`;
+ const c={attr:s.attr,hitsMod:s.hitsMod,skills:s.skills},mh=maxH(c),ms=maxS(c),id=esc(n.id);
+ return`<div class="nsheet"><div class="nsh"><h4>Karta</h4><span class="badge">${esc(s.tier)}</span></div>
+  <div class="nat">${ATK.map(a=>`<button class="sm" data-nroll="${id}|${a}|" title="Rzuć: ${ATTR[a]}">${ATTR[a]} <b>${s.attr[a]}</b></button>`).join('')}</div>
+  <div class="nsk">${Object.entries(s.skills).sort().map(([k,l])=>`<button class="sm" data-nroll="${id}|${skAttr(k)}|${esc(k)}" title="Rzuć: ${ATTR[skAttr(k)]} + ${esc(k)}">${esc(k)} <b>${l}</b></button>`).join('')||'<span class="mut">bez umiejętności</span>'}
+   <button class="sm" data-ncuf="${id}" title="Test opanowania pod ostrzałem">CUF ${cufPool(c).dice.join('')}</button></div>
+  ${s.tier!=='statysta'?`<div class="ntrack">Obrażenia <button class="sm" data-ndmg="${id}|-1">−</button> <b>${+s.dmg||0}/${mh}</b> <button class="sm" data-ndmg="${id}|1">+</button>
+   ${s.tier==='kluczowy'?` · Stres <button class="sm" data-nstr="${id}|-1">−</button> <b>${+s.stress||0}/${ms}</b> <button class="sm" data-nstr="${id}|1">+</button>`:''}</div>`
+   :`<div class="mut">Wytrzymałość ${mh} – statysty nie śledzisz; obezwładniony po prostu odpada.</div>`}
+  ${s.gear?`<div class="ngear">${esc(s.gear)}</div>`:''}
+  <div class="tools"><button class="sm" data-nsh="${id}">Edytuj kartę</button><button class="sm" data-ntok="${id}">Token na mapę</button></div></div>`}
+async function npcRoll(n,a,sk,cuf){if(noTeam())return;const s=sheetOf(n),c={attr:s.attr,skills:s.skills};
+ const r={mod:+$('#nMod').value||0,note:$('#nNote').value.trim()};
+ const p=cuf?cufPool(c,+r.mod||0):pool(s.attr[a],sk?s.skills[sk]:'',+r.mod||0);
+ try{const x=await rollPool(p);const e=await log({label:`${cuf?'CUF':ATTR[a]+(sk?' + '+sk:'')}${r.note?' – '+r.note:''}`,who:n.name,vals:x.vals,x:x.x,s:x.s,f:x.f,rt:x.rt});
+  lastRoll=e;$('#push').disabled=false;showLast(e);toast(`${n.name}: ${e.s?e.s+' sukc.':'porażka'}${e.f?' · '+e.f+' pech':''} (wynik w dzienniku drużyny)`)}catch(err){toast('Rzut się nie udał – brak połączenia z serwerem.')}}
+async function npcTokens(n){if(noTeam())return;const s=sheetOf(n),mh=maxH({attr:s.attr,hitsMod:s.hitsMod});
+ const r=await form(`Token na mapę: ${n.name}`,[['count','Ile tokenów (np. grupa statystów)','1'],['name','Nazwa',n.name.replace(/\s*„.*”.*/,'')||n.name]]);if(!r||r==='del')return;
+ const k=Math.max(1,Math.min(12,+r.count||1));
+ for(let i=0;i<k;i++)await S.put(tp('toks/')+rid(),{name:k>1?`${r.name} ${i+1}`:r.name,max:mh,dmg:0,x:W-2-Math.floor(i/H),y:(1+toks.length+i)%H,color:'#6b6b8a',npc:n.id});
+ toast(`Na mapie drużyny ${team(TEAM).name}: ${k} token(y).`)}
+$('#nGen').onclick=()=>npcFromWizard(null);
+$('#nL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,get=id=>npcs.find(x=>x.id===id);
+ if(d.nsh)return npcFromWizard(get(d.nsh));
+ if(d.ntok)return npcTokens(get(d.ntok));
+ if(d.ncuf)return npcRoll(get(d.ncuf),null,null,true);
+ if(d.nroll){const[id,a,sk]=d.nroll.split('|');return npcRoll(get(id),a,sk)}
+ const tr=d.ndmg||d.nstr;if(tr){const[id,v]=tr.split('|'),n=get(id),s=sheetOf(n),c={attr:s.attr,hitsMod:s.hitsMod},k=d.ndmg?'dmg':'stress',mx=d.ndmg?maxH(c):maxS(c);
+  putNpc({...n,sheet:{...n.sheet,[k]:Math.max(0,Math.min(mx,(+s[k]||0)+ +v))}})}});
 
 /* ---- relacje: tabela NPC × drużyny i postacie ---- */
 function renderRel(){const tg=targets(),l=npcs.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));

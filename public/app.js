@@ -758,34 +758,40 @@ $('#mapBg').onclick=mapDlg;$('#mapLib').onclick=mapsDlg;
 // ---- handouty
 const seenKey=()=>'hseen-'+(GAME?.id||''),popKey=()=>'hpop-'+(GAME?.id||'');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let hEdit=null,hView=null,hPop=null,hSig='';
+let hEdit=null,hSig='',hz=70;const hwins=new Map(),hClosed=new Set();
 const toTxt=h=>h.to==='all'?'wszyscy':(h.to||[]).map(u=>members.find(m=>m.id===u)?.login||'?').join(', ')||'nikt';
 function renderHand(){if(!$('#t-hand'))return;const seen=new Set(lsGet(seenKey(),[]));
  const mine=handl.filter(h=>h.sent).sort((a,b)=>(b.t||0)-(a.t||0)),unread=GM?0:mine.filter(h=>!seen.has(h.id+'|'+h.t)).length;
- $('#tabs [data-t=hand]').innerHTML='Handouty'+(unread?` <span class="chip warn">${unread}</span>`:'');
+ $('#tabs [data-t=hand]').innerHTML=(GM?'Handouty':'Teczka')+(unread?` <span class="chip warn">${unread}</span>`:'');
  $('#hGm').classList.toggle('hide',!GM);
  if(GM){const used=files.reduce((n,f)=>n+(+f.size||0),0);
   $('#hFiles').innerHTML=files.length?files.slice().sort((a,b)=>(b.t||0)-(a.t||0)).map(f=>`<figure class="hfile"><img src="${esc(upUrl(f.id,f.ext))}" alt="" loading="lazy"><figcaption>${esc(f.name)}<br><span class="mut">${fmtMB(f.size)}</span></figcaption>
    <div class="tools"><button class="sm" data-fu="${esc(f.id)}" title="Nowy handout z tym obrazkiem">handout</button><button class="sm" data-fd="${esc(f.id)}">usuń</button></div></figure>`).join(''):'<p class="mut">Brak plików.</p>';
   $('#hUse').textContent=`${files.length} plików · ${fmtMB(used)}`;
   const sig=members.map(m=>m.id).join()+'|'+hEdit;if(sig!==hSig){hSig=sig;fillHandForm()}else if(document.activeElement!==$('#hImg')){const v=$('#hImg').value;$('#hImg').innerHTML=fileOpts(v)}}
- const list=GM?handl.slice().sort((a,b)=>(b.t||0)-(a.t||0)):mine;
- $('#hList').innerHTML=list.length?list.map(h=>{const nw=!GM&&!seen.has(h.id+'|'+h.t);return`<div class="hcard ${h.sent?'':'draft'}" data-hv="${esc(h.id)}">
+ const q=($('#hQ').value||'').trim().toLowerCase(),only=$('#hF').value;$('#hFolder .n').textContent=unread?String(unread):'';$('#hFolder').classList.toggle('warn',!!unread);
+ const list=(GM?handl.slice().sort((a,b)=>(b.t||0)-(a.t||0)):mine).filter(h=>(!q||[h.title,h.text,h.folder].join(' ').toLowerCase().includes(q))&&(only!=='new'||!seen.has(h.id+'|'+h.t))&&(only!=='draft'||!h.sent));
+ const card=h=>{const nw=!GM&&!seen.has(h.id+'|'+h.t);return`<div class="hcard ${h.sent?'':'draft'}" data-hv="${esc(h.id)}" title="Otwórz w oknie">
   ${h.img?`<img src="${esc(upUrl(h.img,h.imgx))}" alt="" loading="lazy">`:`<div class="htxt">${esc((h.text||'').slice(0,220))}</div>`}
-  <div class="hmeta"><b>${esc(h.title)}</b>${nw?' <span class="chip warn">nowy</span>':''}${GM?`<div class="mut">${h.sent?'dla: '+esc(toTxt(h)):'szkic – gracze nie widzą'}</div>`:''}</div>
-  ${GM?`<div class="tools"><button class="sm" data-hp="${esc(h.id)}" title="Otwiera handout od razu u odbiorców">pokaż na ekranie</button><button class="sm" data-hh="${esc(h.id)}" title="Zamyka u wszystkich">schowaj</button>
-   <button class="sm" data-he="${esc(h.id)}">edytuj</button><button class="sm" data-hc="${esc(h.id)}">kopia</button><button class="sm" data-hs="${esc(h.id)}">${h.sent?'cofnij':'wyślij'}</button><button class="sm" data-hd="${esc(h.id)}">usuń</button></div>`:''}</div>`}).join('')
-  :`<p class="mut">${GM?'Brak handoutów. Napisz pierwszy powyżej.':'MG nie dał ci jeszcze żadnego handoutu.'}</p>`;
- if(hView&&!handl.some(h=>h.id===hView))closeHand()}
+  <div class="hmeta"><b>${esc(h.title)}</b>${nw?' <span class="chip warn">nowy</span>':''}<div class="mut">${new Date(h.t||0).toLocaleDateString('pl')}${GM?' · '+(h.sent?'dla: '+esc(toTxt(h)):'szkic – gracze nie widzą'):''}</div></div>
+  ${GM?`<div class="tools"><button class="sm" data-hp="${esc(h.id)}" title="Otwiera handout od razu u odbiorców">pokaż na ekranie</button><button class="sm" data-hh="${esc(h.id)}" title="Zamyka okno u wszystkich">schowaj</button>
+   <button class="sm" data-he="${esc(h.id)}">edytuj</button><button class="sm" data-hc="${esc(h.id)}">kopia</button><button class="sm" data-hs="${esc(h.id)}">${h.sent?'zabierz graczom':'wyślij'}</button><button class="sm" data-hd="${esc(h.id)}">usuń</button></div>`:''}</div>`};
+ const fold={};for(const h of list)(fold[h.folder||'Ogólne']??=[]).push(h);
+ const names=Object.keys(fold).sort((a,b)=>Math.max(...fold[b].map(h=>h.t||0))-Math.max(...fold[a].map(h=>h.t||0)));
+ $('#hList').innerHTML=list.length?names.map(n=>{const nn=GM?0:fold[n].filter(h=>!seen.has(h.id+'|'+h.t)).length;
+  return`<details class="hfold" ${hClosed.has(n)?'':'open'} data-fold="${esc(n)}"><summary>📁 ${esc(n)} <span class="mut">(${fold[n].length})</span>${nn?` <span class="chip warn">${nn} nowe</span>`:''}</summary><div class="hlist">${fold[n].map(card).join('')}</div></details>`}).join('')
+  :`<p class="mut">${q||only?'Nic nie pasuje do filtra.':GM?'Brak handoutów. Napisz pierwszy powyżej.':'Teczka jest pusta – MG nie dał ci jeszcze żadnego handoutu.'}</p>`;
+ $('#hFolds').innerHTML=[...new Set(handl.map(h=>h.folder).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join('');
+ for(const[id,w]of hwins){const h=handl.find(x=>x.id===id);if(!h||!GM&&!h.sent)closeHand(id);else fillWin(w.el,h)}}
 function fillHandForm(){hSig=members.map(m=>m.id).join()+'|'+hEdit;const h=hEdit?handl.find(x=>x.id===hEdit)||{}:{};$('#hTitle').value=hEdit?h.title||'':$('#hTitle').value;
- const pl=members.filter(m=>!m.gm),to=hEdit?h.to:($$('#hTo input:checked').map(i=>i.value)||[]);
+ $('#hDir').value=hEdit?h.folder||'':$('#hDir').value;const pl=members.filter(m=>!m.gm),to=hEdit?h.to:($$('#hTo input:checked').map(i=>i.value)||[]);
  $('#hImg').innerHTML=fileOpts(hEdit?h.img:$('#hImg').value);
  $('#hTo').innerHTML=`<label class="ck"><input type="radio" name="hto" value="all" ${!hEdit||to==='all'?'checked':''}> wszyscy gracze</label><label class="ck"><input type="radio" name="hto" value="some" ${hEdit&&to!=='all'?'checked':''}> wybrani:</label>`+
   (pl.map(m=>`<label class="ck"><input type="checkbox" value="${esc(m.id)}" ${Array.isArray(to)&&to.includes(m.id)?'checked':''}> ${esc(m.login)}</label>`).join('')||'<span class="mut">brak graczy w grze</span>');
  if(hEdit)$('#hText').value=h.text||'';$('#hMode').textContent=hEdit?'Edycja handoutu':'Nowy handout';$('#hNew').classList.toggle('hide',!hEdit);hPrev()}
 function hPrev(){const f=fileOf($('#hImg').value);$('#hPrev').innerHTML=f?`<img src="${esc(upUrl(f.id,f.ext))}" alt="">`:''}
 function readHandForm(){const all=$('#hTo input[name=hto]:checked')?.value!=='some';const to=all?'all':$$('#hTo input[type=checkbox]:checked').map(i=>i.value);
- return{title:$('#hTitle').value.trim()||'Handout',text:$('#hText').value,img:$('#hImg').value,to}}
+ return{title:$('#hTitle').value.trim()||'Handout',text:$('#hText').value,img:$('#hImg').value,folder:$('#hDir').value.trim(),to}}
 function saveHand(sent,show){const d=readHandForm();if(!d.text.trim()&&!d.img)return info('Pusty handout','Dodaj tekst albo obrazek.');
  if(sent&&d.to!=='all'&&!d.to.length)return info('Brak odbiorców','Zaznacz graczy albo wybierz „wszyscy”.');
  const id=hEdit||rid();S.put('hand/'+id,{...d,sent,pop:show?Date.now():0});toast(sent?(show?'Handout wysłany i pokazany na ekranie.':'Handout wysłany.'):'Zapisano szkic.');
@@ -803,21 +809,41 @@ $('#t-hand').addEventListener('click',async e=>{const b=e.target.closest('button
  if(d.hh){const h=get(d.hh);S.put('hand/'+h.id,{...h,pop:0});return}
  if(d.he){hEdit=d.he;fillHandForm();$('#hTitle').focus();return}
  if(d.hc){const h=get(d.hc);hEdit=null;$('#hTitle').value=h.title;$('#hText').value=h.text||'';fillHandForm();$('#hImg').innerHTML=fileOpts(h.img);hPrev();$('#hTo input[value=some]').checked=true;$$('#hTo input[type=checkbox]').forEach(i=>i.checked=false);toast('Kopia w formularzu – wybierz innego gracza i wyślij.');return}
- if(d.hs){const h=get(d.hs);S.put('hand/'+h.id,{...h,sent:!h.sent,pop:0});return}
+ if(d.hs){const h=get(d.hs);if(h.sent&&!await ask('Zabrać graczom?','Handout zniknie z teczek odbiorców i wróci do szkiców.'))return;S.put('hand/'+h.id,{...h,sent:!h.sent,pop:0});return}
  if(d.hd){if(await ask('Usunąć handout?','Zniknie także u graczy.'))S.del('hand/'+d.hd);return}
  if(d.fu){hEdit=null;fillHandForm();$('#hImg').innerHTML=fileOpts(d.fu);hPrev();$('#hTitle').focus();return}
  if(d.fd){const n=handl.filter(h=>h.img===d.fd).length+(map.bg===d.fd?1:0)+mapsLib.filter(m=>m.bg===d.fd).length;
   if(await ask('Usunąć plik?',n?`Plik jest używany (${n}×: handouty / mapy) – tam zniknie obrazek.`:'Plik zostanie usunięty z serwera.'))send({op:'fileDel',game:GAME.id,id:d.fd});return}});
-function openHand(id,pop){const h=handl.find(x=>x.id===id);if(!h)return;hView=id;hPop=pop?id:null;
- $('#hvT').textContent=h.title;$('#hvI').innerHTML=h.img?`<img src="${esc(upUrl(h.img,h.imgx))}" alt="${esc(h.title)}">`:'';$('#hvX').textContent=h.text||'';$('#hvX').classList.toggle('hide',!h.text);
- $('#hvI').classList.remove('zoom');$('#hview').classList.remove('hide');if(!GM){const s=new Set(lsGet(seenKey(),[]));s.add(h.id+'|'+h.t);lsSet(seenKey(),[...s].slice(-500));renderHand()}}
-function closeHand(){hView=null;hPop=null;$('#hview').classList.add('hide')}
-$('#hvC').onclick=closeHand;$('#hview').addEventListener('click',e=>{if(e.target.id==='hview')closeHand();if(e.target.closest('#hvI img'))$('#hvI').classList.toggle('zoom')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hView)closeHand()});
+// okna handoutów: pływające (można przesuwać, zmieniać rozmiar, otworzyć kilka) albo osobne okno przeglądarki
+function fillWin(el,h){el.querySelector('.hwt').textContent=h.title;el.querySelector('.hwi').innerHTML=h.img?`<img src="${esc(upUrl(h.img,h.imgx))}" alt="${esc(h.title)}" title="Kliknij, żeby powiększyć">`:'';
+ const x=el.querySelector('.hwx');x.textContent=h.text||'';x.classList.toggle('hide',!h.text)}
+function markSeen(h){if(GM)return;const s=new Set(lsGet(seenKey(),[]));if(s.has(h.id+'|'+h.t))return;s.add(h.id+'|'+h.t);lsSet(seenKey(),[...s].slice(-500));renderHand()}
+function openHand(id,pop){const h=handl.find(x=>x.id===id);if(!h)return;let w=hwins.get(id);
+ if(!w){const el=document.createElement('div');el.className='hwin';el.dataset.id=id;el.setAttribute('role','dialog');const n=hwins.size%6,vw=innerWidth,vh=innerHeight;
+  const ww=Math.min(h.img?760:560,vw-16),hh=Math.min(h.img?680:Math.max(180,Math.min(460,90+Math.ceil((h.text||'').length/55+(h.text||'').split('\n').length)*26)),vh-16);
+  el.style.cssText=`left:${Math.max(8,Math.min(vw-ww-8,(vw-ww)/2+n*30))}px;top:${Math.max(8,Math.min(vh-hh-8,50+n*30))}px;width:${ww}px;height:${hh}px`;
+  el.innerHTML=`<div class="hwbar"><b class="hwt"></b><button class="sm" data-hwo title="Otwórz w osobnym oknie przeglądarki, np. na drugim monitorze">↗ osobne okno</button><button class="sm" data-hwx title="Zamknij (Esc)">×</button></div><div class="hwbody"><div class="hwi"></div><div class="hwx"></div></div>`;
+  $('#hwins').appendChild(el);w={el};hwins.set(id,w)}
+ w.pop=!!pop;fillWin(w.el,h);w.el.style.zIndex=++hz;w.el.classList.remove('flash');void w.el.offsetWidth;w.el.classList.add('flash');markSeen(h)}
+function closeHand(id){const w=hwins.get(id);if(!w)return;w.el.remove();hwins.delete(id)}
+function popOut(h){const w=window.open('','handout_'+h.id,'width=900,height=760');if(!w)return toast('Przeglądarka zablokowała okno – zezwól na wyskakujące okna dla tej strony.');
+ const img=h.img?`<img src="${esc(location.origin+upUrl(h.img,h.imgx))}" alt="">`:'';
+ w.document.open();w.document.write(`<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(h.title)} – handout</title><style>body{margin:0;background:#05030b;color:#e8e6ff;font:17px/1.55 system-ui,sans-serif;padding:20px}h1{color:#05d9e8;font-size:22px;margin:0 0 14px;letter-spacing:.04em}img{max-width:100%;display:block;margin:0 auto 14px;border:1px solid #05d9e855}p{white-space:pre-wrap;max-width:70ch}</style></head><body><h1>${esc(h.title)}</h1>${img}${h.text?`<p>${esc(h.text)}</p>`:''}</body></html>`);
+ w.document.close();w.focus()}
+$('#hwins').addEventListener('pointerdown',e=>{const el=e.target.closest('.hwin');if(!el)return;el.style.zIndex=++hz;const bar=e.target.closest('.hwbar');if(!bar||e.target.closest('button'))return;
+ e.preventDefault();const sx=e.clientX-el.offsetLeft,sy=e.clientY-el.offsetTop;bar.setPointerCapture(e.pointerId);
+ const mv=ev=>{el.style.left=Math.max(-el.offsetWidth+80,Math.min(innerWidth-80,ev.clientX-sx))+'px';el.style.top=Math.max(0,Math.min(innerHeight-40,ev.clientY-sy))+'px'};
+ const up=()=>{bar.removeEventListener('pointermove',mv);bar.removeEventListener('pointerup',up)};bar.addEventListener('pointermove',mv);bar.addEventListener('pointerup',up)});
+$('#hwins').addEventListener('click',e=>{const el=e.target.closest('.hwin');if(!el)return;const id=el.dataset.id;
+ if(e.target.closest('[data-hwx]'))return closeHand(id);if(e.target.closest('[data-hwo]')){const h=handl.find(x=>x.id===id);if(h)popOut(h);return}
+ if(e.target.closest('.hwi img'))el.querySelector('.hwi').classList.toggle('zoom')});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!hwins.size||dlg.open)return;let top=null;for(const[id,w]of hwins)if(!top||+w.el.style.zIndex>+top[1].el.style.zIndex)top=[id,w];closeHand(top[0])});
+$('#hFolder').onclick=()=>tab('hand',1);$('#hQ').addEventListener('input',renderHand);$('#hF').onchange=renderHand;
+$('#hList').addEventListener('toggle',e=>{const d=e.target.closest?.('[data-fold]');if(d){d.open?hClosed.delete(d.dataset.fold):hClosed.add(d.dataset.fold)}},true);
 // „pokaż na ekranie”: każdy odbiorca otwiera handout raz dla danego pokazania
 function popHand(){if(!GAME)return;const seen=lsGet(popKey(),{});let best=null;
  for(const h of handl){if(!h.sent||!h.pop)continue;if((seen[h.id]||0)>=h.pop)continue;if(!best||h.pop>best.pop)best=h}
- for(const h of handl)if(hPop===h.id&&!h.pop&&!GM)closeHand();
+ for(const h of handl)if(hwins.get(h.id)?.pop&&!h.pop&&!GM)closeHand(h.id);
  if(!best)return;seen[best.id]=best.pop;lsSet(popKey(),seen);if(GM)return;if(Date.now()-best.pop<15*60000){openHand(best.id,true)}}
 
 /* ---------- testy specjalne ---------- */

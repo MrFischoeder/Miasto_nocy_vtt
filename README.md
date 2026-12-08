@@ -66,10 +66,14 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   do proporcji obrazka), dopasowanie i widoczność siatki. Osłony i ściany maluje się na tle jak dotąd.
   **Biblioteka map** zapisuje mapę jako projekt (tło, siatka, osłony, nazwa sceny) i wczytuje ją później
   dowolnej drużynie. Gracze widzą tło tylko na mapie swojej drużyny.
-- **Handouty.** Zakładka **Handouty**: MG pisze tytuł i tekst (można wkleić obrazek ze schowka), wybiera albo
-  wgrywa obrazek i odbiorców – wszystkich graczy albo wybranych. **Wyślij** dodaje handout do listy graczy
-  (z oznaczeniem „nowy” i licznikiem na zakładce), **wyślij i pokaż na ekranie** od razu otwiera go na pełnym
-  ekranie u odbiorców, **schowaj** zamyka go u wszystkich. Szkice widzi tylko MG; **kopia** pozwala szybko dać
+- **Handouty i teczka gracza.** Zakładka **Teczka** (u MG także formularz): MG pisze tytuł i tekst (można wkleić
+  obrazek ze schowka), wybiera albo wgrywa obrazek, teczkę (folder, np. „Dowody”) i odbiorców – wszystkich graczy
+  albo wybranych. **Wyślij** dodaje handout do teczki gracza (oznaczenie „nowy”, licznik na przycisku
+  **📁 Teczka** w górnym pasku, dostępnym z każdej zakładki), **wyślij i pokaż na ekranie** od razu otwiera go
+  u odbiorców w osobnym oknie, **schowaj** zamyka to okno u wszystkich. Okno handoutu nie blokuje gry: można je
+  przesuwać, zmieniać rozmiar, otworzyć kilka naraz albo przyciskiem **↗ osobne okno** przenieść do osobnego okna
+  przeglądarki (np. na drugi monitor). Teczka ma foldery, wyszukiwarkę i filtr „tylko nowe” – wszystko, co gracz
+  dostał, zostaje w niej, dopóki MG tego nie zabierze. Szkice widzi tylko MG; **kopia** pozwala szybko dać
   podobny handout kolejnemu graczowi. Serwer wysyła handout i jego obrazek wyłącznie odbiorcom (adres pliku
   nic nie da komuś innemu). W „Plikach MG” są wszystkie wgrane obrazki z rozmiarem i przyciskiem usuwania.
 - **Dragi i leki z działaniem w czasie.** Przycisk **zażyj** w Ekwipunku zapisuje efekt w karcie postaci

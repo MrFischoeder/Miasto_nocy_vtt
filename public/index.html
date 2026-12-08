@@ -60,10 +60,16 @@ main{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax
 .hcard{border:1px solid #05d9e855;padding:8px;cursor:pointer;background:#0b0718}.hcard:hover{border-color:#05d9e8}.hcard.draft{opacity:.6;border-style:dashed}
 .hcard img{width:100%;height:150px;object-fit:cover;display:block}.htxt{height:150px;overflow:hidden;white-space:pre-wrap;font-size:13px;color:var(--mut)}
 .hmeta{margin-top:6px}
-#hview{position:fixed;inset:0;z-index:60;background:#05030be6;display:flex;align-items:center;justify-content:center;padding:20px}
-.hvbox{max-width:min(1200px,96vw);max-height:94vh;overflow:auto;background:#0b0718;border:1px solid #05d9e8;box-shadow:0 0 40px #05d9e844;padding:16px;min-width:min(420px,90vw)}
-#hvI img{max-width:100%;max-height:72vh;display:block;margin:8px auto;cursor:zoom-in}#hvI.zoom img{max-width:none;max-height:none;cursor:zoom-out}
-#hvX{white-space:pre-wrap;margin-top:8px;line-height:1.5}
+#hwins{position:fixed;inset:0;pointer-events:none;z-index:60}
+.hwin{position:fixed;pointer-events:auto;display:flex;flex-direction:column;background:#0b0718;border:1px solid #05d9e8;box-shadow:0 0 30px #05d9e855,0 10px 40px #000c;resize:both;overflow:hidden;min-width:260px;min-height:160px}
+.hwin.flash{animation:hwf .9s ease-out}@keyframes hwf{0%{box-shadow:0 0 0 4px #ff2a6d,0 0 60px #ff2a6d}100%{box-shadow:0 0 30px #05d9e855,0 10px 40px #000c}}
+.hwbar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:linear-gradient(90deg,#05d9e833,#b14cff22);cursor:move;touch-action:none;user-select:none}
+.hwt{flex:1;color:#05d9e8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hwbody{flex:1;overflow:auto;padding:10px 12px}.hwi img{max-width:100%;display:block;margin:0 auto 8px;cursor:zoom-in}.hwi.zoom img{max-width:none;cursor:zoom-out}
+.hwx{white-space:pre-wrap;line-height:1.55}
+.hfold{margin:6px 0 12px}.hfold summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+#hFolder.warn{border-color:var(--warn);color:var(--warn)}
+@media (max-width:640px){.hwin{left:4px!important;right:4px;width:auto!important;top:56px!important;height:70vh!important}}
 #map .c{position:absolute;border-right:1px solid #05d9e81f;border-bottom:1px solid #05d9e81f}
 #map .c.p{background:#05d9e830;box-shadow:inset 0 0 0 1px #05d9e866}
 #map .c.f{background:#05d9e870;box-shadow:inset 0 0 8px #05d9e8}
@@ -270,6 +276,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
       <label class="f0" style="display:flex;gap:6px;align-items:center">Drużyna
         <select id="team" style="width:auto"></select></label>
       <span id="day" class="badge"></span>
+      <button class="sm" id="hFolder" title="Teczka z handoutami od MG">📁 Teczka <span class="n"></span></button>
       <label class="f0" style="display:flex;gap:6px;align-items:center">Gram jako
         <select id="who" style="width:auto"></select></label>
     </span>
@@ -441,7 +448,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <button data-t="fight">Walka</button>
   <button data-t="tools">Testy specjalne</button>
   <button data-t="cat">Katalog</button>
-  <button data-t="hand">Handouty</button>
+  <button data-t="hand">Teczka</button>
   <button data-t="world">Świat</button>
   <button data-t="chron">Kronika zmian</button>
   <button data-t="camp">Kampania</button>
@@ -600,7 +607,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <div id="hGm" class="grid2" style="grid-template-columns:minmax(300px,1.2fr) minmax(260px,1fr);gap:14px;margin-bottom:14px">
     <div class="card" id="hForm">
       <div class="row" style="align-items:center"><h2 id="hMode">Nowy handout</h2><div class="f0"><button class="sm hide" id="hNew">+ nowy</button></div></div>
-      <label>Tytuł<input id="hTitle" maxlength="120" placeholder="np. List od fixera"></label>
+      <div class="kgrid"><label>Tytuł<input id="hTitle" maxlength="120" placeholder="np. List od fixera"></label><label>Teczka (folder u graczy)<input id="hDir" maxlength="60" list="hFolds" placeholder="np. Akt 1, Dowody, Mapy"></label></div><datalist id="hFolds"></datalist>
       <label>Tekst (możesz też wkleić tu obrazek ze schowka)<textarea id="hText" rows="7" placeholder="Wklej treść listu, wiadomości, notatki…"></textarea></label>
       <div class="kgrid"><label>Obrazek<select id="hImg"></select></label><label>Wgraj nowy<input type="file" id="hUp" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
       <div id="hPrev" class="mdprev"></div>
@@ -610,7 +617,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     <div class="card"><div class="row" style="align-items:center"><h2>Pliki MG</h2><span class="mut f0" id="hUse"></span></div>
       <p class="mut">Obrazki do map i handoutów. Gracz widzi plik tylko w handoucie, który dostał, albo jako tło mapy swojej drużyny.</p><div id="hFiles" class="hfiles"></div></div>
   </div>
-  <div class="card"><h2>Handouty</h2><div id="hList" class="hlist"></div></div>
+  <div class="card"><div class="row" style="align-items:center"><h2>Teczka – handouty</h2><input id="hQ" placeholder="szukaj w teczce…" style="max-width:260px"><select id="hF" class="f0" style="max-width:170px"><option value="">wszystkie</option><option value="new">tylko nowe</option><option value="draft" class="gmonly">szkice (MG)</option></select></div>
+  <p class="mut">Kliknij handout, żeby otworzyć go w oknie. Okno możesz przesuwać za pasek, zmieniać jego rozmiar za róg, otworzyć kilka naraz albo wyciągnąć przyciskiem „↗ osobne okno”, np. na drugi monitor. Wszystko, co dostałeś, zostaje w teczce.</p><div id="hList"></div></div>
 </section>
 
 <section class="tab" id="t-world">
@@ -777,7 +785,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <li>Trafienie z broni palnej lub szóstka amunicji przy pudle → test CUF. Forsowanie z 2+ pechami zacina broń.</li></ul>
   <h3>Mapy i handouty (MG)</h3>
   <ul><li>Pod mapą: „🖼 tło i siatka” – własny obrazek mapy i liczba pól; „biblioteka map” – zapis i wczytywanie gotowych map.</li>
-  <li>Zakładka „Handouty”: tekst i/lub obrazek dla wszystkich albo wybranych graczy. „Wyślij i pokaż na ekranie” otwiera go od razu u odbiorców, „schowaj” zamyka.</li></ul>
+  <li>Zakładka „Teczka”: tekst i/lub obrazek dla wszystkich albo wybranych graczy, w folderach. „Wyślij i pokaż na ekranie” otwiera go od razu u odbiorców w oknie, „schowaj” zamyka.</li>
+  <li>Gracz: „📁 Teczka” w górnym pasku. Okno handoutu przesuwasz za pasek, powiększasz za róg, „↗ osobne okno” przenosi je do osobnego okna przeglądarki.</li></ul>
   <h3>Dragi i leki</h3>
   <ul><li>Zażywasz przyciskiem „zażyj” w Ekwipunku. Efekt trafia do karty i sam dolicza się do rzutów (tacka, walka, CUF, inicjatywa); na tokenie pojawia się ⚗ (zielony – działa, fioletowy – zjazd).</li>
   <li>Czas liczy zegar przy scenie: MG przesuwa go ręcznie, a każda nowa runda walki to 3 s. Po końcu działania zaczyna się zjazd z karami, a dziennik o tym przypomina.</li>
@@ -796,7 +805,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 
 </div>
 <div id="toast" role="status"></div>
-<div id="hview" class="hide" role="dialog" aria-modal="true"><div class="hvbox"><div class="row" style="align-items:center"><h2 id="hvT"></h2><div class="f0"><button id="hvC">zamknij</button></div></div><div id="hvI"></div><div id="hvX"></div></div></div>
+<div id="hwins"></div>
 <dialog id="dlg"><form method="dialog" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB" style="margin:10px 0"></div><div class="tools"><button value="ok" class="pri">OK</button><button value="no">Anuluj</button></div></form></dialog>
 
 <script src="/fx.js"></script>

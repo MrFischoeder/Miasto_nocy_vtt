@@ -95,6 +95,16 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   kliknięciem w pierwszy punkt albo Enter; kolor, frakcja, poziom zagrożenia, opis), stawia lokacje-pinezki i znacznik
   każdej drużyny. Dzielnice i lokacje mogą być widoczne dla wszystkich albo tylko dla wybranych drużyn, mogą też łączyć się
   z wpisem w „Świecie”. Gracz widzi tylko znacznik swojej drużyny i napis „Jesteście: <dzielnica>”.
+  Każda lokacja i dzielnica ma **kronikę** (wpisy „kiedy – co się tu wydarzyło”, widoczne dla graczy), **link**
+  (np. do notatek albo muzyki) i przełącznik **🔒 ukryj** (widzi tylko MG). Panel po prawej ma wyszukiwarkę.
+  **📦 importuj pakiet** wczytuje gotową mapę naraz: plik `pakiet.json` i obrazki z jednego folderu. Pakiet to
+  podgląd całej mapy, kafelki w pełnej rozdzielczości (program doczytuje je dopiero przy przybliżeniu, więc mapa
+  zostaje ostra), dzielnice i lokacje. Ponowny import aktualizuje dzielnice i lokacje z pakietu, a kronikę, linki
+  i powiązania ze Światem zostawia. Format `pakiet.json`:
+  `{ "name", "ar": szerokość/wysokość, "tw": szerokość w px, "overview": "plik", "tiles": [{ "file", "x", "y", "w", "h" }],
+  "zones": [{ "id", "name", "desc", "faction", "danger": 0–3, "color", "pts": [[x, y], …], "lp": [x, y] }],
+  "pins": [{ "id", "code", "name", "desc", "x", "y", "icon": "" }] }` – współrzędne względne 0–1, `icon: ""` to
+  niewidoczny punkt na znaczniku nadrukowanym na mapie. Pakiety z mapami z podręczników trzymaj prywatnie, nie w repozytorium.
   **Szablony handoutów** (`public/handouts.js`, wygląd w `public/handout.css`): MG wpisuje tylko tekst i kilka pól,
   a szablon nadaje oprawę. Jest 12 szablonów: e-mail korporacyjny, prywatna wiadomość z komunikatora, wiadomość
   hakera, portal informacyjny, brukowiec, podziemny zin, raport policyjny, dokument wojskowy, zlecenie od fixera,

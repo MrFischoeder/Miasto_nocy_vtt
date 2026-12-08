@@ -324,6 +324,20 @@ function client(cookie) {
   assert.ok(!p1.cache.city.c1 && !p1.cache.city.t2, 'gracz1 nie widzi ukrytej lokacji ani cudzej drużyny');
   assert.ok(!p2.cache.city.t1, 'gracz2 nie widzi drużyny 1');
   assert.strictEqual(await get(p1C, f3), 200, 'obrazek mapy miasta widzą gracze tej gry');
+  // kafelki pełnej rozdzielczości, lokacja ukryta przed graczami, link i kronika miejsca
+  const f4 = await (await up(gmC, png)).json();
+  assert.strictEqual(await get(p1C, f4), 404, 'kafelek przed podpięciem niewidoczny');
+  gm.send({ op: 'put', coll: 'city', id: 'cfg', doc: { bg: f3.id, ar: 1.5, name: 'Miasto', tiles: [{ f: f4.id, x: 0, y: 0, w: .5, h: .5 }, { f: 'zly', x: 0, y: 0, w: 1, h: 1 }] } });
+  gm.send({ op: 'put', coll: 'city', id: 'h1', doc: { k: 'pin', name: 'Sekret', x: .4, y: .4, hid: true } });
+  gm.send({ op: 'put', coll: 'city', id: 'c2', doc: { k: 'pin', name: 'Bar', code: 'A7', x: .6, y: .6, icon: '', url: 'javascript:alert(1)', log: [{ d: '12.03', text: 'Strzelanina' }, { text: '' }] } });
+  gm.send({ op: 'put', coll: 'city', id: 'c3', doc: { k: 'pin', name: 'Klub', x: .6, y: .6, url: 'https://example.com/a' } });
+  await p1.wait(() => p1.cache.city?.c3 && p1.cache.city?.cfg?.tiles?.length === 1, 'kafelki i lokacje u gracza');
+  assert.ok(!p1.cache.city.h1 && gm.cache.city.h1, 'ukryta lokacja tylko dla MG');
+  assert.strictEqual(p1.cache.city.c2.url, '', 'tylko linki http(s)');
+  assert.strictEqual(p1.cache.city.c3.url, 'https://example.com/a', 'poprawny link zostaje');
+  assert.deepStrictEqual(p1.cache.city.c2.log.map(e => e.text), ['Strzelanina'], 'kronika bez pustych wpisów');
+  assert.strictEqual(p1.cache.city.c2.icon, '', 'punkt bez ikony');
+  assert.strictEqual(await get(p1C, f4), 200, 'kafelek mapy miasta widzą gracze tej gry');
   e0 = gm.msgs.filter(m => m.op === 'err').length;
   gm.send({ op: 'put', coll: 'city', id: 'z2', doc: { k: 'zone', name: 'za mało', pts: [[0, 0], [1, 1]] } });
   await gm.wait(() => gm.msgs.filter(m => m.op === 'err').length > e0, 'dzielnica wymaga 3 punktów');

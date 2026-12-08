@@ -1063,27 +1063,36 @@ $$('#tabs button').forEach(b=>b.onclick=()=>{tab(b.dataset.t,1);if(b.dataset.t==
    Tło (np. mapę z podręcznika) wgrywa MG – plik trafia tylko do graczy tej gry. Na nim: dzielnice (wielokąty),
    lokacje (pinezki) i znaczniki drużyn. Współrzędne względne 0–1. Gracz widzi znacznik swojej drużyny
    i tylko te dzielnice i lokacje, które MG mu pokazał (pilnuje serwer). */
-var city=[];let cityMode='view',cZ=1,cX=0,cY=0,cSel=null,cDraft=null,cFitted=false,cDrag=null,cPan=null,cRaf=0;
+var city=[];let cityMode='view',cZ=1,cX=0,cY=0,cSel=null,cDraft=null,cFitted=false,cDrag=null,cPan=null,cRaf=0,cQ='';
 const CW=1000,cAr=()=>+city.find(x=>x.id==='cfg')?.ar||1.5,cH=()=>CW/cAr(),cCfg=()=>city.find(x=>x.id==='cfg')||{};
 const CDANGER=['spokojna','niespokojna','niebezpieczna','strefa wojny'],CDCOL=['#05d9e8','#f9f002','#ff8a2a','#ff2a6d'];
 const CCOLORS=[['#05d9e8','błękit'],['#ff2a6d','róż neonu'],['#f9f002','żółć'],['#39ff88','zieleń'],['#b14cff','fiolet'],['#ff8a2a','pomarańcz'],['#e7f6ff','biel'],['#8f88b3','szarość']];
-const CICONS=['📍','🍸','🏢','💊','🔫','🏥','🚓','⚠️','🏠','🛒','⚙️','💀','🔌','🚇'];
+const CICONS=['📍','🍸','🏢','💊','🔫','🏥','🚓','⚠️','🏠','🛒','⚙️','💀','🔌','🚇','⚡','📜'];
 function inPoly(x,y,pts){let o=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[xi,yi]=pts[i],[xj,yj]=pts[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o}
 const polyArea=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y},0))/2;
-const centroid=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];
+const centroid=p=>{let a=0,x=0,y=0;p.forEach(([x0,y0],i)=>{const[x1,y1]=p[(i+1)%p.length],f=x0*y1-x1*y0;a+=f;x+=(x0+x1)*f;y+=(y0+y1)*f});return Math.abs(a)>1e-9?[x/(3*a),y/(3*a)]:[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length]};
+const cLp=z=>z.lp&&inPoly(z.lp[0],z.lp[1],z.pts)?z.lp:centroid(z.pts);
 const zonesAt=(x,y)=>city.filter(z=>z.k==='zone'&&inPoly(x,y,z.pts)).sort((a,b)=>polyArea(a.pts)-polyArea(b.pts));
-function cityApply(){const s=$('#cityS');s.style.width=CW+'px';s.style.height=cH()+'px';s.style.transform=`translate(${cX}px,${cY}px) scale(${cZ})`;cityOverlay()}
+function cityApply(){const s=$('#cityS');s.style.width=CW+'px';s.style.height=cH()+'px';s.style.transform=`translate(${cX}px,${cY}px) scale(${cZ})`;cityTiles();cityOverlay()}
+// kafelki pełnej rozdzielczości: pokazujemy tylko widoczne i tylko wtedy, gdy podgląd byłby już rozmyty
+function cityTiles(){const cfg=cCfg(),T=cfg.tiles||[],box=$('#cityTl'),v=$('#cityV');if(!box)return;const key=T.map(t=>t.f).join();
+ if(box.dataset.k!==key){box.dataset.k=key;box.innerHTML=T.map((t,i)=>`<img data-i="${i}" alt="" draggable="false" style="left:${t.x*100}%;top:${t.y*100}%;width:${t.w*100}%;height:${t.h*100}%;display:none">`).join('')}
+ if(!T.length)return;const nw=$('#cityImg').naturalWidth||1000,need=CW*cZ*(devicePixelRatio||1)>nw*1.2,W=CW*cZ,Hh=cH()*cZ,m=.02;
+ const x0=-cX/W-m,x1=(v.clientWidth-cX)/W+m,y0=-cY/Hh-m,y1=(v.clientHeight-cY)/Hh+m;
+ box.querySelectorAll('img').forEach(im=>{const t=T[+im.dataset.i],on=need&&t.x<x1&&t.x+t.w>x0&&t.y<y1&&t.y+t.h>y0;if(on&&!im.getAttribute('src'))im.src=upUrl(t.f,t.e);im.style.display=on?'':'none'})}
 function cityFit(){const v=$('#cityV');if(!v.clientWidth)return;cZ=Math.min(v.clientWidth/CW,v.clientHeight/cH());cX=(v.clientWidth-CW*cZ)/2;cY=(v.clientHeight-cH()*cZ)/2;cFitted=true;cityApply()}
 function cityZoom(f,cx,cy){const v=$('#cityV');cx??=v.clientWidth/2;cy??=v.clientHeight/2;const nz=Math.max(.15,Math.min(12,cZ*f));cX=cx-(cx-cX)*nz/cZ;cY=cy-(cy-cY)*nz/cZ;cZ=nz;cityApply()}
 function cityOverlay(){cancelAnimationFrame(cRaf);cRaf=requestAnimationFrame(cityDraw)}
 function cityDraw(){const o=$('#cityO');if(!o)return;const H=cH(),s=1/cZ,P=(x,y)=>`${(x*CW).toFixed(1)},${(y*H).toFixed(1)}`;o.setAttribute('viewBox',`0 0 ${CW} ${H}`);
  const showZ=$('#cZones').checked,zones=city.filter(x=>x.k==='zone'),pins=city.filter(x=>x.k==='pin'),tms=city.filter(x=>x.k==='team');
  let h='';
- if(showZ)h+=zones.map(z=>{const sel=cSel===z.id,[cx,cy]=centroid(z.pts);return`<g class="cz${sel?' sel':''}" data-cs="${esc(z.id)}"><polygon points="${z.pts.map(p=>P(...p)).join(' ')}" style="fill:${z.color}${sel?'44':'22'};stroke:${z.color};stroke-width:${(sel?3:1.6)*s}"/>
-  <text x="${cx*CW}" y="${cy*H}" style="font-size:${13*s}px;stroke-width:${4*s}px">${esc(z.name)}</text></g>`}).join('');
+ if(showZ){h+=zones.map(z=>{const sel=cSel===z.id;return`<g class="cz${sel?' sel':''}${z.hid?' hidd':''}" data-cs="${esc(z.id)}"><polygon points="${z.pts.map(p=>P(...p)).join(' ')}" style="fill:${z.color}${sel?'44':'22'};stroke:${z.color};stroke-width:${(sel?3:1.6)*s}"/></g>`}).join('');
+  // podpis: najwyżej 13 px na ekranie, ale nie szerszy niż dzielnica; za małe chowamy (pojawią się po przybliżeniu)
+  h+='<g class="czl">'+zones.map(z=>{const[cx,cy]=cLp(z),fs=Math.min(13*s,Math.sqrt(polyArea(z.pts)*CW*H)*1.6/Math.max(4,(z.name||'').length));return fs*cZ>=8?`<text x="${cx*CW}" y="${cy*H}" style="font-size:${fs}px;stroke-width:${fs/3.2}px">${esc(z.name)}</text>`:''}).join('')+'</g>'}
  if(GM&&cSel&&cityMode==='view'){const z=zones.find(x=>x.id===cSel);if(z&&showZ)h+=z.pts.map((p,i)=>`<circle class="cv" data-cv="${i}" cx="${p[0]*CW}" cy="${p[1]*H}" r="${6*s}" style="stroke-width:${2*s}"/>`).join('')}
  if(cDraft?.length)h+=`<polyline class="cdraft" points="${cDraft.map(p=>P(...p)).join(' ')}" style="stroke-width:${2*s}"/>`+cDraft.map((p,i)=>`<circle class="cv${i?'':' first'}" cx="${p[0]*CW}" cy="${p[1]*H}" r="${(i?5:8)*s}" style="stroke-width:${2*s}"/>`).join('');
- h+=pins.map(p=>`<g class="cp${cSel===p.id?' sel':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H}) scale(${s})"><circle r="11" style="fill:#07040fdd;stroke:${p.color}"/><text class="ci" y="5">${esc(p.icon||'📍')}</text><text class="cl" x="15" y="5">${esc(p.name)}</text></g>`).join('');
+ h+=pins.filter(p=>!p.icon).map(p=>`<g class="ch${cSel===p.id?' sel':''}${p.hid?' hidd':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H})"><circle r="${Math.max(5.5,9*s)}" style="stroke-width:${3*s}"/><text class="cl" x="${Math.max(7,11*s)}" y="${4*s}" style="font-size:${12*s}px;stroke-width:${4*s}px">${esc((p.code?p.code+' ':'')+p.name)}</text></g>`).join('');
+ h+=pins.filter(p=>p.icon).map(p=>`<g class="cp${cSel===p.id?' sel':''}${p.hid?' hidd':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H}) scale(${s})"><circle r="11" style="fill:#07040fdd;stroke:${p.color}"/><text class="ci" y="5">${esc(p.icon||'📍')}</text><text class="cl" x="15" y="5">${esc(p.name)}</text></g>`).join('');
  h+=tms.map(m=>{const t=team(m.team);return`<g class="ct${m.team===TEAM?' mine':''}${cSel===m.id?' sel':''}" data-cs="${esc(m.id)}" transform="translate(${m.x*CW},${m.y*H}) scale(${s})" style="--c:${col(t.color)}"><circle class="pulse" r="14"/><circle r="9"/><text x="0" y="-18">${esc(m.team===TEAM&&!GM?'Tu jesteście':t.name)}</text></g>`}).join('');
  o.innerHTML=h}
 function renderCity(){if(!$('#t-city'))return;const cfg=cCfg(),url=cfg.bg?upUrl(cfg.bg,cfg.bgx):'';
@@ -1097,33 +1106,45 @@ function renderCity(){if(!$('#t-city'))return;const cfg=cCfg(),url=cfg.bg?upUrl(
  $$('[data-cm]').forEach(b=>b.classList.toggle('on',b.dataset.cm===cityMode));
  $('#cHint').textContent={view:'Przeciągnij, żeby przesunąć; kółko myszy – przybliżenie. Kliknij dzielnicę lub lokację. Wybraną dzielnicę zmieniasz, przeciągając jej punkty.',pin:'Kliknij miejsce nowej lokacji.',zone:'Klikaj kolejne rogi dzielnicy. Kliknij pierwszy punkt albo Enter, żeby zamknąć; Esc anuluje.',team:'Kliknij, gdzie jest wybrana drużyna.'}[cityMode];
  cityPanel();if($('#t-city').classList.contains('on')&&!cFitted)cityFit();else cityApply()}
+const cLabel=x=>(x.code?x.code+' ':'')+(x.name||'');
 function cityPanel(){const x=city.find(c=>c.id===cSel),box=$('#cityP');
- const legend=()=>{const zs=city.filter(c=>c.k==='zone').sort((a,b)=>(a.name||'').localeCompare(b.name||'')),ps=city.filter(c=>c.k==='pin').sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-  return`<h3>Dzielnice</h3>${zs.map(z=>`<div class="cli" data-cs="${esc(z.id)}"><i style="background:${z.color}"></i>${esc(z.name)}${z.danger?` <span style="color:${CDCOL[z.danger]}">· ${CDANGER[z.danger]}</span>`:''}</div>`).join('')||'<p class="mut">Brak.</p>'}
-  <h3>Lokacje</h3>${ps.map(p=>`<div class="cli" data-cs="${esc(p.id)}">${esc(p.icon||'📍')} ${esc(p.name)}</div>`).join('')||'<p class="mut">Brak.</p>'}`};
- if(!x){box.innerHTML=legend();return}
- const w=x.world&&world.find(e=>e.id===x.world),vis=GM&&(x.vis||[]).length?`<p class="mut">Widzą: ${x.vis.map(t=>esc(team(t).name)).join(', ')}</p>`:GM&&x.k!=='team'?'<p class="mut">Widzą wszystkie drużyny.</p>':'';
+ const legend=()=>{const q=cQ.trim().toLowerCase(),hit=c=>!q||(cLabel(c)+' '+(c.desc||'')+' '+(c.faction||'')).toLowerCase().includes(q);
+  const zs=city.filter(c=>c.k==='zone').sort((a,b)=>(a.name||'').localeCompare(b.name||'')),ps=city.filter(c=>c.k==='pin'&&hit(c));
+  const groups=new Map();for(const p of ps){const z=zonesAt(p.x,p.y)[0],k=z?z.name:'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)}
+  const row=p=>`<div class="cli${p.hid?' hid':''}" data-cs="${esc(p.id)}">${p.hid?'🔒 ':''}${p.icon?esc(p.icon)+' ':''}${p.code?`<small>${esc(p.code)}</small> `:''}${esc(p.name)}${(p.log||[]).length?` <small>· ${p.log.length} wpis.</small>`:''}</div>`;
+  const byCode=(a,b)=>(a.code||'').localeCompare(b.code||'',undefined,{numeric:true})||(a.name||'').localeCompare(b.name||'');
+  return`<input class="csq" id="cQ" placeholder="szukaj lokacji, dzielnicy…" value="${esc(cQ)}">
+  ${q?'':`<h3>Dzielnice</h3>${zs.map(z=>`<div class="cli${z.hid?' hid':''}" data-cs="${esc(z.id)}"><i style="background:${z.color}"></i>${z.hid?'🔒 ':''}${esc(z.name)}${z.danger?` <span style="color:${CDCOL[z.danger]}">· ${CDANGER[z.danger]}</span>`:''}</div>`).join('')||'<p class="mut">Brak.</p>'}`}
+  ${q?zs.filter(hit).map(z=>`<div class="cli" data-cs="${esc(z.id)}"><i style="background:${z.color}"></i>${esc(z.name)}</div>`).join(''):''}
+  <h3>Lokacje${ps.length?` <small class="mut">(${ps.length})</small>`:''}</h3>${[...groups.entries()].sort((a,b)=>(a[0]||'~').localeCompare(b[0]||'~')).map(([k,l])=>`<div class="cgrp">${esc(k||'poza dzielnicami')}</div>${l.sort(byCode).map(row).join('')}`).join('')||'<p class="mut">Brak.</p>'}`};
+ if(!x){const f=document.activeElement?.id==='cQ',pos=f?document.activeElement.selectionStart:0;box.innerHTML=legend();if(f){const i=$('#cQ');i.focus();i.setSelectionRange(pos,pos)}return}
+ const w=x.world&&world.find(e=>e.id===x.world),vis=GM&&x.hid?'<p class="mut">🔒 Ukryte – widzi tylko MG.</p>':GM&&(x.vis||[]).length?`<p class="mut">Widzą: ${x.vis.map(t=>esc(team(t).name)).join(', ')}</p>`:GM&&x.k!=='team'?'<p class="mut">Widzą wszystkie drużyny.</p>':'';
  let h=`<button class="sm" data-cback style="float:right">× lista</button>`;
  if(x.k==='team'){const zs=zonesAt(x.x,x.y);h+=`<h3>${esc(team(x.team).name)}</h3><p>${zs.length?'W dzielnicy: <b>'+zs.map(z=>esc(z.name)).join(' · ')+'</b>':'Poza oznaczonymi dzielnicami.'}</p>${x.note?`<p>${esc(x.note)}</p>`:''}`}
- else{h+=`<h3>${x.k==='pin'?esc(x.icon||'📍')+' ':''}${esc(x.name)}</h3>`;
+ else{h+=`<h3>${x.k==='pin'&&x.icon?esc(x.icon)+' ':''}${esc(cLabel(x))}</h3>`;
   if(x.k==='zone')h+=`<p>${x.faction?`Kontroluje: <b>${esc(x.faction)}</b><br>`:''}Stan: <b style="color:${CDCOL[x.danger||0]}">${CDANGER[x.danger||0]}</b></p>`;
   if(x.k==='pin'){const zs=zonesAt(x.x,x.y);if(zs.length)h+=`<p class="mut">${zs.map(z=>esc(z.name)).join(' · ')}</p>`}
   if(x.desc)h+=`<p style="white-space:pre-wrap">${esc(x.desc)}</p>`;
+  if(x.url)h+=`<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(x.url.replace(/^https?:\/\//,'').slice(0,60))}</a></p>`;
   if(w)h+=`<div class="cwl"><b>Ze Świata: ${esc(w.title)}</b>${w.status?` <span class="mut">(${esc(w.status)})</span>`:''}<p style="white-space:pre-wrap">${esc((w.text||'').slice(0,600))}</p></div>`;
+  const log=(x.log||[]).map((e,i)=>[e,i]).reverse();
+  if(log.length||GM)h+=`<h3>Kronika</h3>${log.map(([e,i])=>`<div class="clog">${GM?`<button class="sm" data-clx="${i}" title="Usuń wpis">×</button>`:''}${e.d?`<b>${esc(e.d)}</b>`:''}<p>${esc(e.text)}</p></div>`).join('')||'<p class="mut">Nic tu się jeszcze nie wydarzyło.</p>'}`;
   h+=vis}
- if(GM)h+=`<div class="tools"><button class="sm" data-ced>Edytuj</button><button class="sm" data-cdl>Usuń</button></div>`;
+ if(GM)h+=`<div class="tools">${x.k!=='team'?'<button class="sm" data-clog>+ wpis do kroniki</button>':''}<button class="sm" data-ced>Edytuj</button>${x.k!=='team'?`<button class="sm" data-chid>${x.hid?'👁 pokaż graczom':'🔒 ukryj'}</button>`:''}<button class="sm" data-cdl>Usuń</button></div>`;
  box.innerHTML=h}
 const wOpts=()=>[['','— brak —'],...world.map(e=>[e.id,e.title])];
 async function cityEdit(x,pos){const tl=teamList(),isZ=(x?.k||pos.k)==='zone',isP=(x?.k||pos.k)==='pin';
  if((x?.k||pos.k)==='team'){const r=await form(`Znacznik: ${team(x.team).name}`,[['note','Notatka (np. „w kryjówce pod mostem”)',x.note||'']],'Usuń znacznik');if(!r)return;if(r==='del')return S.del('city/'+x.id);return S.put('city/'+x.id,{...x,note:r.note})}
- const f=[['name','Nazwa',x?.name||''],...(isP?[['icon','Ikona',x?.icon||'📍','select',CICONS.map(i=>[i,i])]]:[]),['color','Kolor',x?.color||(isZ?'#05d9e8':'#f9f002'),'select',CCOLORS],
+ const f=[['name','Nazwa',x?.name||''],...(isP?[['code','Kod na mapie (np. A7)',x?.code||''],['icon','Ikona',x?.icon??'📍','select',[...CICONS.map(i=>[i,i]),['','• punkt bez ikony (np. na nadrukowanym znaczniku)']]]]:[]),['color','Kolor',x?.color||(isZ?'#05d9e8':'#f9f002'),'select',CCOLORS],
   ...(isZ?[['faction','Kto kontroluje (gang, korporacja…)',x?.faction||''],['danger','Stan dzielnicy',String(x?.danger||0),'select',CDANGER.map((d,i)=>[String(i),d])]]:[]),
-  ['desc','Opis',x?.desc||'','area'],['world','Powiąż z wpisem Świata',x?.world||'','select',wOpts()],
+  ['desc','Opis',x?.desc||'','area'],['url','Link (np. do notatek, muzyki, obrazka)',x?.url||''],['world','Powiąż z wpisem Świata',x?.world||'','select',wOpts()],
+  ['hid','Kto widzi',x?.hid?'1':'0','select',[['0','gracze (wg listy drużyn poniżej)'],['1','🔒 tylko MG']]],
   ['vis','Widoczne tylko dla (nic nie zaznaczone = wszystkie drużyny)',x?.vis||[],'checks',tl.map(t=>[t.id,t.name])]];
  const r=await form(x?(isZ?'Edytuj dzielnicę':'Edytuj lokację'):(isZ?'Nowa dzielnica':'Nowa lokacja'),f,x?(isZ?'Usuń dzielnicę':'Usuń lokację'):null);
  if(!r)return false;if(r==='del'){if(await ask('Usunąć?',`„${esc(x.name)}” zniknie z mapy.`)){S.del('city/'+x.id);cSel=null}return}
  if(!r.name.trim())return info('Brak nazwy','Podaj nazwę.'),false;
- const id=x?.id||rid();await S.put('city/'+id,{...(x||pos),...r,name:r.name.trim(),danger:+r.danger||0});cSel=id;renderCity();return true}
+ if(r.url&&!/^https?:\/\/\S+$/.test(r.url.trim()))return info('Zły link','Link musi zaczynać się od http:// albo https://.'),false;
+ const id=x?.id||rid();await S.put('city/'+id,{...(x||pos),...r,name:r.name.trim(),url:(r.url||'').trim(),hid:r.hid==='1',danger:+r.danger||0});cSel=id;renderCity();return true}
 async function cityBgDlg(){const cfg=cCfg();$('#dlgT').textContent='Mapa miasta';
  $('#dlgB').innerHTML=`<div class="wiz"><p class="mut">Wgraj obrazek mapy miasta (PNG, JPG, WEBP do 10 MB; duże pliki przeglądarka zmniejszy do 4096 px). Obrazek leży na serwerze tej gry i dostają go tylko jej gracze – nie trafia do repozytorium programu. Używaj map, do których macie prawo, np. z własnego podręcznika.</p>
  <label>Nazwa miasta (nagłówek zakładki)<input id="cbN" value="${esc(cfg.name||'')}" maxlength="80"></label>
@@ -1134,6 +1155,35 @@ async function cityBgDlg(){const cfg=cCfg();$('#dlgT').textContent='Mapa miasta'
  dlg.returnValue='';dlg.showModal();dlg.onclose=async()=>{if(dlg.returnValue!=='ok')return;const f=fileOf($('#cbS').value);let ar=cfg.ar||1.5;
   if(f){try{const im=new Image();im.src=upUrl(f.id,f.ext);await im.decode();ar=im.naturalWidth/im.naturalHeight}catch(e){}}
   await S.put('city/cfg',{bg:f?.id||'',bgx:f?.ext||'',ar,name:$('#cbN').value.trim()});cFitted=false;renderCity()}}
+/* Pakiet mapy: pakiet.json + obrazki (podgląd i kafelki w pełnej rozdzielczości). MG wgrywa go u siebie,
+   więc mapa z podręcznika trafia tylko na serwer jego gry. Ponowny import aktualizuje te same dzielnice i lokacje,
+   a kronikę, linki i powiązania ze Światem dopisane przez MG zostawia. */
+async function upRaw(f){const r=await fetch(`/api/upload?game=${encodeURIComponent(GAME.id)}&name=${encodeURIComponent(f.name.slice(0,120))}`,{method:'POST',headers:{'Content-Type':f.type||'image/jpeg'},body:f});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Nie udało się wysłać pliku '+f.name);files=[...files.filter(x=>x.id!==j.id),{id:j.id,ext:j.ext,size:j.size,name:f.name,t:Date.now()}];return j}
+async function cityPackDlg(){$('#dlgT').textContent='Importuj pakiet mapy miasta';
+ $('#dlgB').innerHTML=`<div class="wiz"><p class="mut">Otwórz folder pakietu i zaznacz <b>wszystkie</b> pliki (Ctrl+A): <b>pakiet.json</b> i obrazki. Obrazki trafią tylko na serwer tej gry. Ponowny import aktualizuje dzielnice i lokacje z pakietu, a Twoje wpisy w kronice, linki i powiązania zostają.</p>
+ <label>Pliki pakietu<input type="file" id="cpF" multiple accept=".json,application/json,image/png,image/jpeg,image/webp"></label>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cpZ" checked style="width:auto"> gracze widzą dzielnice</label>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cpV" checked style="width:auto"> gracze widzą lokacje z pakietu</label>
+ <p id="cpI" class="mut"></p></div>`;
+ let pk=null,fl=[];
+ $('#cpF').onchange=async()=>{fl=[...$('#cpF').files];pk=null;const jf=fl.find(f=>/\.json$/i.test(f.name));
+  try{pk=jf&&JSON.parse(await jf.text())}catch(e){}
+  if(!pk||!Array.isArray(pk.zones||[])){$('#cpI').textContent='Brak poprawnego pliku pakiet.json wśród zaznaczonych.';pk=null;return}
+  const need=[pk.overview,...(pk.tiles||[]).map(t=>t.file)].filter(Boolean),miss=need.filter(n=>!fl.some(f=>f.name===n));
+  $('#cpI').innerHTML=`<b>${esc(pk.name||'Mapa')}</b>: ${(pk.zones||[]).length} dzielnic, ${(pk.pins||[]).length} lokacji, ${need.length} obrazków.`+(miss.length?`<br><span style="color:#ff2a6d">Brakuje ${miss.length} obrazków (np. ${esc(miss[0])}) – zaznacz wszystkie pliki z folderu.</span>`:'');if(miss.length)pk=null};
+ dlg.returnValue='';dlg.showModal();dlg.onclose=async()=>{if(dlg.returnValue!=='ok'||!pk)return;const showZ=$('#cpZ').checked,showP=$('#cpV').checked;
+  try{const byName=n=>fl.find(f=>f.name===n),up={},need=[pk.overview,...(pk.tiles||[]).map(t=>t.file)].filter(Boolean);let i=0;
+   for(const n of need){toast(`Wysyłam mapę… ${++i}/${need.length}`);up[n]=await upRaw(byName(n))}
+   const ov=up[pk.overview];
+   await S.put('city/cfg',{name:pk.name||'Mapa miasta',bg:ov?.id||'',bgx:ov?.ext||'',ar:+pk.ar||1,tw:+pk.tw||0,tiles:(pk.tiles||[]).map(t=>({f:up[t.file].id,e:up[t.file].ext,x:t.x,y:t.y,w:t.w,h:t.h}))});
+   const keep=o=>o?{log:o.log,url:o.url,world:o.world,vis:o.vis}:{};
+   for(const z of pk.zones||[]){const id='pz-'+String(z.id).replace(/[^\w-]/g,'').slice(0,20),o=city.find(c=>c.id===id);
+    await S.put('city/'+id,{k:'zone',name:z.name,desc:z.desc||'',faction:z.faction||'',color:z.color||'#05d9e8',danger:+z.danger||0,pts:z.pts,lp:z.lp||null,hid:o?o.hid:!showZ,...keep(o)})}
+   for(const p of pk.pins||[]){const id='pp-'+String(p.id).replace(/[^\w-]/g,'').slice(0,20),o=city.find(c=>c.id===id);
+    await S.put('city/'+id,{k:'pin',name:p.name,code:p.code||'',desc:p.desc||'',x:p.x,y:p.y,icon:p.icon??'',color:p.color||'#f9f002',hid:o?o.hid:!showP,...keep(o)})}
+   cFitted=false;cSel=null;renderCity();info('Mapa zaimportowana',`${pk.name||'Mapa'}: ${(pk.zones||[]).length} dzielnic i ${(pk.pins||[]).length} lokacji. Lokacje są klikalnymi punktami na znacznikach mapy – w panelu po prawej masz wyszukiwarkę.`)}
+  catch(e){info('Import przerwany',e.message||String(e))}}}
 function cPos(e){const r=$('#cityS').getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]}
 function cityFinish(){const pts=cDraft;cDraft=null;cityOverlay();if(!pts||pts.length<3)return toast('Dzielnica potrzebuje co najmniej 3 punktów.');cityEdit(null,{k:'zone',pts})}
 $('#cityV').addEventListener('wheel',e=>{e.preventDefault();const r=$('#cityV').getBoundingClientRect();cityZoom(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
@@ -1158,11 +1208,15 @@ $('#cityV').addEventListener('pointerup',e=>{
 $('#cityV').addEventListener('dblclick',e=>{const g=e.target.closest('[data-cs]');if(GM&&g&&cityMode==='view')cityEdit(city.find(x=>x.id===g.dataset.cs))});
 document.addEventListener('keydown',e=>{if(!$('#t-city')?.classList.contains('on')||!cDraft||dlg.open||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;if(e.key==='Enter'){e.preventDefault();setTimeout(cityFinish)}if(e.key==='Escape'){cDraft=null;cityOverlay()}if(e.key==='Backspace'){cDraft.pop();cityOverlay()}});
 $$('[data-cm]').forEach(b=>b.onclick=()=>{cityMode=b.dataset.cm;if(cityMode!=='zone')cDraft=null;renderCity()});
-$('#cBg').onclick=cityBgDlg;$('#cZones').onchange=cityOverlay;$('#czIn').onclick=()=>cityZoom(1.3);$('#czOut').onclick=()=>cityZoom(1/1.3);$('#czFit').onclick=cityFit;
+$('#cBg').onclick=cityBgDlg;$('#cPack').onclick=cityPackDlg;$('#cZones').onchange=cityOverlay;$('#czIn').onclick=()=>cityZoom(1.3);$('#czOut').onclick=()=>cityZoom(1/1.3);$('#czFit').onclick=cityFit;
+$('#cityP').addEventListener('input',e=>{if(e.target.id==='cQ'){cQ=e.target.value;cityPanel()}});
 $('#cityP').addEventListener('click',e=>{const c=e.target.closest('[data-cs]');if(c){cSel=c.dataset.cs;const x=city.find(q=>q.id===cSel);
-  if(x){const[cx,cy]=x.k==='zone'?centroid(x.pts):[x.x,x.y],v=$('#cityV');cX=v.clientWidth/2-cx*CW*cZ;cY=v.clientHeight/2-cy*cH()*cZ}return renderCity()}
+  if(x){const[cx,cy]=x.k==='zone'?cLp(x):[x.x,x.y],v=$('#cityV');if(x.k==='pin'&&cZ<2.5)cZ=Math.min(12,Math.max(cZ,(v.clientWidth/CW)*4));cX=v.clientWidth/2-cx*CW*cZ;cY=v.clientHeight/2-cy*cH()*cZ}return renderCity()}
  if(e.target.closest('[data-cback]')){cSel=null;return renderCity()}
  const x=city.find(q=>q.id===cSel);if(!x)return;if(e.target.closest('[data-ced]'))cityEdit(x);
+ if(e.target.closest('[data-chid]'))S.put('city/'+x.id,{...x,hid:!x.hid});
+ if(e.target.closest('[data-clog]'))form(`Kronika: ${cLabel(x)}`,[['d','Kiedy (data w świecie gry, np. „12.03.2045, noc”)',''],['text','Co się tu wydarzyło','','area']]).then(r=>{if(r&&r!=='del'&&r.text.trim())S.put('city/'+x.id,{...x,log:[...(x.log||[]),{d:r.d.trim(),text:r.text.trim(),t:Date.now()}]})});
+ const lx=e.target.closest('[data-clx]');if(lx)ask('Usunąć wpis z kroniki?','Wpis zniknie także u graczy.').then(o=>{if(o)S.put('city/'+x.id,{...x,log:(x.log||[]).filter((_,i)=>i!==+lx.dataset.clx)})});
  if(e.target.closest('[data-cdl]'))ask('Usunąć z mapy?',`„${esc(x.name||team(x.team).name)}” zniknie z mapy miasta.`).then(o=>{if(o){S.del('city/'+x.id);cSel=null;renderCity()}})});
 new ResizeObserver(()=>{if($('#t-city').classList.contains('on')){if(!cFitted)cityFit();else cityApply()}}).observe($('#cityV'));
 

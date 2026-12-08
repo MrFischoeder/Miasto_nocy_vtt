@@ -192,7 +192,13 @@ dialog::backdrop{background:#07040fcc;backdrop-filter:blur(3px)}
 #cityS{position:absolute;left:0;top:0;transform-origin:0 0;background:repeating-linear-gradient(0deg,#05d9e80d 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,#05d9e80d 0 1px,transparent 1px 50px)}
 #cityImg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #cityO{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#cityO .cz{cursor:pointer}#cityO .cz text{fill:#fff;text-anchor:middle;dominant-baseline:middle;font-family:'Chakra Petch',sans-serif;font-weight:700;paint-order:stroke;stroke:#000c;pointer-events:none;letter-spacing:.03em}
+#cityTl{position:absolute;inset:0;pointer-events:none}#cityTl img{position:absolute;display:block;max-width:none}
+#cityO .ch{cursor:pointer}#cityO .ch circle{fill:#0000;stroke:#0000}#cityO .ch:hover circle{stroke:#f9f002aa;fill:#f9f00218}#cityO .ch.sel circle{stroke:#f9f002;fill:#f9f00230}
+#cityO .ch .cl{fill:#fff;font:600 12px 'Chakra Petch',sans-serif;paint-order:stroke;stroke:#000;stroke-width:4px;opacity:0;pointer-events:none}#cityO .ch:hover .cl,#cityO .ch.sel .cl{opacity:1}
+#cityO .hidd{opacity:.55}#cityO .cz.hidd polygon{stroke-dasharray:6 4}
+.csq{margin:0 0 6px}.cli small{color:var(--mut)}.cli.hid{opacity:.6}.cgrp{margin:8px 0 2px;color:var(--acc2);font-size:.85em;text-transform:uppercase;letter-spacing:.05em}
+.clog{border-left:2px solid var(--acc);padding:2px 8px;margin:6px 0}.clog b{color:var(--acc2);font-size:.85em}.clog p{margin:2px 0;white-space:pre-wrap}.clog button{float:right}
+#cityO .cz{cursor:pointer}#cityO .czl text{fill:#fff;text-anchor:middle;dominant-baseline:middle;font-family:'Chakra Petch',sans-serif;font-weight:700;paint-order:stroke;stroke:#000c;pointer-events:none;letter-spacing:.03em}
 #cityO .cv{fill:#07040f;stroke:#f9f002;cursor:move}#cityO .cv.first{stroke:#39ff88}
 #cityO .cdraft{fill:none;stroke:#f9f002;stroke-dasharray:6 4}
 #cityO .cp{cursor:pointer}#cityO .cp circle{stroke-width:2}#cityO .cp.sel circle{stroke-width:4}
@@ -714,11 +720,11 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <div class="tools gmonly" style="margin:0 0 8px">
     <button class="sm" data-cm="view">✋ przeglądaj</button><button class="sm" data-cm="pin">📍 lokacja</button><button class="sm" data-cm="zone">⬡ dzielnica</button>
     <button class="sm" data-cm="team">🚩 drużyna</button><select id="cTeam" class="f0" style="width:auto"></select>
-    <button class="sm" id="cBg">🖼 mapa miasta</button>
+    <button class="sm" id="cBg">🖼 mapa miasta</button><button class="sm" id="cPack">📦 importuj pakiet</button>
   </div>
   <p class="mut gmonly" id="cHint" style="margin:0 0 8px"></p>
   <div class="citygrid">
-    <div class="cityview" id="cityV"><div id="cityS"><img id="cityImg" class="hide" alt="Mapa miasta" draggable="false"><svg id="cityO" xmlns="http://www.w3.org/2000/svg"></svg></div><div class="cempty" id="cityE"></div></div>
+    <div class="cityview" id="cityV"><div id="cityS"><img id="cityImg" class="hide" alt="Mapa miasta" draggable="false"><div id="cityTl"></div><svg id="cityO" xmlns="http://www.w3.org/2000/svg"></svg></div><div class="cempty" id="cityE"></div></div>
     <aside class="card cityside" id="cityP"></aside>
   </div>
 </section>
@@ -895,6 +901,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <li>„💬 Czat”: wiadomości dla drużyny i MG. Szept: wybierz adresata z listy albo wpisz /w nick tekst, /mg tekst. /me tekst – akcja postaci. Szept widzi tylko nadawca i adresat (MG też nie czyta cudzych szeptów).</li>
   <li>Propozycje NPC: gracz na karcie postaci („Znajomi z przeszłości”) opisuje kogoś z historii postaci. MG dostaje licznik „propozycji NPC” w górnym pasku i w Przygoda → NPC przyjmuje go do kartoteki albo odrzuca z komentarzem.</li>
   <li>Zakładka „Miasto”: „🖼 mapa miasta” wgrywa obrazek miasta (zostaje tylko w tej grze). „⬡ dzielnica” – klikasz kolejne punkty, zamykasz kliknięciem w pierwszy albo Enterem (Backspace cofa punkt, Esc anuluje). „📍 lokacja” stawia pinezkę, „🚩 drużyna” ustawia znacznik wybranej drużyny. W trybie „przeglądaj” przeciągasz pinezki, znaczniki i punkty wybranej dzielnicy; dwuklik otwiera edycję. Gracze widzą tylko swój znacznik i to, co jest dla nich widoczne.</li>
+  <li>Miasto – kronika i pakiety: przy wybranej lokacji lub dzielnicy „+ wpis do kroniki” zapisuje, co i kiedy się tam wydarzyło (gracze to widzą); „Edytuj” pozwala dodać link; „🔒 ukryj” chowa miejsce przed graczami. „📦 importuj pakiet” wczytuje gotową mapę: zaznacz w folderze pakietu wszystkie pliki (Ctrl+A). Lokacje z pakietu to klikalne punkty na znacznikach mapy, a wyszukiwarka w panelu znajduje je po nazwie lub kodzie.</li>
   <li>Gracz: „📁 Teczka” w górnym pasku. Okno handoutu przesuwasz za pasek, powiększasz za róg, „↗ osobne okno” przenosi je do osobnego okna przeglądarki.</li></ul>
   <h3>Dragi i leki</h3>
   <ul><li>Zażywasz przyciskiem „zażyj” w Ekwipunku. Efekt trafia do karty i sam dolicza się do rzutów (tacka, walka, CUF, inicjatywa); na tokenie pojawia się ⚗ (zielony – działa, fioletowy – zjazd).</li>

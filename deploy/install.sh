@@ -17,7 +17,7 @@ die() { printf '\n\033[1;31mBŁĄD: %s\033[0m\n' "$*" >&2; exit 1; }
 ask() { # ask ZMIENNA "Pytanie" [domyślna] [-s = ukryte]
   local v="${!1:-}" def="${3:-}" ans
   [ -n "$v" ] && return 0
-  if [ "${4:-}" = "-s" ]; then read -r -s -p "$2: " ans </dev/tty; echo; else read -r -p "$2${def:+ [$def]}: " ans </dev/tty; fi
+  if [ "${4:-}" = "-s" ]; then read -r -s -p "$2: " ans </dev/tty; echo; else read -e -r -p "$2${def:+ [$def]}: " ans </dev/tty; fi
   printf -v "$1" '%s' "${ans:-$def}"
 }
 q() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '"%s"' "$s"; } # wartość w cudzysłowie dla pliku EnvironmentFile
@@ -34,19 +34,24 @@ if [ -f "$ENVF" ]; then
 fi
 
 say "Ustawienia"
-ask DOMAIN "Adres gry (subdomena)" "${OLD_DOMAIN:-nocnemiasto.terminalzero.uk}"
+ask DOMAIN "Adres gry (subdomena) – naciśnij Enter, jeśli podpowiedź się zgadza" "${OLD_DOMAIN:-nocnemiasto.terminalzero.uk}"
+until [[ "$DOMAIN" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]; do
+  echo "To nie wygląda na adres strony (np. nocnemiasto.terminalzero.uk, bez @ i bez https://)."; DOMAIN=""
+  ask DOMAIN "Adres gry (subdomena)" "nocnemiasto.terminalzero.uk"
+done
 ask LE_EMAIL "Twój e-mail (do certyfikatu HTTPS i przypomnień Let's Encrypt)"
 ask REGISTER_CODE "Kod, który gracz podaje przy zakładaniu konta (wpisz „brak”, jeśli każdy może się zarejestrować)" "${OLD_REG:-}"
 [ "$REGISTER_CODE" = brak ] && REGISTER_CODE=""
 echo
 echo "Poczta: gra wysyła linki do potwierdzenia adresu i resetu hasła."
-echo "Potrzebna jest skrzynka z dostępem SMTP, np. noreply@terminalzero.uk w IONOS (smtp.ionos.co.uk, port 587)"
+echo "Potrzebna jest skrzynka z dostępem SMTP, np. no-reply@terminalzero.uk w IONOS (smtp.ionos.co.uk, port 587)"
 echo "albo Gmail z hasłem aplikacji (smtp.gmail.com, port 587). Wpisz „brak”, żeby na razie działać bez poczty."
 ask SMTP_HOST "Serwer SMTP" "smtp.ionos.co.uk"
 [ "$SMTP_HOST" = brak ] && SMTP_HOST=""
 if [ -n "$SMTP_HOST" ]; then
   ask SMTP_PORT "Port SMTP (587 albo 465)" "587"
-  ask SMTP_USER "Login skrzynki (zwykle pełny adres)" "noreply@${DOMAIN#*.}"
+  ask SMTP_USER "Login skrzynki (pełny adres skrzynki)" "no-reply@${DOMAIN#*.}"
+  until [[ "$SMTP_USER" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[a-z]+$ ]]; do echo "Login to pełny adres e-mail skrzynki."; SMTP_USER=""; ask SMTP_USER "Login skrzynki" "no-reply@${DOMAIN#*.}"; done
   if [ -n "$OLD_SMTP_PASS" ] && [ -z "${SMTP_PASS:-}" ]; then
     read -r -p "Hasło skrzynki jest już zapisane. Zmienić? [t/N]: " ch </dev/tty
     [[ "$ch" =~ ^[tTyY] ]] || SMTP_PASS=KEEP

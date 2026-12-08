@@ -131,6 +131,34 @@ function client(cookie) {
   assert.ok(!p1.cache.plot && !p1.cache.npcs, 'snapshot gracza bez notatek MG');
   assert.ok(!p1.msgs.some(m => m.op === 'upd' && (m.coll === 'plot' || m.coll === 'npcs')), 'gracz nie dostaje zmian notatek MG');
   assert.ok(!JSON.stringify(p2.msgs).includes('zdrajca'), 'sekret NPC nie wyciekł');
+  // prywatne notatki: widzi właściciel i MG, nikt inny; pisze tylko właściciel
+  const p1Id = p1.msgs.find(m => m.op === 'snap').me.id, gmId = gm.msgs.find(m => m.op === 'snap').me.id;
+  p1.send({ op: 'put', coll: 'pnotes', id: p1Id, doc: { text: 'Nie ufam Jinx.', t: 1 } });
+  await gm.wait(() => gm.cache.pnotes?.[p1Id]?.text === 'Nie ufam Jinx.', 'MG widzi notatki gracza');
+  p1.send({ op: 'put', coll: 'pnotes', id: gmId, doc: { text: 'podmiana' } });
+  await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /cudze notatki/.test(m.msg)), 'gracz nie pisze cudzych notatek');
+  gm.send({ op: 'put', coll: 'pnotes', id: p1Id, doc: { text: 'MG zmienia' } });
+  await gm.wait(() => gm.msgs.some(m => m.op === 'err' && /cudze notatki/.test(m.msg)), 'MG tylko czyta notatki gracza');
+  await sleep(150);
+  assert.ok(!JSON.stringify(p2.msgs).includes('Nie ufam Jinx'), 'inny gracz nie widzi prywatnych notatek');
+  // księga drużyny: autor i edytujący nadawani przez serwer, konflikt wersji, inne drużyny nie widzą
+  const bk = `g/${g1}/book`;
+  p1.send({ op: 'put', coll: bk, id: 'b1', doc: { title: 'Sesja 1', text: 'Byliśmy w Neon Pit.', by: 'ktos-inny', byName: 'Podróbka' } });
+  await gm.wait(() => gm.cache[bk]?.b1, 'MG widzi księgę drużyny');
+  assert.ok(gm.cache[bk].b1.by === p1Id && gm.cache[bk].b1.byName === 'gracz1' && gm.cache[bk].b1.rev === 1, 'autor ustawiony przez serwer');
+  gm.send({ op: 'put', coll: bk, id: 'b1', base: 1, doc: { title: 'Sesja 1', text: 'Byliśmy w Neon Pit. Jinx kłamała.' } });
+  await p1.wait(() => p1.cache[bk]?.b1?.rev === 2, 'edycja MG dotarła do gracza');
+  assert.ok(p1.cache[bk].b1.by === p1Id && p1.cache[bk].b1.eds.some(e => e.uid === gmId), 'edycja podpisana, autor bez zmian');
+  p1.send({ op: 'put', coll: bk, id: 'b1', base: 1, doc: { text: 'stara wersja' } });
+  await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /zmienił ten fragment/.test(m.msg)), 'konflikt wersji wykryty');
+  assert.strictEqual(gm.cache[bk].b1.text, 'Byliśmy w Neon Pit. Jinx kłamała.', 'konflikt nie nadpisał tekstu');
+  p2.send({ op: 'put', coll: bk, id: 'b2', doc: { text: 'wtargnięcie' } });
+  await p2.wait(() => p2.msgs.some(m => m.op === 'err' && /nie twoja drużyna/i.test(m.msg)), 'obca drużyna nie pisze w księdze');
+  assert.ok(!JSON.stringify(p2.msgs).includes('Neon Pit.'), 'obca drużyna nie widzi księgi');
+  const big = 'x'.repeat(120000);
+  p1.send({ op: 'put', coll: bk, id: 'b3', doc: { text: big } });
+  await gm.wait(() => gm.cache[bk]?.b3?.text.length === 120000, 'długi wklejony tekst przechodzi');
+  gm.send({ op: 'del', coll: bk, id: 'b3' });
 
   gm.send({ op: 'put', coll: 'world', id: 'w1', doc: { title: 'Sekret', vis: ['g2'], hist: [] } });
   gm.send({ op: 'put', coll: 'world', id: 'w2', doc: { title: 'Doki', vis: [], hist: [] } });

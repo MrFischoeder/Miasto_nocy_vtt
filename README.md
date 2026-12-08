@@ -16,12 +16,19 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   w życie dopiero po kliknięciu linku wysłanego na nowy adres. Niepotwierdzone konta bez postaci i gier znikają po
   tygodniu. Bez SMTP konta działają od razu, a hasło resetuje administrator.
 - **Przygoda – notatnik MG.** Zakładka widoczna tylko dla MG; serwer w ogóle nie wysyła jej treści graczom.
-  *Drzewo przygody*: akty, sceny, wątki i tropy w punktach i podpunktach, ze stanem (planowane / w toku / rozegrane /
+  *Drzewo przygody* jako graficzna mapa (kafelki połączone strzałkami, kolor i styl linii pokazują stan) albo lista:
+  akty, sceny, wątki i tropy w punktach i podpunktach, ze stanem (planowane / w toku / rozegrane /
   pominięte), drużyną, dniem kampanii, lokacją, listą punktów do odhaczenia i rezultatem – co bohaterowie faktycznie
   zrobili. *NPC*: kartoteka głównych postaci niezależnych (rola, frakcja, sekrety) i ich stosunek do każdej drużyny
   i każdego bohatera w skali od −3 (wrogi) do +3 (oddany). Każda zmiana zapisuje powód, scenę i dzień, więc widać
   historię relacji, a przy scenie – jakie relacje w niej się zmieniły. *Relacje*: tabela wszystkich NPC wobec drużyn
-  i postaci.
+  i postaci. Przycisk **👁 Pokaż graczom** zamienia NPC albo scenę we wpis w zakładce *Świat* (bez sekretów MG,
+  z wyborem drużyn, które go zobaczą); kolejne kliknięcie aktualizuje ten sam wpis.
+- **Notatki.** *Księga drużyny*: wspólne notatki z sesji, które dopisują i poprawiają wszyscy w drużynie oraz MG.
+  Przy każdym fragmencie widać, kto go wpisał i kto edytował (podpisy nadaje serwer). Gdy dwie osoby poprawiają
+  ten sam fragment naraz, druga dostaje obie wersje do połączenia zamiast cichego nadpisania. *Prywatne notatki*:
+  osobny notatnik każdego gracza, widoczny tylko dla niego i MG (MG może je czytać, nie zmieniać). W obu miejscach
+  można wkleić długi tekst albo wczytać plik .txt (do ok. 150 tys. znaków na fragment) i pobrać całość jako .txt.
 - **Efekty ekranu.** Co kilka minut wszyscy przy stole widzą w tej samej chwili krótkie cyfrowe zakłócenie
   (wysyła je serwer). Po krawędziach okien przebiegają iskry, a przy zmianie widoku pojawia się cyfrowe „ładowanie”.
   MG w zakładce **Kampania → Efekty ekranu** włącza i wyłącza każdy efekt, ustawia, jak często pojawiają się

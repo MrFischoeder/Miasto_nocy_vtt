@@ -25,6 +25,7 @@ const LOG_CAP = 300;
 const CHRON_CAP = 2000;
 const MAX_CHARS = 40;
 const MAX_DOC = 64 * 1024;
+const MAX_TEXT = 150000; // notatki i księga: można wkleić długi plik tekstowy
 const SZ = { D: 6, C: 8, B: 10, A: 12 };
 
 /* ---------------- magazyn ---------------- */
@@ -438,7 +439,7 @@ const server = http.createServer((req, res) => {
 const ID = /^[\w-]{1,40}$/;
 // notatnik MG: drzewo przygody i kartoteka NPC – nigdy nie trafiają do graczy
 const GM_ONLY = { plot: 2000, npcs: 500 };
-const GCOLL = /^g\/([\w-]{1,40})\/(toks|log|table)$/;
+const GCOLL = /^g\/([\w-]{1,40})\/(toks|log|table|book)$/;
 const isMember = (g, uid) => g.gm === uid || g.members.includes(uid);
 
 function myGroups(g, uid) {
@@ -462,6 +463,7 @@ function charVisible(g, uid, id, mg) {
 function docVisible(g, uid, coll, doc, mg) {
   if (g.gm === uid) return true;
   if (coll in GM_ONLY) return false;
+  if (coll === 'pnotes') return doc.id === uid;
   if (coll === 'groups') return mg.has(doc.id);
   if (coll === 'world') return !(doc.vis || []).length || doc.vis.some(x => mg.has(x));
   if (coll === 'chron') {
@@ -542,7 +544,7 @@ setInterval(() => {
 function broadcastDoc(g, coll, id) {
   const d = g.colls[coll]?.[id];
   for (const ws of clients) {
-    if (ws.game !== g.id || (coll in GM_ONLY && ws.uid !== g.gm)) continue;
+    if (ws.game !== g.id || (coll in GM_ONLY && ws.uid !== g.gm) || (coll === 'pnotes' && ws.uid !== g.gm && ws.uid !== id)) continue;
     const vis = d && docVisible(g, ws.uid, coll, { ...d, id }, myGroups(g, ws.uid));
     send(ws, { op: 'upd', coll, id, doc: vis ? d : null });
   }
@@ -659,7 +661,7 @@ function handle(ws, m) {
     let doc = null;
     if (m.op === 'put') {
       if (!m.doc || typeof m.doc !== 'object' || Array.isArray(m.doc)) return fail(ws, 'Złe dane.');
-      if (JSON.stringify(m.doc).length > MAX_DOC) return fail(ws, 'Za duży wpis.');
+      if (JSON.stringify(m.doc).length > (/^pnotes$|\/book$/.test(coll) ? MAX_TEXT + 2000 : MAX_DOC)) return fail(ws, 'Za duży wpis.');
       doc = { ...m.doc }; delete doc.id;
     }
     let full = false;
@@ -667,6 +669,11 @@ function handle(ws, m) {
     if (coll === 'groups' || coll === 'world') {
       if (!gm) return denied('Tylko MG może to zmienić.');
       full = true;
+    } else if (coll === 'pnotes') {
+      // prywatny notatnik gracza: pisze tylko właściciel, MG może czytać
+      if (id !== uid) return fail(ws, 'To cudze notatki – możesz je tylko czytać.');
+      if (!isMember(g, uid)) return fail(ws, 'Nie grasz w tej grze.');
+      if (doc) doc = { text: str(doc.text, MAX_TEXT), t: Date.now() };
     } else if (coll in GM_ONLY) {
       if (!gm) return fail(ws, 'To notatki MG.');
       const store = g.colls[coll] ??= {};
@@ -684,6 +691,16 @@ function handle(ws, m) {
       if (!mm || !g.colls.groups[mm[1]]) return fail(ws, 'Nieznana kolekcja.');
       if (!gm && !mg.has(mm[1])) return denied('To nie twoja drużyna.');
       if (mm[2] === 'table' && !gm && id !== 'init') return denied('Mapę zmienia MG.');
+      if (mm[2] === 'book') {
+        // wspólna księga drużyny: autora i edytujących zapisuje serwer, nie da się ich podrobić
+        const old = g.colls[coll]?.[id], who = { uid, name: db.users[uid]?.login || '?', t: Date.now() };
+        if (!doc) { if (old && old.by !== uid && !gm) return denied('Usunąć fragment może jego autor albo MG.'); }
+        else if (old) {
+          if (m.base !== undefined && m.base !== old.rev) return fail(ws, 'Ktoś w międzyczasie zmienił ten fragment. Skopiuj swój tekst, zamknij edycję i spróbuj jeszcze raz.');
+          const eds = (old.eds || []).filter(e => e.uid !== uid).concat(who).slice(-12);
+          doc = { ...old, title: str(doc.title, 120), text: str(doc.text, MAX_TEXT), rev: (old.rev || 1) + 1, eds, et: who.t };
+        } else doc = { title: str(doc.title, 120), text: str(doc.text, MAX_TEXT), by: uid, byName: who.name, t: who.t, o: who.t, rev: 1, eds: [] };
+      }
       if (mm[2] === 'log') {
         if (!doc && !gm) return denied('Dziennik czyści MG.');
         if (doc) {
@@ -696,7 +713,7 @@ function handle(ws, m) {
     const store = g.colls[coll] ??= {};
     if (doc) store[id] = doc; else delete store[id];
     if (coll === 'groups' && !doc) {
-      for (const k of ['toks', 'log', 'table']) delete g.colls[`g/${id}/${k}`];
+      for (const k of ['toks', 'log', 'table', 'book']) delete g.colls[`g/${id}/${k}`];
       unassign(c => c.game === g.id && c.group === id).forEach(lobbyFor);
     }
     if (coll.endsWith('/log')) trim(store, LOG_CAP);
@@ -769,7 +786,7 @@ function handle(ws, m) {
 }
 
 /* ---------------- WebSocket ---------------- */
-const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 server.on('upgrade', (req, sock, head) => {
   let ok = false;
   try {

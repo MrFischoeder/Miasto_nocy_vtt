@@ -45,7 +45,7 @@ function onMsg(m){
  if(m.op==='lobby'){games=m.games||[];renderLobby();return}
  if(m.op==='created'){wantGame=m.game;send({op:'open',game:m.game});return}
  if(m.op==='kick'){wantGame=null;if(m.msg)toast(m.msg);return}
- if(m.op==='err'){toast(m.msg);return}
+ if(m.op==='err'){toast(m.msg);if(bookPend&&/fragment|Za duży/.test(m.msg))bookConflict(m.msg);return}
  if(m.op==='fx'){if(GAME){GAME.fx=m.fx;FX.apply(m.fx);renderFx()}return}
  if(m.op==='glitch'){FX.glitch(m.seed,m.power);return}}
 let games=[];
@@ -72,7 +72,8 @@ function attach(){unsub.forEach(f=>f&&f());unsub=[
  S.col(tp('toks'),a=>{toks=a;renderMap();renderIni()}),
  S.col(tp('log'),a=>{logs=a;renderLog()},60),
  S.doc(tp('table/map'),d=>{map=d||{cells:'',scene:''};renderMap()}),
- S.doc(tp('table/init'),d=>{ini=d||{list:[],cur:-1,round:0};renderIni()})]}
+ S.doc(tp('table/init'),d=>{ini=d||{list:[],cur:-1,round:0};renderIni()}),
+ S.col(tp('book'),a=>{book=a;renderBook()})]}
 
 /* ---------- kości ---------- */
 const up=l=>LV[Math.min(3,LV.indexOf(l)+1)],dn=l=>LV[LV.indexOf(l)-1];
@@ -90,6 +91,7 @@ async function log(e){e.t=Date.now();e.uid=ME?.id;e.who=e.who||(byId($('#who').v
 function diceHtml(vals,fresh){return vals.map(v=>`<span class="d ${v.v>=10?'s2':v.v>=6?'s1':v.v===1?'f':''} ${fresh?'new':''}"><small>k${esc(SZ[v.l])}</small>${esc(v.v)}</span>`).join('')}
 
 /* ---------- tacka ---------- */
+setTimeout(()=>setAdvMode(advMode));
 function fillSelects(){
  $('#rA').innerHTML=Object.entries(ATTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
  fillSkills();$('#tC').innerHTML=TRADE.map((t,i)=>`<option value="${i}">${esc(t[0])} – ${t[1]} s.</option>`).join('');
@@ -282,13 +284,13 @@ function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o
 
 /* ---------- drużyny, świat, kronika ---------- */
 function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
- S.col('chars',a=>{chars=a.sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv()}),
- S.col('members',a=>{members=a;renderMembers();renderAssign()}),
+ S.col('chars',a=>{chars=a.map(c=>({...c,attr:{...blank().attr,...(c.attr||{})}})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv()}),
+ S.col('members',a=>{members=a;renderMembers();renderAssign();renderNotes()}),
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
- S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld()}),
+ S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv()}),
  S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),
- S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()})]}
-function setTeam(id){TEAM=id;try{localStorage.setItem(lsKey(),id)}catch(e){}
+ S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('pnotes',a=>{pnotes=a;renderNotes()})]}
+function setTeam(id){TEAM=id;bookEdit=null;bookPend=null;try{localStorage.setItem(lsKey(),id)}catch(e){}
  toks=[];logs=[];lastRoll=null;$('#push').disabled=true;$('#last').innerHTML='';attach();renderTeams();renderChars()}
 $('#team').onchange=()=>setTeam($('#team').value);
 function renderTeams(){const l=teamList();
@@ -488,6 +490,8 @@ function renderAdv(){if(!GM)return;if(advView==='tree')renderPlot();else if(advV
 function attChangesFor(sid){const o=[];for(const n of npcs)for(const h of n.hist||[])if(h.scene===sid)o.push({n,h});return o.sort((a,b)=>a.h.t-b.h.t)}
 function renderPlot(){const q=$('#pQ').value.toLowerCase(),ft=$('#pT').value,fs=$('#pS').value,filt=!!(q||ft||fs);
  const hit=n=>(!q||[n.title,n.where,n.result,n.note,...(n.points||[]).map(p=>p.text)].join(' ').toLowerCase().includes(q))&&(!ft||n.team===ft)&&(!fs||n.status===fs);
+ if(advMode==='map'){renderGraph(filt?hit:null);const n=plot.length,r=plot.filter(x=>x.status==='rozegrane').length;
+  $('#pSum').textContent=n?`${n} punktów · rozegrane ${r} · w toku ${plot.filter(x=>x.status==='w toku').length}`:'';return}
  const show=new Set();if(filt){const byId=Object.fromEntries(plot.map(n=>[n.id,n]));for(const n of plot)if(hit(n))for(let x=n;x&&!show.has(x.id);x=byId[x.parent])show.add(x.id)}
  const node=(n,d)=>{if(filt&&!show.has(n.id))return'';const ch=kids(n.id),closed=advClosed.has(n.id)&&!filt,pts=n.points||[],done=pts.filter(p=>p.done).length;
   const ac=attChangesFor(n.id),np=(n.npcs||[]).map(id=>npcs.find(x=>x.id===id)).filter(Boolean);
@@ -496,7 +500,7 @@ function renderPlot(){const q=$('#pQ').value.toLowerCase(),ft=$('#pT').value,fs=
    <span class="badge kd">${esc(n.kind||'Scena')}</span><b class="pt">${esc(n.title||'bez nazwy')}</b>
    <span class="meta">${n.team?tchip(n.team):''}${n.day?`<span class="chip" style="--c:#f9f002">dzień ${esc(n.day)}</span>`:''}${n.where?`<span class="chip" style="--c:#9ff7ff">⌖ ${esc(n.where)}</span>`:''}${pts.length?`<span class="mut">${done}/${pts.length}</span>`:''}</span>
    <button class="sm stb" data-st="${esc(n.id)}" title="Kliknij, by zmienić stan">${esc(n.status||'planowane')}</button>
-   <span class="ptools"><button class="sm" data-add="${esc(n.id)}" title="Dodaj podpunkt">+</button><button class="sm" data-ed="${esc(n.id)}" title="Edytuj">✎</button>
+   <span class="ptools"><button class="sm" data-add="${esc(n.id)}" title="Dodaj podpunkt">+</button><button class="sm" data-ed="${esc(n.id)}" title="Edytuj">✎</button><button class="sm" data-pub="${esc(n.id)}" title="Pokaż graczom (wpis w Świecie)">👁</button>
    <button class="sm" data-mv="up|${esc(n.id)}" title="W górę">↑</button><button class="sm" data-mv="down|${esc(n.id)}" title="W dół">↓</button>
    <button class="sm" data-mv="out|${esc(n.id)}" title="Poziom wyżej" ${n.parent?'':'disabled'}>⇤</button><button class="sm" data-mv="in|${esc(n.id)}" title="Pod poprzedni punkt">⇥</button></span></div>
   ${closed?'':`<div class="pnb">
@@ -539,6 +543,7 @@ $('#pL').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.tog){advClosed.has(d.tog)?advClosed.delete(d.tog):advClosed.add(d.tog);saveClosed();return renderPlot()}
  if(d.add)return editPlot(null,d.add);
  if(d.ed)return editPlot(plot.find(x=>x.id===d.ed));
+ if(d.pub)return showToPlayers('plot',plot.find(x=>x.id===d.pub));
  if(d.st){const n=plot.find(x=>x.id===d.st);return putPlot({...n,status:PSTAT[(PSTAT.indexOf(n.status||'planowane')+1)%PSTAT.length]})}
  if(d.mv){const[dir,id]=d.mv.split('|');return movePlot(dir,id)}
  if(d.gonpc){advTab('npc');setTimeout(()=>{const el=$(`#nL [data-npc="${CSS.escape(d.gonpc)}"]`);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500)}})}});
@@ -564,7 +569,7 @@ function renderNpcs(){const q=$('#nQ').value.toLowerCase();
   <table class="rel">${tg.map(t=>`<tr><td>${t.html}</td><td>${attMeter(att[t.k],t.k in att)}</td><td class="f0"><button class="sm" data-att="${esc(n.id)}|${t.k}|-1" aria-label="Gorzej">−</button><button class="sm" data-att="${esc(n.id)}|${t.k}|1" aria-label="Lepiej">+</button></td></tr>`).join('')||'<tr><td class="mut">Brak drużyn i postaci w grze.</td></tr>'}</table>
   ${(n.hist||[]).length?`<details><summary>Historia relacji (${n.hist.length})</summary><ul>${n.hist.slice().reverse().map(h=>`<li>${tgtHtml(h.target)} <span style="color:${attL(h.from)[1]}">${attL(h.from)[0]}</span> → <span style="color:${attL(h.to)[1]}">${attL(h.to)[0]}</span> <span class="mut">${fmtT(h.t)}${h.day?' · dzień '+esc(h.day):''}</span>${h.why?`<br>${esc(h.why)}`:''}${h.scene&&plot.find(p=>p.id===h.scene)?`<br><span class="mut">scena: ${esc(plot.find(p=>p.id===h.scene).title)}</span>`:''}</li>`).join('')}</ul></details>`:''}
   ${scenes.length?`<div class="mut" style="margin-top:6px">Występuje: ${scenes.map(p=>esc(p.title)).join(', ')}</div>`:''}
-  <div class="tools"><button class="sm" data-ned="${esc(n.id)}">Edytuj</button></div></article>`}).join('')
+  <div class="tools"><button class="sm" data-ned="${esc(n.id)}">Edytuj</button><button class="sm" data-npub="${esc(n.id)}">${n.worldId&&world.some(w=>w.id===n.worldId)?'👁 Zaktualizuj wpis dla graczy':'👁 Pokaż graczom'}</button></div></article>`}).join('')
   ||`<p class="mut">${npcs.length?'Nic nie pasuje.':'Brak NPC. Dodaj głównych bohaterów niezależnych – potem śledź, jak zmienia się ich stosunek do drużyn i postaci.'}</p>`}
 async function editNpc(n){const b=n||{id:rid(),att:{},hist:[],status:'żyje'};
  const r=await form(n?'Edytuj NPC':'Nowy NPC',[['name','Imię / ksywa',b.name||''],['role','Kim jest (rola)',b.role||''],['faction','Frakcja',b.faction||''],
@@ -582,6 +587,7 @@ async function changeAtt(nid,k,delta){const n=npcs.find(x=>x.id===nid);if(!n)ret
  await putNpc({...n,att:{...(n.att||{}),[k]:nv},hist:[...(n.hist||[]),{t:Date.now(),target:k,from,to:nv,why:r.why.trim(),scene:r.scene,day:r.day}].slice(-200)})}
 $('#nL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.ned)return editNpc(npcs.find(x=>x.id===b.dataset.ned));
+ if(b.dataset.npub)return showToPlayers('npc',npcs.find(x=>x.id===b.dataset.npub));
  if(b.dataset.att){const[id,k,d]=b.dataset.att.split('|');changeAtt(id,k,+d)}});
 $('#nAdd').onclick=()=>editNpc(null);$('#nQ').oninput=()=>renderNpcs();
 
@@ -593,6 +599,128 @@ function renderRel(){const tg=targets(),l=npcs.slice().sort((a,b)=>(a.name||'').
   const a=n.att||{},has=t.k in a,v=+a[t.k]||0,h=last(n,t.k),tr=h?(h.to>h.from?'▲':h.to<h.from?'▼':''):'';const[lb,c]=attL(v);
   return`<td><button class="cell${has?'':' none'}" style="--c:${c}" data-rel="${esc(n.id)}|${t.k}" title="${esc(h?.why||'Kliknij, by zmienić')}">${has?`${v>0?'+':''}${v} ${lb}`:'—'} <span class="tr">${tr}</span></button></td>`}).join('')}</tr>`).join('')}</tbody>`}
 $('#relT').addEventListener('click',e=>{const b=e.target.closest('[data-rel]');if(!b)return;const[id,k]=b.dataset.rel.split('|');changeAtt(id,k,null)});
+
+/* ---------- Przygoda: graficzne drzewo (mapa) ---------- */
+let advMode=localStorage.getItem('advMode')||'map',gZoom=+(localStorage.getItem('advZoom')||1);
+const SCOL=['#8f88b3','#f9f002','#05d9e8','#555a66'];
+function setAdvMode(m){advMode=m;localStorage.setItem('advMode',m);$$('#pMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ $('#pL').classList.toggle('hide',m!=='list');$('#pG').classList.toggle('hide',m!=='map');$('#pZoom').classList.toggle('hide',m!=='map');renderPlot()}
+function renderGraph(hit){const W=236,H=84,GX=74,GY=18,GR=34,box=$('#pG');
+ const nodes=[],edges=[];let y0=0,maxX=0;
+ const place=(n,d,top)=>{const ch=advClosed.has(n.id)?[]:kids(n.id);let h=0;const cs=[];
+  for(const k of ch){if(h)h+=GY;const r=place(k,d+1,top+h);cs.push(r);h+=r.h}
+  h=Math.max(H,h);const y=top+h/2-H/2,x=d*(W+GX);maxX=Math.max(maxX,x+W);
+  nodes.push({n,x,y,hidden:advClosed.has(n.id)?kids(n.id).length:0});for(const c of cs)edges.push({a:{x:x+W,y:y+H/2},b:{x:c.x,y:c.y+H/2},n:c.n});return{h,x,y,n}};
+ for(const r of kids('')){const p=place(r,0,y0);y0+=p.h+GR}
+ if(!nodes.length){box.innerHTML=`<p class="mut" style="padding:12px">${plot.length?'':'Pusto. Zacznij od „+ akt / wątek”, potem dodawaj sceny przyciskiem + na kafelku.'}</p>`;return}
+ const Wt=maxX+20,Ht=y0,filt=!!hit;
+ const path=e=>{const mx=(e.a.x+e.b.x)/2;return`M${e.a.x},${e.a.y} C${mx},${e.a.y} ${mx},${e.b.y} ${e.b.x-6},${e.b.y}`};
+ box.innerHTML=`<div class="gsize" style="width:${Wt*gZoom}px;height:${Ht*gZoom}px"><div class="gcanvas" style="width:${Wt}px;height:${Ht}px;transform:scale(${gZoom})">
+  <svg width="${Wt}" height="${Ht}" aria-hidden="true"><defs>${SCOL.map((c,i)=>`<marker id="ar${i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}</defs>
+  ${edges.map(e=>{const s=PSTAT.indexOf(e.n.status||'planowane');return`<path class="ge s${s}" d="${path(e)}" stroke="${SCOL[s]}" marker-end="url(#ar${s})"/>`}).join('')}</svg>
+  ${nodes.map(({n,x,y,hidden})=>{const s=PSTAT.indexOf(n.status||'planowane'),pts=n.points||[],dn=pts.filter(p=>p.done).length,ac=attChangesFor(n.id).length,pub=n.worldId&&world.some(w=>w.id===n.worldId);
+   return`<div class="gn s${s}${filt&&!hit(n)?' dim':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${H}px;--sc:${SCOL[s]}" data-gn="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.title)} – edytuj">
+    <div class="gt"><span class="badge kd">${esc(n.kind||'Scena')}</span><b>${esc(n.title||'bez nazwy')}</b></div>
+    <div class="gm">${n.team?tchip(n.team):''}${n.day?`<span class="chip" style="--c:#f9f002">d.${esc(n.day)}</span>`:''}${n.where?`<span class="chip" style="--c:#9ff7ff">⌖ ${esc(n.where)}</span>`:''}${pts.length?`<span class="mut">✓${dn}/${pts.length}</span>`:''}${ac?`<span class="mut" title="zmiany relacji">⇄${ac}</span>`:''}${pub?'<span class="mut" title="Pokazane graczom">👁</span>':''}</div>
+    <div class="gst">${esc(n.status||'planowane')}</div>
+    <button class="sm gadd" data-add="${esc(n.id)}" title="Dodaj podpunkt" aria-label="Dodaj podpunkt">+</button><button class="sm gpub" data-pub="${esc(n.id)}" title="Pokaż graczom (wpis w Świecie)" aria-label="Pokaż graczom">👁</button>
+    ${kids(n.id).length?`<button class="sm gtog" data-tog="${esc(n.id)}" title="${hidden?'Rozwiń':'Zwiń'}">${hidden?'+'+hidden:'−'}</button>`:''}
+   </div>`}).join('')}
+ </div></div>`}
+$('#pG').addEventListener('click',e=>{const b=e.target.closest('button');
+ if(b?.dataset.add)return editPlot(null,b.dataset.add);
+ if(b?.dataset.pub)return showToPlayers('plot',plot.find(x=>x.id===b.dataset.pub));
+ if(b?.dataset.tog){const id=b.dataset.tog;advClosed.has(id)?advClosed.delete(id):advClosed.add(id);saveClosed();return renderPlot()}
+ const g=e.target.closest('[data-gn]');if(g)editPlot(plot.find(x=>x.id===g.dataset.gn))});
+$('#pG').addEventListener('keydown',e=>{const g=e.target.closest('[data-gn]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();editPlot(plot.find(x=>x.id===g.dataset.gn))}});
+$$('#pMode button').forEach(b=>b.onclick=()=>setAdvMode(b.dataset.m));
+const zoom=z=>{gZoom=Math.round(Math.max(.4,Math.min(1.6,z))*10)/10;localStorage.setItem('advZoom',gZoom);$('#gZ').textContent=Math.round(gZoom*100)+'%';renderPlot()};
+$('#gZm').onclick=()=>zoom(gZoom-.1);$('#gZp').onclick=()=>zoom(gZoom+.1);$('#gZ').onclick=()=>zoom(1);
+$('#gFit').onclick=()=>{const c=$('#pG .gcanvas');if(!c)return;zoom(Math.min(1,($('#pG').clientWidth-10)/c.offsetWidth))};
+
+/* ---------- „Pokaż graczom”: NPC albo scena jako wpis w Świecie (bez sekretów MG) ---------- */
+async function showToPlayers(type,o){if(!GM)return;const tl=teamList(),ex=o.worldId&&world.find(w=>w.id===o.worldId);
+ const txt=type==='npc'?[o.role&&'Kim jest: '+o.role,o.faction&&'Frakcja: '+o.faction,o.where&&'Gdzie bywa: '+o.where,o.desc].filter(Boolean).join('\n')
+  :[o.where&&'Miejsce: '+o.where,o.day&&'Dzień kampanii: '+o.day,o.result].filter(Boolean).join('\n');
+ const r=await form(ex?'Zaktualizuj wpis w Świecie':'Pokaż graczom – nowy wpis w Świecie',[
+  ['title','Nazwa widoczna dla graczy',ex?.title||o.name||o.title||''],['kind','Rodzaj',ex?.kind||(type==='npc'?'Postać niezależna':'Wydarzenie'),'select',KINDS],
+  ['status','Stan',ex?.status||(type==='npc'?(o.status&&o.status!=='żyje'?o.status:''):''),],
+  ['text','Co wiedzą gracze (sekrety i notatki MG nie są kopiowane – popraw tekst według uznania)',ex&&!ex.text.startsWith(txt)?ex.text:txt,'area'],
+  ['vis','Widoczne tylko dla (nic nie zaznaczone = wszystkie drużyny)',ex?ex.vis||[]:(o.team?[o.team]:[]),'checks',tl.map(t=>[t.id,t.name])],
+  ['why','Wpis do kroniki',ex?'MG uzupełnił informacje':'Bohaterowie dowiedzieli się o tym']]);
+ if(!r||r==='del')return;if(!r.title.trim())return info('Brak nazwy','Wpis świata musi mieć nazwę.');
+ const id=ex?.id||rid(),prev=ex?strip(ex):{hist:[]},by=o.team||'MG';
+ await S.put('world/'+id,{...prev,title:r.title.trim(),kind:r.kind,status:r.status,text:r.text,vis:r.vis,lastTeam:by,
+  hist:[...(prev.hist||[]),{t:Date.now(),team:by,text:r.why||'Ujawnione przez MG',day:team(by).day||''}].slice(-60)});
+ chronAdd({team:by,entry:id,title:r.title.trim(),text:r.why||'Ujawnione przez MG',status:'zatwierdzona',gm:true});
+ if(o.worldId!==id)await(type==='npc'?putNpc:putPlot)({...o,worldId:id});
+ toast('Wpis jest w zakładce „Świat”.')}
+
+/* ---------- Notatki: wspólna księga drużyny i prywatny notatnik ---------- */
+let book=[],pnotes=[],bookEdit=null,bookPend=null,bookAdd=null,noteT=null,noteDirty=false,bookDirty=false;
+const MAXTXT=150000;
+const hue=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const canDel=b=>GM||b.by===ME?.id;
+function renderBook(force){const ed=$('#bookL .bked');if(!force&&ed&&ed.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){bookDirty=true;return}
+ $('#bTeam').innerHTML=TEAM?tchip(TEAM):'';
+ if(bookAdd&&book.some(b=>b.id===bookAdd)){bookAdd=null;$('#bookF').reset();toast('Dodano do księgi.')}
+ if(bookPend){const c=book.find(b=>b.id===bookPend.id);if(!c||(c.rev||1)>bookPend.base)bookPend=null}
+ const q=$('#bQ').value.toLowerCase(),l=book.filter(b=>!q||((b.title||'')+' '+(b.text||'')).toLowerCase().includes(q)).sort((a,b)=>(a.o||a.t)-(b.o||b.t));
+ $('#bookL').innerHTML=!TEAM?'<p class="mut">Księga należy do drużyny – wybierz drużynę albo poproś MG o przydział.</p>':l.map(b=>{
+  if(bookEdit?.id===b.id)return`<article class="bk bked" style="--h:${hue(b.by)}">
+   ${bookEdit.conflict!=null?`<p class="err">Ktoś zmienił ten fragment, gdy go edytowałeś. Aktualna wersja jest niżej – połącz teksty i zapisz.</p><pre class="bconf">${esc(bookEdit.conflict)}</pre>`:''}
+   <label>Tytuł (opcjonalnie)<input data-be="title" maxlength="120" value="${esc(bookEdit.title)}"></label>
+   <label>Tekst<textarea data-be="text" rows="12">${esc(bookEdit.text)}</textarea></label>
+   <div class="tools"><button class="pri sm" data-bsave="${esc(b.id)}">Zapisz</button><button class="sm" data-bx>Anuluj</button></div></article>`;
+  const eds=b.eds||[],long=(b.text||'').length>1800;
+  return`<article class="bk" style="--h:${hue(b.by)}">${b.title?`<h3>${esc(b.title)}</h3>`:''}
+   <div class="bt${long?' long':''}">${esc(b.text)}</div>${long?'<button class="lnk" data-bmore>Pokaż całość</button>':''}
+   <footer><span><span class="who" style="--h:${hue(b.by)}">✎ ${esc(b.byName||'?')}</span> ${fmtT(b.t)}</span>
+   ${eds.length?`<span>· edytowali: ${eds.map(e=>`<span class="who" style="--h:${hue(e.uid)}">${esc(e.name)}</span> <span class="mut">${fmtT(e.t)}</span>`).join(', ')}</span>`:''}</footer>
+   <div class="tools"><button class="sm" data-bed="${esc(b.id)}">Edytuj</button>${canDel(b)?`<button class="sm" data-bdel="${esc(b.id)}">Usuń</button>`:''}</div></article>`}).join('')
+  ||'<p class="mut">Księga jest pusta. Dopisz pierwszy fragment poniżej – np. notatki z ostatniej sesji albo wklejony tekst z pliku.</p>';
+ $('#bCount').textContent=book.length?`${book.length} fragm. · ${(n=>n<1000?n+' znaków':Math.round(n/1000)+' tys. znaków')(book.reduce((a,b)=>a+(b.text||'').length,0))}`:''}
+$('#bookL').addEventListener('input',e=>{const k=e.target.dataset.be;if(k&&bookEdit)bookEdit[k]=e.target.value});
+$('#bookL').addEventListener('focusout',()=>setTimeout(()=>{if(bookDirty&&!$('#bookL').contains(document.activeElement)){bookDirty=false;renderBook()}},50));
+$('#bookL').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('bmore' in d){b.previousElementSibling.classList.remove('long');b.remove();return}
+ if(d.bed){const x=book.find(y=>y.id===d.bed);bookEdit={id:x.id,title:x.title||'',text:x.text||'',base:x.rev||1};bookDirty=false;renderBook(1);$('#bookL [data-be=text]')?.focus();return}
+ if('bx' in d){bookEdit=null;bookDirty=false;return renderBook(1)}
+ if(d.bsave){if(bookEdit.text.length>MAXTXT)return toast('Tekst jest za długi (limit ok. 150 tys. znaków na fragment).');
+  bookPend={...bookEdit};bookEdit=null;bookDirty=false;send({op:'put',coll:tp('book'),id:bookPend.id,base:bookPend.base,doc:{title:bookPend.title,text:bookPend.text}});return renderBook(1)}
+ if(d.bdel){const x=book.find(y=>y.id===d.bdel);if(await ask('Usunąć fragment?',`„${esc(x.title||(x.text||'').slice(0,60))}” zniknie z księgi drużyny.`))S.del(tp('book')+'/'+x.id)}});
+function bookConflict(msg){if(!bookPend)return false;const c=book.find(b=>b.id===bookPend.id);
+ bookEdit={...bookPend,base:c?.rev||1,conflict:/zmienił/.test(msg)&&c?c.text:null};bookPend=null;renderBook(1);return true}
+$('#bookF').addEventListener('submit',e=>{e.preventDefault();if(noTeam())return;const f=e.target,text=f.text.value;
+ if(!text.trim())return toast('Wpisz albo wklej tekst.');if(text.length>MAXTXT)return toast('Tekst jest za długi – podziel go na kilka fragmentów (limit ok. 150 tys. znaków).');
+ bookAdd=rid();send({op:'put',coll:tp('book'),id:bookAdd,doc:{title:f.title.value.trim(),text}})});
+async function readTxt(input){const f=input.files[0];input.value='';if(!f)return null;
+ if(f.size>MAXTXT*2){toast('Plik jest za duży – limit ok. 150 tys. znaków.');return null}
+ const text=await f.text();if(text.includes('\u0000'))return toast('To nie wygląda na plik tekstowy.'),null;return{text,name:f.name.replace(/\.[^.]+$/,'')}}
+$('#bFile').onchange=async e=>{const t=await readTxt(e.target);if(!t)return;const ta=$('#bookF').text;ta.value=(ta.value?ta.value+'\n\n':'')+t.text;
+ if(!$('#bookF').title.value)$('#bookF').title.value=t.name;toast('Wczytano plik – sprawdź tekst i kliknij „Dodaj do księgi”.')};
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const fname=s=>String(s).replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'').slice(0,40)||'notatki';
+$('#bDown').onclick=()=>{if(!book.length)return toast('Księga jest pusta.');
+ download(`ksiega-${fname(GAME?.name)}-${fname(team(TEAM).name)}.txt`,book.slice().sort((a,b)=>(a.o||a.t)-(b.o||b.t)).map(b=>`${b.title?'## '+b.title+'\n':''}[wpisał: ${b.byName} ${fmtT(b.t)}${(b.eds||[]).length?'; edytowali: '+b.eds.map(e=>e.name).join(', '):''}]\n${b.text}`).join('\n\n----------\n\n'))};
+$('#bQ').oninput=()=>renderBook();
+
+function renderNotes(){const mine=pnotes.find(n=>n.id===ME?.id);
+ if(document.activeElement!==$('#myNote')&&!noteDirty){$('#myNote').value=mine?.text||'';$('#myNoteS').textContent=mine?'zapisano '+fmtT(mine.t):''}
+ if(!GM)return;const pl=members.filter(m=>!m.gm),v=$('#pnWho').value;
+ $('#pnWho').innerHTML=pl.map(m=>{const n=pnotes.find(x=>x.id===m.id);return`<option value="${esc(m.id)}" ${m.id===v?'selected':''}>${esc(m.login)}${n?` (${Math.round((n.text||'').length/100)/10} tys. zn.)`:' – brak notatek'}</option>`}).join('')||'<option value="">— brak graczy —</option>';
+ const n=pnotes.find(x=>x.id===$('#pnWho').value);
+ $('#pnView').textContent=n?.text||'Ten gracz nie ma jeszcze notatek.';$('#pnT').textContent=n?'ostatnia zmiana '+fmtT(n.t):''}
+function saveNote(){clearTimeout(noteT);if(!noteDirty||!GAME)return;const t=$('#myNote').value;
+ if(t.length>MAXTXT){$('#myNoteS').textContent='za długie – limit ok. 150 tys. znaków, nie zapisano';return}
+ noteDirty=false;S.put('pnotes/'+ME.id,{text:t});$('#myNoteS').textContent='zapisano '+fmtT(Date.now())}
+$('#myNote').oninput=()=>{noteDirty=true;$('#myNoteS').textContent='zapisuję…';clearTimeout(noteT);noteT=setTimeout(saveNote,1500)};
+$('#myNote').onblur=saveNote;
+$('#nFile').onchange=async e=>{const t=await readTxt(e.target);if(!t)return;const ta=$('#myNote');ta.value=(ta.value?ta.value+'\n\n':'')+t.text;noteDirty=true;saveNote()};
+$('#nDown').onclick=()=>download(`moje-notatki-${fname(GAME?.name)}.txt`,$('#myNote').value);
+$('#pnWho').onchange=()=>renderNotes();
+$('#pnDown').onclick=()=>{const n=pnotes.find(x=>x.id===$('#pnWho').value);if(n)download(`notatki-${fname(members.find(m=>m.id===n.id)?.login)}.txt`,n.text||'')};
+addEventListener('beforeunload',saveNote);
 
 /* ---------- efekty ekranu (ustawia MG) ---------- */
 function renderFx(){const f={...FX.DEF,...(GAME?.fx||{})};

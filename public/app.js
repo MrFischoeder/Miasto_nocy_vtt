@@ -1,0 +1,404 @@
+'use strict';
+{
+/* ---------- stałe ---------- */
+const LV=['D','C','B','A'],SZ={D:6,C:8,B:10,A:12};
+const ATTR={Cialo:'Ciało',Refleks:'Refleks',Umysl:'Umysł',Psyche:'Psyche'};
+const SK={Cialo:['Atletyka','Impet','Szybkość','Wytrzymałość'],Umysl:['Wiedza','Percepcja','Przetrwanie','Technika'],Psyche:['Charyzma','Empatia','Opanowanie','Siła Woli'],Refleks:['Kierowanie','Sprawność','Strzelanie','Walka Wręcz']};
+const ROLES=['Nomada','Solo','Fixer','Technik','Medtechnik','Korp','Glina','Punk','Netrunner','Rocker','Inna'];
+const TRADE=[['Tanie (do 1 000 e$)',1],['Codzienne (do 2 000 e$)',2],['Drogie (do 5 000 e$)',3],['Premium (do 10 000 e$)',4],['Kosztowne (do 50 000 e$)',5],['Bardzo kosztowne (do 100 000 e$)',6],['Luksusowe (pow. 100 000 e$)',7]];
+const AVAIL=['od ręki','po godzinie','po kilku godzinach','tego samego dnia','kolejnego dnia','w następnym tygodniu','nigdy'];
+const W=24,H=16;let CS=34;
+const COLORS=['#ff2a6d','#05d9e8','#b14cff','#f9a602','#39ff88','#3d7bff','#ff6ac1','#6b6b8a'];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- połączenie z serwerem ---------- */
+let ws=null,ME=null,GAME=null,GM=false,CANW=true,cache={},qn=0,live=false,wantGame=null,retry=0;
+const subs=new Set(),pend={};
+const sp=p=>{const i=p.lastIndexOf('/');return[p.slice(0,i),p.slice(i+1)]};
+function subscribe(path,fn){const s={path,fn};subs.add(s);fn(cache[path]||{});return()=>subs.delete(s)}
+function emit(path){for(const s of[...subs])if(s.path===path)s.fn(cache[path]||{})}
+function send(m){if(ws&&ws.readyState===1){ws.send(JSON.stringify(m));return true}toast('Brak połączenia z serwerem – zmiana nie została zapisana.');return false}
+const S={
+ col(path,fn,lim){return subscribe(path,o=>{let a=Object.entries(o).map(([id,v])=>({...v,id}));if(lim)a=a.sort((x,y)=>(y.t||0)-(x.t||0)).slice(0,lim);fn(a)})},
+ doc(path,fn){const[c,i]=sp(path);return subscribe(c,o=>fn(o[i]||null))},
+ put(path,obj){const[c,i]=sp(path);const doc=JSON.parse(JSON.stringify(obj));delete doc.id;delete doc.rt;
+  if(c!=='chars'){(cache[c]??={})[i]=doc;emit(c)}send({op:'put',coll:c,id:i,doc:{...doc,...(obj.rt?{rt:obj.rt}:{})}});return Promise.resolve()},
+ del(path){const[c,i]=sp(path);if(cache[c])delete cache[c][i];emit(c);send({op:'del',coll:c,id:i});return Promise.resolve()}};
+function R(dice){return new Promise((ok,bad)=>{const q=++qn;pend[q]={ok,bad};if(!send({op:'roll',q,dice})){delete pend[q];return bad(new Error('offline'))}
+ setTimeout(()=>{if(pend[q]){delete pend[q];bad(new Error('timeout'))}},8000)})}
+let toastT=null;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),4500)}
+function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');let opened=false;
+ ws.onopen=()=>{opened=true;retry=0;live=true;$('#mode').textContent='połączono';$('#mode').className='badge on';
+  if(wantGame)send({op:'open',game:wantGame});else send({op:'lobby'})};
+ ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}onMsg(m)};
+ ws.onclose=async()=>{live=false;$('#mode').textContent='rozłączono – łączę ponownie';$('#mode').className='badge';
+  if(!opened){const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(j&&!j.user)return showAuth()}
+  setTimeout(connect,Math.min(10000,1000*2**retry++))}}
+function onMsg(m){
+ if(m.op==='snap'){ME=m.me;GAME=m.game;GM=!!GAME&&GAME.gm===ME.id;cache=m.colls||{};
+  if(GAME){wantGame=GAME.id;try{history.replaceState(null,'','#gra-'+GAME.id)}catch(e){}showScreen('game')}else{wantGame=null;try{history.replaceState(null,'',location.pathname)}catch(e){}showScreen('lobby')}
+  roleUI();pickTeam();attach();for(const k of new Set([...subs].map(s=>s.path)))emit(k);renderTeams();renderLobby();return}
+ if(m.op==='upd'){const c=cache[m.coll]??={};if(m.doc)c[m.id]=m.doc;else delete c[m.id];emit(m.coll);if(m.coll==='chars')renderLobby();return}
+ if(m.op==='rolled'){const p=pend[m.q];if(p){delete pend[m.q];p.ok({vals:m.vals,token:m.token})}return}
+ if(m.op==='lobby'){games=m.games||[];renderLobby();return}
+ if(m.op==='created'){wantGame=m.game;send({op:'open',game:m.game});return}
+ if(m.op==='kick'){wantGame=null;if(m.msg)toast(m.msg);return}
+ if(m.op==='err'){toast(m.msg);return}}
+let games=[];
+/* ---------- drużyny (grupy w grze) ---------- */
+let TEAM=null;
+const tp=n=>'g/'+(TEAM||'_')+'/'+n;
+let teams=[],world=[],chron=[],gunsub=[];
+const KINDS=['Lokacja','Frakcja','Postać niezależna','Wydarzenie','Zasób','Wątek'];
+const col=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#8f88b3';
+const teamList=()=>teams.slice().sort((a,b)=>(a.created||0)-(b.created||0)||(a.name||'').localeCompare(b.name||''));
+const team=id=>id==='MG'?{id,name:'Mistrz Gry',color:'#f9f002'}:teamList().find(t=>t.id===id)||{id,name:'(usunięta drużyna)',color:'#8f88b3'};
+const tchip=id=>{const t=team(id);return`<span class="chip" style="--c:${col(t.color)}">${esc(t.name)}</span>`};
+const fmtT=t=>new Date(t).toLocaleString('pl',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const lsKey=()=>'mn-team-'+(GAME?.id||'');
+function pickTeam(){teams=Object.entries(cache.groups||{}).map(([id,v])=>({...v,id}));const l=teamList();
+ let t=TEAM;try{t=localStorage.getItem(lsKey())||t}catch(e){}
+ if(!l.some(x=>x.id===t)){const mine=Object.values(cache.chars||{}).find(c=>c.owner===ME?.id&&c.game===GAME?.id&&c.group);t=mine&&l.some(x=>x.id===mine.group)?mine.group:l[0]?.id||null}
+ TEAM=t}
+/* ---------- stan ---------- */
+let chars=[],toks=[],logs=[],map={cells:'',scene:''},ini={list:[],cur:-1,round:0},unsub=[];
+let cur=null,lastRoll=null,brush='';
+const byId=id=>chars.find(c=>c.id===id);
+function attach(){unsub.forEach(f=>f&&f());unsub=[
+ S.col(tp('toks'),a=>{toks=a;renderMap();renderIni()}),
+ S.col(tp('log'),a=>{logs=a;renderLog()},60),
+ S.doc(tp('table/map'),d=>{map=d||{cells:'',scene:''};renderMap()}),
+ S.doc(tp('table/init'),d=>{ini=d||{list:[],cur:-1,round:0};renderIni()})]}
+
+/* ---------- kości ---------- */
+const up=l=>LV[Math.min(3,LV.indexOf(l)+1)],dn=l=>LV[LV.indexOf(l)-1];
+function pool(attr,skill,mod){let a=attr,s=skill||'',x=0;
+ for(;mod>0;mod--){if(!s)s='D';else if(s!=='A')s=up(s);else if(a!=='A')a=up(a);else x++}
+ for(;mod<0;mod++){if(s&&s!=='D')s=dn(s);else if(s)s='';else if(a!=='D')a=dn(a);else x--}
+ return{dice:[a,s].filter(Boolean),x}}
+function parsePool(t){t=(t||'').toUpperCase().replace(/\s/g,'');const m=t.match(/^([ABCD]*)([+-]\d+)?$/);if(!m)return null;return{dice:[...m[1]],x:+(m[2]||0)}}
+const d=n=>1+Math.floor(Math.random()*n);
+function score(vals,x){let s=x,f=0;vals.forEach(v=>{s+=v.v>=10?2:v.v>=6?1:0;if(v.v===1)f++});return{s:Math.max(0,s),f}}
+async function rollPool(p){const r=await R(p.dice);return{vals:r.vals,x:p.x,rt:[r.token],...score(r.vals,p.x)}}
+function cufPool(c,extra=0){const sw=c.skills?.['Siła Woli']||'',op=c.skills?.['Opanowanie']||'';
+ const best=LV.indexOf(sw)>=LV.indexOf(op)?sw:op;return pool(c.attr?.Psyche||'C',best,extra-(c.cufPen||0))}
+async function log(e){e.t=Date.now();e.uid=ME?.id;e.who=e.who||(byId($('#who').value)?.name)||(GM?'MG':ME?.login)||'?';const id=e.t.toString(36)+rid();await S.put(tp('log/')+id,e);e.id=id;return e}
+function diceHtml(vals,fresh){return vals.map(v=>`<span class="d ${v.v>=10?'s2':v.v>=6?'s1':v.v===1?'f':''} ${fresh?'new':''}"><small>k${esc(SZ[v.l])}</small>${esc(v.v)}</span>`).join('')}
+
+/* ---------- tacka ---------- */
+function fillSelects(){
+ $('#rA').innerHTML=Object.entries(ATTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+ fillSkills();$('#tC').innerHTML=TRADE.map((t,i)=>`<option value="${i}">${esc(t[0])} – ${t[1]} s.</option>`).join('');
+ $('#tradeL').innerHTML=TRADE.map(t=>`<li>${esc(t[0])}: ${t[1]} sukces(y)</li>`).join('')+`<li>Każdy brakujący sukces przesuwa dostępność: ${AVAIL.join(' → ')}.</li>`}
+function fillSkills(){const a=$('#rA').value;$('#rS').innerHTML='<option value="">— bez umiejki —</option>'+Object.values(SK).flat().map(s=>`<option ${SK[a].includes(s)?'':'class="mut"'}>${s}</option>`).join('');talentHint()}
+function talentHint(){const c=byId($('#who').value),s=$('#rS').value;
+ const t=(c?.talents||[]).filter(t=>t.skill===s);
+ $('#rT').innerHTML=t.length?'Talenty: '+t.map(t=>`<label style="display:inline-flex;gap:4px;margin-right:10px;color:var(--ink)"><input type="checkbox" class="tal" value="${+t.lvl||0}" style="width:auto;min-height:0"> ${esc(t.name)} +${esc(t.lvl)}</label>`).join(''):''}
+$('#rA').onchange=fillSkills;$('#rS').onchange=talentHint;
+const noTeam=()=>{if(TEAM)return false;info('Brak drużyny',GM?'Dodaj drużynę w zakładce „Kampania”.':'MG nie przydzielił jeszcze twojej postaci do drużyny w tej grze.');return true};
+async function doRoll(label,p,extra){if(noTeam())return null;try{const r=await rollPool(p);
+ if(extra){const e=await rollPool(extra);r.vals.push(...e.vals);r.x+=e.x;r.rt.push(...e.rt);Object.assign(r,score(r.vals,r.x))}
+ const e=await log({label,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt});lastRoll=e;$('#push').disabled=false;showLast(e);return e}catch(err){toast('Rzut się nie udał – brak połączenia z serwerem.');return null}}
+function showLast(e){$('#last').innerHTML=`<div class="dice">${diceHtml(e.vals,true)}${e.x?`<span class="d s1">${e.x>0?'+':''}${esc(e.x)}</span>`:''}</div><div class="res">${e.s?`<span class="x">${e.s}</span> sukces${e.s===1?'':'y'}`:'Porażka'}${e.f?` · ${e.f} pech`:''}</div>${e.note?`<div class="mut">${esc(e.note)}</div>`:''}`}
+function trayPool(){const c=byId($('#who').value),a=$('#rA').value,s=$('#rS').value;
+ const tal=$$('.tal:checked').reduce((n,i)=>n+ +i.value,0);
+ return pool(c?.attr?.[a]||'C',s?(c?.skills?.[s]||''):'',+$('#rM').value+tal)}
+$('#roll').onclick=()=>{const a=$('#rA').value,s=$('#rS').value;const ex=$('#rX').value.trim()?parsePool($('#rX').value):null;
+ if($('#rX').value.trim()&&!ex)return info('Zła pula','Wpisz np. „B+1”, „CC” albo „AA+2”.');
+ doRoll(($('#rL').value||ATTR[a]+(s?' + '+s:'')),trayPool(),ex)};
+$('#push').onclick=async()=>{if(!lastRoll)return;const keep=v=>v.v>=6||v.v===1;const re=lastRoll.vals.filter(v=>!keep(v));
+ try{const r=re.length?await R(re.map(v=>v.l)):{vals:[],token:null};let k=0;const vals=lastRoll.vals.map(v=>keep(v)?v:r.vals[k++]);
+ const sc=score(vals,lastRoll.x);const e=await log({label:'Forsowane: '+lastRoll.label,vals,x:lastRoll.x,...sc,rt:[...lastRoll.rt,r.token].filter(Boolean),note:'Forsowanie – skutki pechów rozstrzyga MG.'});lastRoll=null;$('#push').disabled=true;showLast(e)}catch(err){toast('Brak połączenia z serwerem.')}};
+$('#ammoR').onclick=async()=>{const n=Math.min(20,+$('#ammo').value);if(n<1||noTeam())return;let r;try{r=await R(Array(n).fill('D'))}catch(e){return toast('Brak połączenia z serwerem.')}const vals=r.vals;
+ const six=vals.filter(v=>v.v===6).length;const e=await log({kind:'ammo',rt:[r.token],label:'Kości amunicji ×'+n,vals,x:0,s:six,f:0,note:six?`${six}× szóstka: dodatkowe trafienia przy udanym strzale; cel testuje CUF (przygwożdżenie).`:'Brak szóstek.'});showLast(e)};
+const PRE={cuf:['Psyche','Opanowanie'],shot:['Refleks','Strzelanie'],melee:['Refleks','Walka Wręcz'],diag:['Psyche','Empatia'],surg:['Umysl','Technika'],trade:['Umysl','Wiedza']};
+$$('[data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p,c=byId($('#who').value);
+ if(k==='cuf'){if(!c)return info('Brak postaci','Wybierz postać w „Gram jako”.');return doRoll('Test CUF',cufPool(c))}
+ $('#rA').value=PRE[k][0];fillSkills();$('#rS').value=PRE[k][1];talentHint();$('#rL').value=b.textContent});
+
+/* ---------- dziennik ---------- */
+function renderLog(){$('#log').innerHTML=logs.length?logs.map(e=>`<div class="le ${e.s?'ok':''}"><b>${esc(e.who)}</b> · ${esc(e.label)} ${(e.vals||[]).length?(e.ok?'<span class="chip ok" title="Wynik wylosowany przez serwer">✓</span>':'<span class="chip bad" title="Wynik nie pochodzi z serwera">?</span>'):''} <span class="mut">${new Date(e.t).toLocaleTimeString('pl',{hour:'2-digit',minute:'2-digit'})}</span>
+ <div class="dice">${diceHtml(e.vals||[])}${e.x?`<span class="d s1">${e.x>0?'+':''}${esc(e.x)}</span>`:''}</div>
+ <div><b>${esc(e.s)}</b> sukc.${e.f?` · ${esc(e.f)} pech`:''}${e.note?` — <span class="mut">${esc(e.note)}</span>`:''}</div></div>`).join(''):'<p class="mut">Jeszcze nikt nie rzucał.</p>'}
+$('#clrLog').onclick=async()=>{if(await ask('Wyczyścić dziennik?','Usunie ostatnie wpisy dla wszystkich.'))for(const e of logs)await S.del(tp('log/')+e.id)};
+
+/* ---------- karta postaci ---------- */
+const maxH=c=>Math.ceil((SZ[c.attr.Cialo]+SZ[c.attr.Refleks])/4)+(+c.hitsMod||0);
+const maxS=c=>Math.ceil((SZ[c.attr.Umysl]+SZ[c.attr.Psyche])/4)+(+c.stressMod||0);
+function blank(){return{name:'Nowa postać',role:'Solo',color:COLORS[chars.length%COLORS.length],attr:{Cialo:'B',Refleks:'A',Umysl:'B',Psyche:'C'},skills:{},talents:[],cyber:[],dmg:0,stress:0,cufPen:0,rep:1,repUsed:0,xp:0,hitsMod:0,stressMod:0,gear:'',notes:''}}
+const mineC=c=>c.owner===ME?.id;
+const inTeam=c=>!!GAME&&c.game===GAME.id&&c.group===TEAM;
+const editable=c=>!!c&&(mineC(c)||(GM&&!!GAME&&c.game===GAME.id));
+function renderChars(){const grp=chars.filter(inTeam).sort((a,b)=>mineC(b)-mineC(a));
+ const pickL=GAME?(GM?chars:chars.filter(c=>mineC(c)||inTeam(c))):chars.filter(mineC);
+ const lab=c=>esc(c.name)+(mineC(c)?'':' ('+esc(c.ownerLogin)+')')+(GAME&&c.game!==GAME.id?' – poza grą':GAME&&c.group!==TEAM?' – inna drużyna':'');
+ const w=$('#who').value,p=$('#pick').value;
+ $('#who').innerHTML='<option value="">'+(GM?'MG':'—')+'</option>'+grp.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+ $('#who').value=grp.some(c=>c.id===w)?w:(GM?'':(grp.find(mineC)?.id||''));
+ $('#pick').innerHTML=pickL.map(c=>`<option value="${esc(c.id)}">${lab(c)}</option>`).join('')||'<option value="">—</option>';
+ cur=pickL.some(c=>c.id===p)?p:(pickL.some(c=>c.id===cur)?cur:(pickL.find(mineC)?.id||pickL[0]?.id||null));if(cur)$('#pick').value=cur;
+ $('#ally').innerHTML='<option value="">brak</option>'+grp.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+ renderSheet();talentHint();renderMap()}
+$('#pick').onchange=()=>{cur=$('#pick').value;renderSheet()};
+$('#who').onchange=talentHint;
+function lvlSel(v,path,empty){return`<select data-k="${path}">${empty?'<option value="">–</option>':''}${LV.slice().reverse().map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</select>`}
+let sheetDirty=false;$('#sheet').addEventListener('focusout',()=>setTimeout(()=>{if(sheetDirty&&!$('#sheet').contains(document.activeElement)){sheetDirty=false;renderSheet()}},50));
+function renderSheet(){const ae=document.activeElement;if(ae&&$('#sheet').contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.type!=='checkbox'){sheetDirty=true;return}const c=byId(cur);
+ $('#delC').disabled=!c||!mineC(c);$('#tokC').classList.toggle('hide',!GAME);
+ if(!c){$('#sheet').innerHTML='<p class="mut">Utwórz pierwszą postać przyciskiem „nowa postać”.</p>';return}
+ const used=Object.values(c.skills||{}).reduce((n,l)=>n+(l?LV.indexOf(l)+1:0),0);const mh=maxH(c),ms=maxS(c),cp=cufPool(c);
+ $('#sheet').innerHTML=`<div class="row">
+ <div><label>Imię / ksywa</label><input data-k="name" value="${esc(c.name)}"></div>
+ <div><label>Rola</label><select data-k="role">${ROLES.map(r=>`<option ${r===c.role?'selected':''}>${r}</option>`).join('')}</select></div>
+ <div class="f0"><label>Kolor</label><input data-k="color" type="color" value="${esc(c.color)}" style="width:60px;padding:2px"></div>
+ <div class="f0"><label>PD</label><input data-k="xp" type="number" value="${esc(c.xp)}" style="width:90px"></div>
+ <div class="f0"><label>Reputacja</label><input data-k="rep" type="number" min="0" value="${esc(c.rep)}" style="width:80px"></div></div>
+ <div class="sheet" style="margin-top:12px">${Object.entries(ATTR).map(([k,n])=>`<div class="attr"><h3>${n} ${lvlSel(c.attr[k],'attr.'+k)}</h3>
+ ${SK[k].map(s=>`<div class="sk"><span>${s}</span><span>${lvlSel(c.skills?.[s]||'','skills.'+s,true)} <button class="sm" data-r="${k}|${s}" title="Rzuć">k</button></span></div>`).join('')}</div>`).join('')}</div>
+ <p class="mut">Podniesienia umiejek: <b>${used}</b> / 16 przy tworzeniu.</p>
+ <div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
+ <div class="card"><h3>Obrażenia ${mh-c.dmg}/${mh}</h3><div class="meter" data-m="dmg">${Array.from({length:mh},(_, i)=>`<i class="${i<c.dmg?'x':''}" data-i="${i}" title="rana"></i>`).join('')}</div>
+ <h3 style="margin-top:10px">Stres ${ms-c.stress}/${ms}</h3><div class="meter" data-m="stress">${Array.from({length:ms},(_, i)=>`<i class="${i<c.stress?'x':''}" data-i="${i}"></i>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><div><label>± borgizacje (obr.)</label><input data-k="hitsMod" type="number" value="${esc(c.hitsMod)}"></div><div><label>± stres</label><input data-k="stressMod" type="number" value="${esc(c.stressMod)}"></div></div></div>
+ <div class="card"><h3>CUF: ${cp.dice.join('+')||'–'}${cp.x?(cp.x>0?'+':'')+cp.x:''}</h3><p class="mut">Spadki CUF po przygwożdżeniu: <b>${esc(c.cufPen||0)}</b></p>
+ <div class="tools"><button class="sm" data-cuf="1">−1 poziom</button><button class="sm" data-cuf="-1">+1 poziom</button><button class="sm" data-cuf="0">odnów</button></div>
+ <p class="mut">Reputacja w tej sesji: wydane ${esc(c.repUsed||0)} z ${esc(c.rep||0)}</p></div>
+ <div class="card"><h3>Talenty</h3><p class="mut">Talent dodaje poziomy do rzutu na wskazaną umiejkę (zaznaczasz go na tacce).</p>
+ <table>${(c.talents||[]).map((t,i)=>`<tr><td><input data-t="${i}|name" value="${esc(t.name)}"></td><td style="width:70px"><input data-t="${i}|lvl" type="number" value="${esc(t.lvl)}"></td><td><select data-t="${i}|skill"><option value="">—</option>${Object.values(SK).flat().map(s=>`<option ${s===t.skill?'selected':''}>${s}</option>`).join('')}</select></td><td><button class="sm" data-tx="${i}">×</button></td></tr>`).join('')}</table>
+ <button class="sm" id="addT" style="margin-top:6px">+ talent</button></div>
+ <div class="card"><h3>Cybernetyka</h3><table>${(c.cyber||[]).map((t,i)=>`<tr><td><input data-c="${i}|name" value="${esc(t.name)}"></td><td style="width:80px"><input data-c="${i}|p" type="number" title="punkty cyberpsychozy" value="${esc(t.p)}"></td><td><button class="sm" data-cp="${i}" title="Test cyberpsychozy">test</button></td><td><button class="sm" data-cx="${i}">×</button></td></tr>`).join('')}</table>
+ <button class="sm" id="addCy" style="margin-top:6px">+ wszczep</button></div>
+ <div class="card"><h3>Sprzęt</h3><textarea data-k="gear">${esc(c.gear)}</textarea></div>
+ <div class="card"><h3>Notatki, fobie, uzależnienia</h3><textarea data-k="notes">${esc(c.notes)}</textarea></div></div>`;
+ const info2=`<p class="mut">Właściciel: <b>${esc(c.ownerLogin)}</b> · ${c.game?`gra „${esc(c.gameName)}”, drużyna „${esc(c.groupName||'—')}”`:'nieprzydzielona do żadnej gry'}${editable(c)?'':' · tylko podgląd'}</p>`;
+ $('#sheet').innerHTML=info2+`<fieldset class="ro" ${editable(c)?'':'disabled'}>`+$('#sheet').innerHTML+'</fieldset>'}
+function save(c){if(!editable(byId(c.id))&&byId(c.id))return toast('To nie twoja postać.');S.put('chars/'+c.id,(({id,...r})=>r)(c))}
+const clone=c=>JSON.parse(JSON.stringify(c));
+$('#sheet').addEventListener('change',e=>{const c=clone(byId(cur));if(!c)return;const t=e.target;
+ if(t.dataset.k){const[a,b]=t.dataset.k.split('.');const v=t.type==='number'?+t.value:t.value;if(b)(c[a]??={})[b]=v;else c[a]=v}
+ else if(t.dataset.t){const[i,k]=t.dataset.t.split('|');c.talents[i][k]=k==='lvl'?+t.value:t.value}
+ else if(t.dataset.c){const[i,k]=t.dataset.c.split('|');c.cyber[i][k]=k==='p'?+t.value:t.value}else return;save(c)});
+$('#sheet').addEventListener('click',e=>{const t=e.target,c0=byId(cur);if(!c0||t.closest('fieldset[disabled]'))return;const c=clone(c0);
+ const m=t.closest('[data-m]');if(m&&t.dataset.i){const k=m.dataset.m,i=+t.dataset.i;c[k]=c[k]===i+1?i:i+1;return save(c)}
+ if(t.dataset.r){const[a,s]=t.dataset.r.split('|');$('#who').value=c.id;$('#rA').value=a;fillSkills();$('#rS').value=s;talentHint();$('#rL').value='';$('#roll').focus();return}
+ if(t.dataset.cuf!==undefined){const v=+t.dataset.cuf;c.cufPen=v?Math.max(0,(c.cufPen||0)+v):0;return save(c)}
+ if(t.id==='addT'){c.talents.push({name:'Talent',lvl:1,skill:''});return save(c)}
+ if(t.id==='addCy'){c.cyber.push({name:'Wszczep',p:1});return save(c)}
+ if(t.dataset.tx){c.talents.splice(+t.dataset.tx,1);return save(c)}
+ if(t.dataset.cx){c.cyber.splice(+t.dataset.cx,1);return save(c)}
+ if(t.dataset.cp){$('#who').value=c.id;$('#cpP').value=c.cyber[+t.dataset.cp].p;cyberTest(c.cyber[+t.dataset.cp].name)}});
+$('#newC').onclick=async()=>{const c={...blank(),id:rid()};cur=c.id;await S.put('chars/'+c.id,(({id,...r})=>r)(c));if(GAME&&!GM)toast('Postać utworzona. Poproś MG o przydział do drużyny.')};
+$('#delC').onclick=async()=>{const c=byId(cur);if(c&&mineC(c)&&await ask('Usunąć postać?',`„${esc(c.name)}” zostanie skasowana na zawsze.`))S.del('chars/'+c.id)};
+$('#tokC').onclick=()=>{const c=byId(cur);if(!c||noTeam())return;if(!inTeam(c))return info('Poza drużyną','Ta postać nie jest przydzielona do tej drużyny.');if(toks.some(t=>t.char===c.id))return info('Token już stoi','Ta postać ma już token na mapie.');
+ const id=rid();S.put(tp('toks/')+id,{char:c.id,name:c.name,x:1+toks.length%W,y:1,color:c.color})};
+
+/* ---------- mapa ---------- */
+function cells(){const s=map.cells||'';return s.length===W*H?s:'-'.repeat(W*H)}
+function renderMap(){const m=$('#map'),box=m.parentElement.clientWidth||700;CS=Math.max(26,Math.min(44,Math.floor(box/W)));
+ m.style.width=W*CS+'px';m.style.height=H*CS+'px';const cs=cells();
+ let h='';for(let i=0;i<W*H;i++)h+=`<div class="c ${cs[i]==='-'?'':cs[i]}" style="left:${i%W*CS}px;top:${Math.floor(i/W)*CS}px;width:${CS}px;height:${CS}px"></div>`;
+ const act=ini.list?.[ini.cur]?.id;
+ h+=toks.map(t=>{const c=t.char?byId(t.char):null;const name=c?.name||t.name||'?';const mh=c?maxH(c):+t.max||0,dm=c?c.dmg:+t.dmg||0;
+  return`<div class="tok ${act===t.id?'act':''}" data-id="${esc(t.id)}" title="${esc(name)}" style="left:${t.x*CS+2}px;top:${t.y*CS+2}px;width:${CS-4}px;height:${CS-4}px;background:${esc(c?.color||t.color||'#555')}">${esc(name.slice(0,2))}${mh?`<span class="hb"><i style="width:${Math.max(0,100*(mh-dm)/mh)}%"></i></span>`:''}</div>`}).join('');
+ m.innerHTML=h;$('#sceneT').textContent=map.scene||'Scena';if(document.activeElement!==$('#scene'))$('#scene').value=map.scene||''}
+let drag=null,paint=null;
+$('#map').addEventListener('pointerdown',e=>{const t=e.target.closest('.tok'),r=$('#map').getBoundingClientRect();
+ if(t&&!(GM&&brush)){drag={el:t,id:t.dataset.id,ox:e.clientX-t.offsetLeft,oy:e.clientY-t.offsetTop};t.classList.add('drag');t.setPointerCapture(e.pointerId);return}
+ if(GM&&brush){paint=cells().split('');paintAt(e,r);$('#map').setPointerCapture(e.pointerId)}});
+function paintAt(e,r){const x=Math.floor((e.clientX-r.left)/CS),y=Math.floor((e.clientY-r.top)/CS);if(x<0||y<0||x>=W||y>=H)return;
+ const i=y*W+x;if(paint[i]===brush)return;paint[i]=brush;const el=$('#map').children[i];el.className='c '+(brush==='-'?'':brush)}
+$('#map').addEventListener('pointermove',e=>{if(drag){drag.el.style.left=e.clientX-drag.ox+'px';drag.el.style.top=e.clientY-drag.oy+'px'}else if(paint)paintAt(e,$('#map').getBoundingClientRect())});
+$('#map').addEventListener('pointerup',e=>{if(drag){const t=toks.find(t=>t.id===drag.id);const x=Math.max(0,Math.min(W-1,Math.round((drag.el.offsetLeft-2)/CS))),y=Math.max(0,Math.min(H-1,Math.round((drag.el.offsetTop-2)/CS)));
+  drag=null;if(t){const{id,...r}=t;S.put(tp('toks/')+id,{...r,x,y})}else renderMap()}
+ if(paint){S.put(tp('table/map'),{...map,cells:paint.join('')});paint=null}});
+$('#map').addEventListener('dblclick',async e=>{const t=e.target.closest('.tok');if(!t)return;const k=toks.find(x=>x.id===t.dataset.id);if(!k)return;
+ if(k.char){cur=k.char;$('#pick').value=cur;renderSheet();tab('sheet');return}
+ const r=await form('Token NPC',[['name','Nazwa',k.name],['dmg','Rany',k.dmg||0],['max','Obrażenia maks.',k.max||3]],'Usuń token');
+ if(r==='del')return S.del(tp('toks/')+k.id);if(r){const{id,...o}=k;S.put(tp('toks/')+id,{...o,...r,dmg:+r.dmg,max:+r.max})}});
+$$('[data-b]').forEach(b=>b.onclick=()=>{brush=b.dataset.b;$$('[data-b]').forEach(x=>x.classList.toggle('on',x===b))});
+$('#addTok').onclick=async()=>{const r=await form('Nowy token NPC',[['name','Nazwa','Ochroniarz'],['max','Obrażenia maks.',3]]);if(r&&r!=='del')S.put(tp('toks/')+rid(),{name:r.name,max:+r.max,dmg:0,x:W-2,y:1+toks.length%H,color:'#6b6b8a'})};
+$('#clrMap').onclick=async()=>{if(await ask('Wyczyścić teren?','Tokeny zostaną.'))S.put(tp('table/map'),{...map,cells:''})};
+$('#scene').onchange=()=>S.put(tp('table/map'),{...map,scene:$('#scene').value});
+new ResizeObserver(()=>renderMap()).observe($('.mapwrap'));
+
+/* ---------- inicjatywa ---------- */
+const tokName=id=>{const t=toks.find(t=>t.id===id);return t?(t.char?byId(t.char)?.name:t.name)||'?':'(usunięty)'};
+function renderIni(){const l=ini.list||[];$('#rnd').textContent=l.length?'Runda '+ini.round:'Brak walki';
+ $('#initL').innerHTML=l.map((x,i)=>`<li class="${i===ini.cur?'cur':''}"><span class="cardv">${esc(x.card)}</span><span style="flex:1">${esc(tokName(x.id))}${x.alt?` <span class="mut">(odrzucona ${esc(x.alt)})</span>`:''}</span>
+ <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-two="${i}" ${x.two?'checked':''} style="width:auto;min-height:0">2 karty</label>
+ ${i<l.length-1?`<button class="sm" data-sw="${i}">zamień ↓</button>`:''}</li>`).join('')||'<li class="mut">Postaw tokeny na mapie, potem rozdaj karty.</li>';renderMapAct()}
+function renderMapAct(){const a=ini.list?.[ini.cur]?.id;$$('.tok').forEach(t=>t.classList.toggle('act',t.dataset.id===a))}
+function deal(prev){const two=new Set((prev||[]).filter(x=>x.two).map(x=>x.id));let deck=[];const draw=()=>{if(!deck.length)deck=[1,2,3,4,5,6,7,8,9,10].sort(()=>Math.random()-.5);return deck.pop()};
+ return toks.map(t=>{let c=draw(),alt=null;if(two.has(t.id)){const c2=draw();alt=Math.max(c,c2);c=Math.min(c,c2)}return{id:t.id,card:c,alt,two:two.has(t.id)}}).sort((a,b)=>a.card-b.card)}
+$('#deal').onclick=()=>{if(!toks.length)return info('Brak tokenów','Najpierw postaw tokeny na mapie.');S.put(tp('table/init'),{list:deal(ini.list),cur:0,round:1})};
+$('#next').onclick=()=>{const l=ini.list||[];if(!l.length)return;let c=ini.cur+1,r=ini.round;if(c>=l.length){c=0;r++}S.put(tp('table/init'),{...ini,cur:c,round:r})};
+$('#endI').onclick=()=>S.put(tp('table/init'),{list:[],cur:-1,round:0});
+$('#initL').addEventListener('click',e=>{const t=e.target;const l=clone(ini.list||[]);
+ if(t.dataset.sw){const i=+t.dataset.sw;const a=l[i].card;l[i].card=l[i+1].card;l[i+1].card=a;[l[i],l[i+1]]=[l[i+1],l[i]];S.put(tp('table/init'),{...ini,list:l})}
+ if(t.dataset.two!==undefined){l[+t.dataset.two].two=t.checked;S.put(tp('table/init'),{...ini,list:l})}});
+
+/* ---------- testy specjalne ---------- */
+const need=()=>{const c=byId($('#who').value);if(!c)info('Brak postaci','Wybierz postać w „Gram jako”, u góry strony.');return c};
+$('#supR').onclick=()=>{const c=need();if(!c)return;const al=byId($('#ally').value);let ex=null;
+ if(al&&al.id!==c.id){const ap=cufPool(al);const best=ap.dice.sort((a,b)=>SZ[b]-SZ[a])[0];if(best)ex={dice:[best],x:0}}
+ doRoll('Przygwożdżenie – CUF'+(ex?' (+kość sojusznika)':''),cufPool(c),ex)};
+$('#supF').onclick=()=>{const c=need();if(!c||noTeam())return;const n=clone(c);n.stress=Math.min(maxS(n),(n.stress||0)+1);n.cufPen=(n.cufPen||0)+1;save(n);
+ log({label:'Przygwożdżony ogniem',vals:[],x:0,s:0,f:0,note:'Pada na ziemię, +1 stres, traci akcje w następnej turze, CUF −1 poziom.'})};
+async function cyberTest(name){const c=need();if(!c)return;const p=+$('#cpP').value,m=+$('#cpM').value;
+ const e=await doRoll('Cyberpsychoza'+(name?': '+name:''),cufPool(c,m));if(!e)return;const miss=Math.max(0,p-e.s);
+ const note=(miss?`Brakuje ${miss}: za każdy punkt −1 do cechy, −1 do stresu albo fobia.`:'Bez negatywnych skutków.')+(e.f>e.s?' Pechów więcej niż sukcesów: fobia/uzależnienie +1.':'');
+ $('#cpOut').textContent=note;S.put(tp('log/')+e.id,{...e,note})}
+$('#cpR').onclick=()=>cyberTest('');
+$('#nR').onclick=async()=>{const c=need();if(!c||noTeam())return;const dp=parsePool($('#nD').value);if(!dp)return info('Zła pula obrony','Np. „B+1”.');
+ try{const a=await rollPool(pool(c.attr.Umysl,'',+$('#nI').value)),dfn=await rollPool(dp);const win=a.s>dfn.s;
+ await log({who:'Sprzęg celu',label:'Obrona sprzęgu ('+$('#nD').value.toUpperCase()+')',vals:dfn.vals,x:dfn.x,s:dfn.s,f:dfn.f,rt:dfn.rt});
+ const e=await log({label:'Netrunning: przejęcie wszczepu',vals:a.vals,x:a.x,s:a.s,f:a.f,rt:a.rt,note:`Atak ${a.s} vs obrona ${dfn.s} – ${win?'wszczep przejęty (jeden zespół wyłączony)':'obrona wytrzymała'}.`});showLast(e)}catch(err){toast('Brak połączenia z serwerem.')}};
+$('#tR').onclick=async()=>{const c=need();if(!c||noTeam())return;const i=+$('#tC').value,needS=TRADE[i][1];
+ let r;try{r=await rollPool(pool(c.attr.Umysl,c.skills?.Wiedza||'',+$('#tB').value))}catch(err){return toast('Brak połączenia z serwerem.')}const net=r.s-r.f;const late=Math.max(0,needS-net);
+ const e=await log({label:'Handel: '+TRADE[i][0],vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:`Netto ${net} z ${needS} – dostępność: ${AVAIL[Math.min(late,AVAIL.length-1)]}.`});showLast(e)};
+$('#oR').onclick=async()=>{const c=need();if(!c||noTeam())return;const op=parsePool($('#oP').value);if(!op)return info('Zła pula','Np. „CCC” albo „BBB+1”.');
+ let me,th;try{me=await rollPool(trayPool());th=await rollPool(op)}catch(err){return toast('Brak połączenia z serwerem.')}const nm=$('#oN').value||'Przeciwnik';
+ await log({who:nm,label:nm+' ('+$('#oP').value.toUpperCase()+')',vals:th.vals,x:th.x,s:th.s,f:th.f,rt:th.rt});
+ const e=await log({label:'Obrona przed: '+nm,vals:me.vals,x:me.x,s:me.s,f:me.f,rt:me.rt,note:th.s>me.s?`${nm} wygrywa o ${th.s-me.s} (np. tyle ran).`:`${c.name} się opiera.`});showLast(e)};
+$('#repU').onclick=()=>{const c=need();if(!c)return;if((c.repUsed||0)>=(c.rep||0))return $('#repO').textContent='Reputacja na tę sesję wyczerpana.';
+ save({...clone(c),repUsed:(c.repUsed||0)+1});$('#rM').value=+$('#rM').value+1;$('#repO').textContent=`Dodano +1 do modyfikatora na tacce (${(c.repUsed||0)+1}/${c.rep}).`};
+$('#repN').onclick=()=>chars.filter(c=>GAME&&c.game===GAME.id).forEach(c=>c.repUsed&&save({...clone(c),repUsed:0}));
+
+/* ---------- okna ---------- */
+const dlg=$('#dlg');
+function ask(t,b){$('#dlgT').textContent=t;$('#dlgB').innerHTML=b;dlg.showModal();return new Promise(r=>dlg.onclose=()=>r(dlg.returnValue==='ok'))}
+function info(t,b){$('#dlgT').textContent=t;$('#dlgB').textContent=b;dlg.showModal();dlg.onclose=null}
+function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o)?o:[o,o];
+ $('#dlgB').innerHTML=f.map(([k,l,v,ty,os])=>ty==='area'?`<label>${esc(l)}<textarea name="${k}">${esc(v)}</textarea></label>`
+  :ty==='select'?`<label>${esc(l)}<select name="${k}">${os.map(o=>{const[a,b]=pr(o);return`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`}).join('')}</select></label>`
+  :ty==='checks'?`<fieldset data-ck="${k}" style="border:1px solid var(--line);margin:8px 0"><legend class="mut">${esc(l)}</legend>${os.map(o=>{const[a,b]=pr(o);return`<label style="display:inline-flex;gap:6px;margin-right:12px;color:var(--ink)"><input type="checkbox" value="${esc(a)}" ${(v||[]).includes(a)?'checked':''} style="width:auto;min-height:0">${esc(b)}</label>`}).join('')}</fieldset>`
+  :`<label>${esc(l)}<input name="${k}" value="${esc(v)}"></label>`).join('')+(delLabel?`<button value="del" style="margin-top:10px">${esc(delLabel)}</button>`:'');
+ dlg.showModal();return new Promise(r=>dlg.onclose=()=>{const v=dlg.returnValue;if(v==='del')return r('del');if(v!=='ok')return r(null);const o={};
+  f.forEach(([k,,,ty])=>o[k]=ty==='checks'?$$(`#dlgB [data-ck="${k}"] input:checked`).map(i=>i.value):$('#dlgB [name="'+k+'"]').value);r(o)})}
+
+/* ---------- drużyny, świat, kronika ---------- */
+function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
+ S.col('chars',a=>{chars=a.sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign()}),
+ S.col('members',a=>{members=a;renderMembers();renderAssign()}),
+ S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
+ S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld()}),
+ S.col('chron',a=>{chron=a;renderChron();renderCamp()},300)]}
+function setTeam(id){TEAM=id;try{localStorage.setItem(lsKey(),id)}catch(e){}
+ toks=[];logs=[];lastRoll=null;$('#push').disabled=true;$('#last').innerHTML='';attach();renderTeams();renderChars()}
+$('#team').onchange=()=>setTeam($('#team').value);
+function renderTeams(){const l=teamList();
+ $('#team').innerHTML=l.map(t=>`<option value="${esc(t.id)}" ${t.id===TEAM?'selected':''}>${esc(t.name)}</option>`).join('')||'<option value="">— brak —</option>';
+ $('#gameN').textContent=GAME?.name||'';$('#gName').value=document.activeElement===$('#gName')?$('#gName').value:(GAME?.name||'');
+ const t=team(TEAM);$('#day').textContent=TEAM?'Dzień '+(t.day||'?'):'brak drużyny';$('#day').style.cssText=`border-color:${col(t.color)};color:${col(t.color)}`;
+ document.documentElement.style.setProperty('--team',col(t.color));
+ const ct=$('#cT').value;$('#cT').innerHTML='<option value="">wszystkie</option><option value="MG">Mistrz Gry</option>'+l.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('#cT').value=ct;
+ renderWorld();renderChron();renderCamp()}
+const visible=e=>GM||!(e?.vis||[]).length||e.vis.includes(TEAM);
+$('#wK').innerHTML='<option value="">wszystkie</option>'+KINDS.map(k=>`<option>${k}</option>`).join('');
+$('#wQ').oninput=$('#wK').onchange=()=>renderWorld();
+function renderWorld(){const q=$('#wQ').value.toLowerCase(),k=$('#wK').value;
+ const l=world.filter(e=>visible(e)&&(!k||e.kind===k)&&(!q||((e.title||'')+' '+(e.text||'')).toLowerCase().includes(q)));
+ $('#wL').innerHTML=l.map(e=>`<article class="card went">
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge">${esc(e.kind)}</span>${e.status?`<span class="badge warn">${esc(e.status)}</span>`:''}</div>
+  <h3 style="margin-top:8px;font-size:17px">${esc(e.title)}</h3>
+  <p style="white-space:pre-wrap">${esc(e.text)}</p>
+  <div class="mut">${(e.vis||[]).length?'Widzą: '+e.vis.map(x=>tchip(x)).join(' '):'Widzą wszystkie drużyny'}${e.lastTeam?' · ostatnio: '+tchip(e.lastTeam):''}</div>
+  ${(e.hist||[]).length?`<details><summary>Historia zmian (${e.hist.length})</summary><ul>${e.hist.slice().reverse().map(h=>`<li>${tchip(h.team)} <span class="mut">${fmtT(h.t)}${h.day?' · dzień '+esc(h.day):''}</span><br>${esc(h.text)}</li>`).join('')}</ul></details>`:''}
+  <div class="tools"><button class="sm" data-wp="${esc(e.id)}">Zgłoś zmianę</button>${GM?`<button class="sm" data-we="${esc(e.id)}">Edytuj</button>`:''}</div></article>`).join('')
+  ||`<p class="mut">${world.length?'Nic nie pasuje do filtra.':'Świat jest jeszcze pusty. MG dodaje wpisy: lokacje, frakcje, NPC, wątki.'}</p>`}
+function chronAdd(o){const t=Date.now(),id=t.toString(36)+rid();return S.put('chron/'+id,{t,uid:ME?.id,day:team(o.team).day||'',...o})}
+async function editWorld(e){const tl=teamList();
+ const r=await form(e?'Edytuj wpis świata':'Nowy wpis świata',[['title','Nazwa',e?.title||''],['kind','Rodzaj',e?.kind||KINDS[0],'select',KINDS],
+  ['status','Stan (np. aktywna, zniszczona, pod kontrolą Glin)',e?.status||''],['text','Opis',e?.text||'','area'],
+  ['vis','Widoczne tylko dla (nic nie zaznaczone = wszystkie)',e?.vis||[],'checks',tl.map(t=>[t.id,t.name])],
+  ['by','Zmianę wywołała',e?.lastTeam||'MG','select',[['MG','Mistrz Gry'],...tl.map(t=>[t.id,t.name])]],
+  ['why','Wpis do kroniki',e?'':'Nowy wpis w świecie']],e?'Usuń wpis':null);
+ if(!r)return;
+ if(r==='del'){if(await ask('Usunąć wpis?',`„${esc(e.title)}” zniknie ze świata. Kronika zostaje.`)){S.del('world/'+e.id);chronAdd({team:'MG',entry:e.id,title:e.title,text:'Wpis usunięty',status:'zatwierdzona',gm:true})}return}
+ if(!r.title.trim())return info('Brak nazwy','Wpis świata musi mieć nazwę.');
+ const id=e?.id||rid(),prev=e?(({id,...o})=>o)(e):{hist:[]},why=r.why.trim()||'Edycja MG';
+ await S.put('world/'+id,{...prev,title:r.title,kind:r.kind,status:r.status,text:r.text,vis:r.vis,lastTeam:r.by,
+  hist:[...(prev.hist||[]),{t:Date.now(),team:r.by,text:why,day:team(r.by).day||''}].slice(-60)});
+ chronAdd({team:r.by,entry:id,title:r.title,text:why,status:'zatwierdzona',gm:true})}
+async function propose(eid){if(noTeam())return;const opts=[['','— nowy element świata —'],...world.filter(visible).map(e=>[e.id,e.title])];
+ const r=await form('Zgłoś zmianę w świecie ('+team(TEAM).name+')',[['entry','Czego dotyczy',eid||'','select',opts],['newTitle','Nazwa, jeśli to nowy element',''],['text','Co się zmieniło?','','area']]);
+ if(!r||r==='del')return;if(!r.text.trim())return info('Pusto','Opisz, co się zmieniło.');
+ const e=world.find(x=>x.id===r.entry);
+ await chronAdd({team:TEAM,who:byId($('#who').value)?.name||'',entry:r.entry,title:e?e.title:(r.newTitle.trim()||'Nowy element'),text:r.text,status:'oczekuje'});
+ info('Wysłane','Zgłoszenie czeka na decyzję MG w zakładce „Kronika zmian”.')}
+$('#wAdd').onclick=()=>editWorld(null);$('#wProp').onclick=()=>propose('');
+$('#wL').addEventListener('click',e=>{const t=e.target;if(t.dataset.wp)propose(t.dataset.wp);if(t.dataset.we)editWorld(world.find(w=>w.id===t.dataset.we))});
+$('#cT').onchange=$('#cS').onchange=()=>renderChron();
+function renderChron(){const ft=$('#cT').value,fs=$('#cS').value;
+ const l=chron.filter(c=>(!ft||c.team===ft)&&(!fs||c.status===fs)&&(GM||c.team===TEAM||(c.status==='zatwierdzona'&&visible(world.find(w=>w.id===c.entry)))));
+ $('#cL').innerHTML=l.map(c=>`<li><span>${tchip(c.team)}</span><div class="tx"><b>${esc(c.title)}</b> <span class="mut">${fmtT(c.t)}${c.day?' · dzień '+esc(c.day):''}${c.who?' · '+esc(c.who):''}</span><div style="white-space:pre-wrap">${esc(c.text)}</div>${c.reply?`<div class="mut">MG: ${esc(c.reply)}</div>`:''}</div>
+  <span class="badge ${c.status==='oczekuje'?'warn':c.status==='zatwierdzona'?'on':''}">${esc(c.status)}</span>
+  ${GM&&c.status==='oczekuje'?`<button class="sm pri" data-ok="${esc(c.id)}">Zatwierdź</button><button class="sm" data-no="${esc(c.id)}">Odrzuć</button>`:''}</li>`).join('')||'<li class="mut">Brak wpisów w kronice.</li>';
+ const n=chron.filter(c=>c.status==='oczekuje').length;$('#pend').textContent=n+' do zatwierdzenia';$('#pend').classList.toggle('has',n>0)}
+$('#pend').onclick=()=>{$('#cS').value='oczekuje';renderChron();tab('chron')};
+$('#cL').addEventListener('click',async e=>{const t=e.target,c=chron.find(x=>x.id===(t.dataset.ok||t.dataset.no));if(!c||!GM)return;const{id,...o}=c;
+ const r=await form(t.dataset.ok?'Zatwierdź zmianę':'Odrzuć zmianę',[['reply','Komentarz MG (opcjonalnie)','']]);if(!r||r==='del')return;
+ if(t.dataset.no)return S.put('chron/'+id,{...o,status:'odrzucona',reply:r.reply});
+ let eid=c.entry,w=world.find(x=>x.id===eid);if(!w){eid=rid();w={title:c.title,kind:'Wątek',status:'',text:c.text,vis:[],hist:[]}}
+ const{id:_x,...wo}=w;
+ await S.put('world/'+eid,{...wo,lastTeam:c.team,hist:[...(wo.hist||[]),{t:Date.now(),team:c.team,text:c.text,day:c.day||''}].slice(-60)});
+ S.put('chron/'+id,{...o,entry:eid,status:'zatwierdzona',reply:r.reply})});
+function renderCamp(){const l=teamList();const ae=document.activeElement;if(ae&&$('#campL').contains(ae)&&ae.tagName==='INPUT')return;
+ $('#campL').innerHTML='<tr><th>Kolor</th><th>Nazwa</th><th>Dzień kampanii</th><th>Notatka MG</th><th>Zgłoszenia</th><th></th></tr>'+l.map(t=>{const n=chron.filter(c=>c.team===t.id&&c.status==='oczekuje').length,a=chron.filter(c=>c.team===t.id&&c.status==='zatwierdzona').length;
+  const dis=GM?'':'disabled';return`<tr${t.id===TEAM?' style="box-shadow:inset 3px 0 0 var(--acc)"':''}><td><input type="color" data-tm="${esc(t.id)}|color" value="${col(t.color)}" style="width:54px;padding:2px" ${dis}></td>
+  <td><input data-tm="${esc(t.id)}|name" value="${esc(t.name)}" ${dis}></td><td style="width:110px"><input data-tm="${esc(t.id)}|day" value="${esc(t.day)}" ${dis}></td>
+  <td>${GM?`<input data-tm="${esc(t.id)}|note" value="${esc(t.note)}">`:''}</td><td class="mono">${n} czeka · ${a} przyjęte</td>
+  <td style="white-space:nowrap"><button class="sm" data-go="${esc(t.id)}">${t.id===TEAM?'aktywna':'przełącz'}</button>${GM&&l.length>1?`<button class="sm" data-tx2="${esc(t.id)}">usuń</button>`:''}</td></tr>`}).join('')}
+$('#campL').addEventListener('change',e=>{const k=e.target.dataset.tm;if(!k||!GM)return;const[id,f]=k.split('|');const t=team(id);const{id:_i,...o}=t;S.put('groups/'+id,{...o,[f]:e.target.value})});
+$('#campL').addEventListener('click',async e=>{const t=e.target;if(t.dataset.go)setTeam(t.dataset.go);
+ if(t.dataset.tx2&&await ask('Usunąć drużynę?',`„${esc(team(t.dataset.tx2).name)}” zniknie razem z mapą i dziennikiem. Postacie wrócą do graczy jako nieprzydzielone.`))S.del('groups/'+t.dataset.tx2)});
+$('#tAdd').onclick=async()=>{const r=await form('Nowa drużyna',[['name','Nazwa','Drużyna '+(teamList().length+1)],['day','Dzień kampanii','1']]);
+ if(r&&r!=='del'&&r.name.trim()){const id=rid();await S.put('groups/'+id,{name:r.name,day:r.day,color:COLORS[teamList().length%COLORS.length],note:'',created:Date.now()})}};
+
+/* ---------- zakładki ---------- */
+function tab(n){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
+$$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));$('#role').textContent=GM?'Mistrz Gry':'gracz';$('#role').className='badge'+(GM?' gm':'');
+ $('#userN').textContent=ME?.login||'';$('#myLogin').textContent=ME?.login||''}
+
+/* ---------- ekrany: logowanie, lobby, gra ---------- */
+function showScreen(n){$('#auth').classList.toggle('hide',n!=='auth');$('#lobby').classList.toggle('hide',n!=='lobby');$('#game').classList.toggle('hide',n!=='game');
+ document.body.classList.toggle('lob',n!=='game');$('#userN').classList.toggle('hide',n==='auth');$('#logout').classList.toggle('hide',n==='auth');
+ const sh=$('#t-sheet');if(n==='lobby'){$('#lobbySheet').append(sh);sh.classList.add('on')}else if(n==='game'&&sh.parentElement.id==='lobbySheet'){$('#t-init').before(sh);tab('sheet')}}
+function showAuth(){showScreen('auth');$('#mode').textContent='niezalogowany';$('#mode').className='badge';fetch('/api/me').then(r=>r.json()).then(j=>$('#codeL').classList.toggle('hide',!j.needCode)).catch(()=>{})}
+$('#authF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,mode=e.submitter?.value||'login';$('#authE').textContent='';
+ try{const r=await fetch('/api/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:f.login.value,pass:f.pass.value,code:f.code.value})});
+  const j=await r.json();if(!r.ok)return $('#authE').textContent=j.error||'Błąd';f.pass.value='';connect()}catch(err){$('#authE').textContent='Serwer nie odpowiada.'}});
+$('#logout').onclick=async()=>{await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});wantGame=null;if(ws){ws.onclose=null;ws.close()}cache={};showAuth()};
+$('#pwF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+ const r=await fetch('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old:f.old.value,pass:f.pass.value})}).catch(()=>null);
+ const j=r?await r.json().catch(()=>({})):{};toast(r&&r.ok?'Hasło zmienione.':(j.error||'Nie udało się zmienić hasła.'));if(r&&r.ok)f.reset()});
+$('#toLobby').onclick=()=>{wantGame=null;send({op:'lobby'})};
+$('#newG').addEventListener('submit',e=>{e.preventDefault();const n=$('#newGn').value.trim();if(n&&send({op:'gameCreate',name:n}))$('#newGn').value=''});
+function renderLobby(){if(GAME)return;
+ $('#gamesL').innerHTML=games.map(g=>`<li><div class="grow"><b>${esc(g.name)}</b><div class="mut">${g.gm?'Prowadzisz jako MG':'MG: '+esc(g.gmLogin)} · ${g.players} graczy · ${g.groups} drużyn</div></div><button class="sm ${g.gm?'pri':''}" data-open="${esc(g.id)}">Wejdź</button></li>`).join('')||'<li class="mut">Nie masz jeszcze gier. Załóż własną albo poproś MG, żeby dodał cię po loginie.</li>';
+ const mine=chars.filter(mineC);
+ $('#charsL').innerHTML=mine.map(c=>`<li><span class="tok" style="position:static;width:30px;height:30px;background:${col(c.color)}">${esc((c.name||'?').slice(0,2))}</span><div class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(c.role)}</span><div class="mut">${c.game?`gra „${esc(c.gameName)}” · ${esc(c.groupName||'—')}`:'wolna – czeka na przydział'}</div></div><button class="sm" data-edit="${esc(c.id)}">Karta</button></li>`).join('')||'<li class="mut">Nie masz postaci. Utwórz ją przyciskiem „nowa postać” w karcie poniżej.</li>'}
+$('#gamesL').addEventListener('click',e=>{const g=e.target.dataset.open;if(g){wantGame=g;send({op:'open',game:g})}});
+$('#charsL').addEventListener('click',e=>{const id=e.target.dataset.edit;if(id){cur=id;$('#pick').value=id;renderSheet();$('#lobbySheet').scrollIntoView({behavior:'smooth'})}});
+
+/* ---------- panel MG: gracze i przydział ---------- */
+let members=[];
+function renderMembers(){$('#memL').innerHTML=members.map(m=>`<li><div class="grow"><b>${esc(m.login)}</b> ${m.gm?'<span class="chip" style="--c:#f9f002">MG</span>':''}<div class="mut">${chars.filter(c=>c.owner===m.id).length} postaci widocznych</div></div>${m.gm?'':`<button class="sm" data-rm="${esc(m.id)}">Usuń z gry</button>`}</li>`).join('')}
+$('#memF').addEventListener('submit',e=>{e.preventDefault();const l=$('#memIn').value.trim();if(l&&send({op:'memberAdd',game:GAME?.id,login:l}))$('#memIn').value=''});
+$('#memL').addEventListener('click',async e=>{const u=e.target.dataset.rm;if(u&&await ask('Usunąć gracza z gry?','Jego postacie wrócą do niego jako nieprzydzielone.'))send({op:'memberDel',game:GAME?.id,user:u})});
+function renderAssign(){if(!GM||!GAME){$('#asgL').innerHTML='';return}const tl=teamList();
+ $('#asgL').innerHTML='<tr><th>Postać</th><th>Gracz</th><th>Rola</th><th>Drużyna</th></tr>'+chars.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.ownerLogin)}</td><td>${esc(c.role)}</td>
+  <td>${c.game&&c.game!==GAME.id?`<span class="mut">w innej grze („${esc(c.gameName)}”)</span>`:`<select data-asg="${esc(c.id)}"><option value="">— nieprzydzielona —</option>${tl.map(t=>`<option value="${esc(t.id)}" ${c.game===GAME.id&&c.group===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`}</td></tr>`).join('')
+  +(chars.length?'':'<tr><td colspan="4" class="mut">Brak postaci. Dodaj graczy – ich postacie pojawią się tutaj.</td></tr>')}
+$('#asgL').addEventListener('change',e=>{const id=e.target.dataset.asg;if(id)send({op:'assign',game:GAME?.id,char:id,group:e.target.value})});
+$('#gName').addEventListener('change',()=>{const n=$('#gName').value.trim();if(n)send({op:'gameRename',game:GAME?.id,name:n})});
+$('#gDel').onclick=async()=>{if(await ask('Usunąć całą grę?',`„${esc(GAME?.name)}”: drużyny, mapy, świat i kronika znikną na zawsze. Postacie wrócą do graczy.`))send({op:'gameDelete',game:GAME?.id})};
+
+/* ---------- start ---------- */
+fillSelects();attachGlobal();attach();
+{const m=location.hash.match(/^#gra-([\w-]+)$/);if(m)wantGame=m[1]}
+fetch('/api/me').then(r=>r.json()).then(j=>{if(j.user)connect();else showAuth()}).catch(()=>{showAuth();$('#authE').textContent='Serwer nie odpowiada.'});
+}

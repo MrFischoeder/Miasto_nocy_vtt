@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Miasto Nocy – stół</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Chakra+Petch:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: uliczny terminal najemnika – szybki, czytelny, trochę brudny.
+   IDEA: interfejs HUD z wszczepu optycznego: panele z uciętymi rogami, neonowe krawędzie, linie skanowania.
+   PICTURE: mapa jako taktyczny hologram siatki, kości świecące jak diody.
+   COLOUR and TYPE: noc fioletowo-czarna, róż neonowy i cyjan, żółty ostrzegawczy; Orbitron w tytułach, Chakra Petch i Share Tech Mono.
+   LAYOUT: mapa po lewej, kości i dziennik po prawej; zakładki pod spodem; poniżej 900px kolumna. */
+:root{color-scheme:dark;--bg:#07040f;--pan:#120a20;--pan2:#0c0718;--ink:#e7f6ff;--mut:#8f88b3;--line:#2b2150;
+--acc:#ff2a6d;--acc2:#05d9e8;--ok:#05d9e8;--warn:#f9f002;--glow:0 0 6px currentColor,0 0 16px color-mix(in srgb,currentColor 45%,transparent);
+--cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;
+background:radial-gradient(ellipse 80% 50% at 85% -10%,#ff2a6d33,transparent 60%),radial-gradient(ellipse 70% 50% at 0% 110%,#05d9e826,transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px);mix-blend-mode:multiply}
+h1,h2,h3{font-family:"Orbitron","Chakra Petch",sans-serif;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.02em}
+h1{font-size:clamp(22px,3.4vw,36px);font-weight:900;color:#fff;text-shadow:2px 0 var(--acc),-2px 0 var(--acc2),0 0 18px #ff2a6d88}
+@media(prefers-reduced-motion:no-preference){h1{animation:gl 6s infinite steps(1)}@keyframes gl{0%,92%,100%{text-shadow:2px 0 var(--acc),-2px 0 var(--acc2),0 0 18px #ff2a6d88;transform:none}93%{text-shadow:-4px 0 var(--acc),4px 0 var(--acc2);transform:skewX(-8deg)}95%{text-shadow:5px 1px var(--acc),-3px -1px var(--acc2);transform:translateX(2px)}}}
+h2{font-size:19px;color:var(--acc2);text-shadow:0 0 10px #05d9e866}h3{font-size:15px;color:#fff}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:6px 14px;border:1px solid var(--line);background:#1a1030;border-radius:0;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));transition:background .15s,color .15s}
+button:hover{background:#05d9e822;border-color:var(--acc2);color:var(--acc2)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.08em;box-shadow:0 0 18px #ff2a6d88}
+button.pri:hover{background:#ff4f88;color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button.sm{min-height:32px;padding:2px 10px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+input,select,textarea{min-height:40px;padding:6px 8px;border:1px solid var(--line);border-bottom:2px solid #05d9e877;background:#05030bcc;border-radius:0;font-size:16px;width:100%}
+input:focus,select:focus,textarea:focus{border-bottom-color:var(--acc2);box-shadow:0 6px 12px -8px var(--acc2)}
+select option{background:#120a20}
+textarea{min-height:90px;resize:vertical;font-family:"Share Tech Mono",monospace}
+label{font-size:13px;color:var(--mut);display:block;letter-spacing:.04em}
+.mono{font-family:"Share Tech Mono",monospace}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px max(3vw,14px);border-bottom:1px solid var(--acc);box-shadow:0 1px 0 #ff2a6d55,0 6px 24px -12px var(--acc);background:linear-gradient(90deg,#ff2a6d14,transparent 40%,#05d9e810)}
+header .st{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.badge{padding:3px 10px;border:1px solid var(--line);font:13px "Share Tech Mono",monospace;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+.badge.on{border-color:var(--ok);color:var(--ok);text-shadow:0 0 8px var(--ok)}.badge.gm{border-color:var(--acc);color:var(--acc);text-shadow:0 0 8px var(--acc)}
+main{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:18px max(3vw,14px)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{position:relative;background:linear-gradient(160deg,#1a0f2ecc,#0b0716ee);border:1px solid var(--line);padding:16px;clip-path:var(--cut)}
+.card::before{content:"";position:absolute;left:0;top:0;width:60px;height:2px;background:var(--acc2);box-shadow:0 0 10px var(--acc2)}
+.card::after{content:"";position:absolute;right:0;bottom:0;width:90px;height:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row>*{flex:1 1 120px}.row>.f0{flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+/* mapa */
+.mapwrap{overflow:auto;border:1px solid #05d9e855;background:radial-gradient(circle at 50% 40%,#0d2a3a,#05030b 75%);box-shadow:inset 0 0 40px #05d9e822}
+#map{position:relative;touch-action:none;user-select:none}
+#map .c{position:absolute;border-right:1px solid #05d9e81f;border-bottom:1px solid #05d9e81f}
+#map .c.p{background:#05d9e830;box-shadow:inset 0 0 0 1px #05d9e866}
+#map .c.f{background:#05d9e870;box-shadow:inset 0 0 8px #05d9e8}
+#map .c.w{background:repeating-linear-gradient(45deg,#2b2150 0 4px,#1a1030 4px 8px);box-shadow:inset 0 0 0 1px #8f88b366}
+#map .c.h{background:#ff2a6d40;box-shadow:inset 0 0 10px #ff2a6d}
+.tok{position:absolute;border-radius:50%;display:grid;place-items:center;font:700 12px "Orbitron",sans-serif;color:#fff;cursor:grab;border:2px solid #fff;box-shadow:0 0 10px currentColor,0 0 0 3px #07040f;text-shadow:0 1px 2px #000}
+.tok.drag{cursor:grabbing;z-index:5;transform:scale(1.15)}
+.tok .hb{position:absolute;left:4%;right:4%;bottom:-8px;height:4px;background:#000c;overflow:hidden}
+.tok .hb i{display:block;height:100%;background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.tok.act{outline:2px dashed var(--warn);outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){.tok.act{animation:pulse 1.2s infinite alternate}@keyframes pulse{to{outline-offset:7px}}}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.tools .on{border-color:var(--acc);color:var(--acc);background:#ff2a6d1f}
+/* kości */
+.dice{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.d{width:46px;height:46px;display:grid;place-items:center;font:700 19px "Share Tech Mono",monospace;border:1px solid var(--line);background:#05030b;position:relative;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);color:var(--mut)}
+.d small{position:absolute;top:2px;left:0;right:0;text-align:center;font:500 9px "Share Tech Mono",monospace;color:var(--mut)}
+.d.s1{background:#05d9e826;color:var(--acc2);text-shadow:var(--glow)}
+.d.s2{background:var(--acc);color:#fff;text-shadow:0 0 6px #fff}.d.s2 small{color:#fff}
+.d.f{background:#f9f00222;color:var(--warn);text-shadow:var(--glow)}
+@media(prefers-reduced-motion:no-preference){.d.new{animation:roll .4s cubic-bezier(.2,1.4,.4,1)}@keyframes roll{from{transform:rotate(-120deg) scale(.4);opacity:0;filter:blur(3px)}}}
+.res{font:900 26px "Orbitron",sans-serif;letter-spacing:.04em}.res .x{color:var(--acc);text-shadow:0 0 14px var(--acc)}
+.log{max-height:620px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-right:4px;scrollbar-color:var(--acc) transparent}
+.le{border-left:2px solid var(--line);padding:4px 0 4px 10px;font-size:14px;background:linear-gradient(90deg,#ffffff06,transparent)}
+.le.ok{border-color:var(--acc);box-shadow:-4px 0 10px -6px var(--acc)}.le b{color:#fff}
+.le .dice{margin:4px 0}.le .d{width:30px;height:30px;font-size:14px}.le .d small{display:none}
+.mut{color:var(--mut);font-size:14px}
+/* zakładki */
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap;padding:0 max(3vw,14px);border-bottom:1px solid var(--line)}
+nav.tabs button{border:0;clip-path:none;border-bottom:2px solid transparent;background:none;font:600 15px "Orbitron",sans-serif;letter-spacing:.04em;color:var(--mut)}
+nav.tabs button.on{border-bottom-color:var(--acc);color:#fff;text-shadow:0 0 10px var(--acc)}
+section.tab{padding:18px max(3vw,14px) 48px;display:none}section.tab.on{display:block}
+.sheet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.attr{background:#0b0716;padding:10px;border:1px solid var(--line);border-top:2px solid var(--acc2);box-shadow:0 -6px 14px -10px var(--acc2)}
+.attr:nth-child(2n){border-top-color:var(--acc);box-shadow:0 -6px 14px -10px var(--acc)}
+.attr h3{display:flex;justify-content:space-between;align-items:center;gap:6px;text-transform:uppercase}
+.attr select{width:auto;min-height:34px;padding:2px 6px;font-family:"Share Tech Mono",monospace}
+.sk{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;font-size:15px}
+.sk button{min-height:32px;padding:0 8px}
+.meter{display:flex;gap:4px;flex-wrap:wrap}.meter i{width:22px;height:22px;border:1px solid var(--acc2);cursor:pointer;transform:skewX(-12deg);background:#05d9e810}
+.meter i.x{background:var(--acc);border-color:var(--acc);box-shadow:0 0 8px var(--acc)}
+table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.init li{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+.init li.cur{background:linear-gradient(90deg,#ff2a6d30,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+.cardv{width:40px;height:54px;background:#05030b;color:var(--acc2);border:1px solid var(--acc2);display:grid;place-items:center;font:900 22px "Orbitron",sans-serif;flex:none;text-shadow:var(--glow);box-shadow:0 0 10px #05d9e844}
+.init li.cur .cardv{color:var(--acc);border-color:var(--acc);box-shadow:0 0 12px #ff2a6d88}
+.rules h3{margin-top:18px;color:var(--acc2)}.rules p,.rules li{max-width:70ch}.rules b{color:var(--warn)}
+dialog{border:1px solid var(--acc);background:#120a20;color:var(--ink);max-width:min(520px,94vw);box-shadow:0 0 30px #ff2a6d55}
+dialog::backdrop{background:#07040fcc;backdrop-filter:blur(3px)}
+::selection{background:var(--acc);color:#fff}
+.chip{display:inline-block;border:1px solid var(--c);color:var(--c);padding:0 7px;font:12px "Share Tech Mono",monospace;white-space:nowrap;text-shadow:0 0 6px color-mix(in srgb,var(--c) 60%,transparent)}
+.badge.warn{border-color:var(--warn);color:var(--warn)}
+#pend.has{border-color:var(--warn);color:var(--warn);box-shadow:0 0 12px #f9f00255}
+.went p{margin:8px 0}.went details{margin-top:8px;font-size:14px}.went summary{cursor:pointer;color:var(--acc2)}
+.went ul{padding-left:18px;margin:6px 0}
+#cL li{flex-wrap:wrap}#cL .tx{flex:1 1 260px}
+fieldset label{font-size:15px}
+.scroll{overflow-x:auto}#campL{min-width:640px}
+.screen{padding:24px max(3vw,14px) 48px}
+.authc{max-width:420px;margin:6vh auto 0}.authc form{display:grid;gap:12px;margin-top:14px}
+.err{color:var(--acc);min-height:1.4em;margin:0}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-bottom:18px}
+.list{list-style:none;padding:0;margin:10px 0}.list li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li .grow{flex:1 1 200px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;background:#120a20;border:1px solid var(--acc);padding:10px 16px;box-shadow:0 0 20px #ff2a6d66;max-width:90vw;display:none}
+#toast.on{display:block}
+.chip.ok{--c:#39ff88}.chip.bad{--c:#f9f002}
+body.lob #gameBar{display:none!important}
+fieldset.ro{border:0;padding:0;margin:0;min-width:0}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Miasto Nocy</h1>
+  <div class="st">
+    <span id="mode" class="badge">łączenie…</span>
+    <span id="gameBar" style="display:contents">
+      <button class="sm" id="toLobby">← lobby</button>
+      <span id="gameN" class="badge on"></span>
+      <span id="role" class="badge">gracz</span>
+      <button class="sm gmonly hide" id="pend" title="Zgłoszone zmiany czekające na MG">0 do zatwierdzenia</button>
+      <label class="f0" style="display:flex;gap:6px;align-items:center">Drużyna
+        <select id="team" style="width:auto"></select></label>
+      <span id="day" class="badge"></span>
+      <label class="f0" style="display:flex;gap:6px;align-items:center">Gram jako
+        <select id="who" style="width:auto"></select></label>
+    </span>
+    <span id="userN" class="badge hide"></span>
+    <button class="sm hide" id="logout">Wyloguj</button>
+  </div>
+</header>
+
+<section id="auth" class="screen hide">
+  <div class="card authc">
+    <h2>Wejście do Nocnego Miasta</h2>
+    <p class="mut">Każdy gracz ma własne konto. Postacie należą do konta, a MG przydziela je do drużyn w swoich grach.</p>
+    <form id="authF">
+      <label>Login<input name="login" autocomplete="username" required maxlength="24"></label>
+      <label>Hasło (min. 8 znaków)<input name="pass" type="password" autocomplete="current-password" required minlength="8"></label>
+      <label id="codeL" class="hide">Kod zaproszenia (tylko przy zakładaniu konta)<input name="code" autocomplete="off"></label>
+      <div class="tools"><button class="pri" value="login">Zaloguj</button><button value="register">Załóż konto</button></div>
+      <p id="authE" class="err" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<section id="lobby" class="screen hide">
+  <div class="lgrid">
+    <div class="card">
+      <h2>Moje gry</h2>
+      <ul id="gamesL" class="list"></ul>
+      <form id="newG" class="row">
+        <div><label for="newGn">Nowa gra – zostaniesz jej Mistrzem Gry</label><input id="newGn" name="name" maxlength="60" required placeholder="np. Kampania: Doki"></div>
+        <div class="f0"><button class="pri">Załóż grę</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Moje postacie</h2>
+      <p class="mut">Postać gra naraz w jednej grze. Przydziela ją MG – podaj mu swój login: <b id="myLogin"></b>.</p>
+      <ul id="charsL" class="list"></ul>
+      <details style="margin-top:10px"><summary class="mut" style="cursor:pointer">Zmień hasło</summary>
+        <form id="pwF" class="row" style="margin-top:8px">
+          <div><label>Obecne hasło<input name="old" type="password" autocomplete="current-password" required></label></div>
+          <div><label>Nowe hasło<input name="pass" type="password" autocomplete="new-password" required minlength="8"></label></div>
+          <div class="f0"><button>Zmień</button></div>
+        </form></details>
+    </div>
+  </div>
+  <div id="lobbySheet"></div>
+</section>
+
+<div id="game" class="hide">
+
+<main>
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <h2 id="sceneT">Scena</h2>
+      <input id="scene" class="gmonly" placeholder="Nazwa sceny (MG)" style="max-width:280px">
+    </div>
+    <div class="mapwrap" style="margin-top:10px"><div id="map"></div></div>
+    <div class="tools">
+      <span class="mut">Przeciągnij token, aby go przesunąć.</span>
+      <span class="gmonly tools" style="margin:0">
+        <span class="mut">Pędzel MG:</span>
+        <button class="sm" data-b="-">brak</button>
+        <button class="sm" data-b="p">osłona częściowa</button>
+        <button class="sm" data-b="f">osłona pełna</button>
+        <button class="sm" data-b="w">ściana</button>
+        <button class="sm" data-b="h">zagrożenie</button>
+        <button class="sm" data-b="">✋ przesuwaj</button>
+        <button class="sm" id="addTok">+ token NPC</button>
+        <button class="sm" id="clrMap">wyczyść teren</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Tacka z kośćmi</h2>
+    <div class="row" style="margin-top:8px">
+      <div><label for="rA">Cecha</label><select id="rA"></select></div>
+      <div><label for="rS">Umiejka</label><select id="rS"></select></div>
+    </div>
+    <div id="rT" class="mut" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:6px">
+      <div><label for="rM">Modyfikator (poziomy)</label><input id="rM" type="number" value="0" min="-6" max="6"></div>
+      <div><label for="rX">Dodatkowa pula</label><input id="rX" placeholder="np. B+1 lub CC"></div>
+      <div><label for="rL">Opis</label><input id="rL" placeholder="np. strzał do ochroniarza"></div>
+    </div>
+    <div class="tools">
+      <button class="pri" id="roll">Rzuć</button>
+      <button id="push" disabled>Forsuj ostatni</button>
+      <span class="mut">Szybko:</span>
+      <button class="sm" data-p="cuf">CUF</button>
+      <button class="sm" data-p="shot">Strzał</button>
+      <button class="sm" data-p="melee">Wręcz</button>
+      <button class="sm" data-p="diag">Diagnoza</button>
+      <button class="sm" data-p="surg">Chirurgia</button>
+      <button class="sm" data-p="trade">Handel</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="ammo">Kości amunicji (k6)</label><input id="ammo" type="number" value="0" min="0" max="12"></div>
+      <div class="f0"><button id="ammoR">Rzuć amunicję</button></div>
+    </div>
+    <div id="last"></div>
+    <div class="row" style="margin-top:10px;align-items:center"><h3>Dziennik</h3><button class="sm f0 gmonly" id="clrLog">wyczyść</button></div>
+    <div class="log" id="log"><p class="mut">Jeszcze nikt nie rzucał.</p></div>
+  </div>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-t="sheet" class="on">Karta postaci</button>
+  <button data-t="init">Inicjatywa</button>
+  <button data-t="tools">Testy specjalne</button>
+  <button data-t="world">Świat</button>
+  <button data-t="chron">Kronika zmian</button>
+  <button data-t="camp">Kampania</button>
+  <button data-t="rules">Ściąga zasad</button>
+</nav>
+
+<section class="tab on" id="t-sheet">
+  <div class="row" style="align-items:center;margin-bottom:12px">
+    <div><label for="pick">Postać</label><select id="pick"></select></div>
+    <div class="f0"><button id="newC">+ nowa postać</button></div>
+    <div class="f0"><button id="tokC">Postaw token</button></div>
+    <div class="f0"><button id="delC">Usuń</button></div>
+  </div>
+  <div id="sheet"><p class="mut">Utwórz pierwszą postać przyciskiem „nowa postać”.</p></div>
+</section>
+
+<section class="tab" id="t-init">
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <h2 id="rnd">Runda —</h2>
+      <div class="f0"><button class="pri" id="deal">Rozdaj karty (wszystkie tokeny)</button></div>
+      <div class="f0"><button id="next">Następny</button></div>
+      <div class="f0"><button id="endI">Koniec walki</button></div>
+    </div>
+    <p class="mut">Karty 1–10, działa się od najniższej. Zaznacz „2 karty”, jeśli postać dobiera dwie i bierze lepszą (np. wszczep bojowy). „Zamień” – np. po udanym teście Mistrza taktyki.</p>
+    <ul class="init" id="initL" style="list-style:none;padding:0;margin:0"></ul>
+  </div>
+</section>
+
+<section class="tab" id="t-tools">
+  <div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">
+    <div class="card">
+      <h3>Przygwożdżenie ogniem (CUF)</h3>
+      <p class="mut">Po ostrzale z przynajmniej jedną „szóstką” na kościach amunicji. Kość Psyche + lepsza z Siły Woli / Opanowania, obniżona o spadki CUF.</p>
+      <label for="ally">Sojusznik w zasięgu wzroku (kość bonusowa)</label><select id="ally"></select>
+      <div class="tools"><button class="pri" id="supR">Testuj</button><button id="supF">Porażka: przygwożdżony</button></div>
+    </div>
+    <div class="card">
+      <h3>Cyberpsychoza</h3>
+      <p class="mut">Test CUF; potrzeba tylu sukcesów, ile punktów ma wszczep. Każdy brakujący punkt: −1 do cechy, −1 do stresu albo fobia.</p>
+      <div class="row"><div><label for="cpP">Punkty wszczepu</label><input id="cpP" type="number" value="1" min="0"></div>
+      <div><label for="cpM">Immunosupresanty</label><select id="cpM"><option value="0">brak / podróby</option><option value="1">profesjonalne +1</option><option value="2">wojskowe +2</option><option value="3">eksperymentalne +3</option><option value="-2">odstawione −2</option></select></div></div>
+      <div class="tools"><button class="pri" id="cpR">Testuj</button></div>
+      <div id="cpOut" class="mut"></div>
+    </div>
+    <div class="card">
+      <h3>Netrunning – atak na wszczep</h3>
+      <p class="mut">Atakujący: Umysł + Interface (talent jako modyfikator). Obrońca: sprzęg – domyślnie B+1. Remis wygrywa obrońca.</p>
+      <div class="row"><div><label for="nI">Interface atakującego</label><input id="nI" type="number" value="1" min="0"></div>
+      <div><label for="nD">Pula obrony</label><input id="nD" value="B+1"></div></div>
+      <div class="tools"><button class="pri" id="nR">Atakuj</button></div>
+    </div>
+    <div class="card">
+      <h3>Dostępność towaru</h3>
+      <p class="mut">Umysł + Wiedza + talenty handlowe. Sukcesy minus pechy kontra próg kategorii.</p>
+      <div class="row"><div><label for="tC">Kategoria</label><select id="tC"></select></div>
+      <div><label for="tB">Talenty + okoliczności</label><input id="tB" type="number" value="0"></div></div>
+      <div class="tools"><button class="pri" id="tR">Szukaj towaru</button></div>
+    </div>
+    <div class="card">
+      <h3>Rzut przeciwstawny / z puli</h3>
+      <p class="mut">Choroby, trucizny, szyfrowanie: wpisz pulę, np. „CCC”, „BBB+1”, „AA+2”. Druga strona to aktywna postać (Cecha+Umiejka z tacki).</p>
+      <div class="row"><div><label for="oP">Pula przeciwnika</label><input id="oP" value="CCC"></div>
+      <div><label for="oN">Nazwa</label><input id="oN" value="Choroba"></div></div>
+      <div class="tools"><button class="pri" id="oR">Rzuć obie</button></div>
+    </div>
+    <div class="card">
+      <h3>Reputacja</h3>
+      <p class="mut">W sesji wydajesz od 1 do poziomu Reputacji jako modyfikator. Odnawia się na kolejnej sesji.</p>
+      <div class="tools"><button id="repU">Wydaj 1 (+1 do tacki)</button><button class="gmonly" id="repN">Nowa sesja: odnów wszystkim</button></div>
+      <div id="repO" class="mut"></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="t-world">
+  <div class="row" style="align-items:end;margin-bottom:14px">
+    <div><label for="wQ">Szukaj</label><input id="wQ" placeholder="nazwa lub opis"></div>
+    <div><label for="wK">Rodzaj</label><select id="wK"></select></div>
+    <div class="f0"><button id="wProp">Zgłoś zmianę w świecie</button></div>
+    <div class="f0 gmonly"><button class="pri" id="wAdd">+ wpis świata</button></div>
+  </div>
+  <p class="mut">Wspólny świat kampanii dla wszystkich drużyn. Gracze zgłaszają zmiany (np. „spaliliśmy magazyn”), MG je zatwierdza i wtedy trafiają do historii wpisu z podpisem drużyny.</p>
+  <div class="grid2" id="wL" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px"></div>
+</section>
+
+<section class="tab" id="t-chron">
+  <div class="row" style="margin-bottom:14px">
+    <div><label for="cT">Drużyna</label><select id="cT"></select></div>
+    <div><label for="cS">Stan</label><select id="cS"><option value="">wszystkie</option><option>oczekuje</option><option>zatwierdzona</option><option>odrzucona</option></select></div>
+  </div>
+  <div class="card"><ul class="init" id="cL" style="list-style:none;padding:0;margin:0"></ul></div>
+</section>
+
+<section class="tab" id="t-camp">
+  <div class="card">
+    <div class="row" style="align-items:center"><h2>Drużyny w kampanii</h2><div class="f0 gmonly"><button class="pri" id="tAdd">+ drużyna</button></div></div>
+    <p class="mut">Gra może mieć kilka drużyn (grup). Każda drużyna ma własną mapę, postacie, inicjatywę i dziennik rzutów. Świat i kronika są wspólne. „Dzień kampanii” pomaga trzymać jedną oś czasu, gdy drużyny grają w różne wieczory.</p>
+    <div class="scroll"><table id="campL"></table></div>
+  </div>
+  <div class="lgrid gmonly" style="margin-top:18px">
+    <div class="card">
+      <h2>Gracze w grze</h2>
+      <p class="mut">Dodaj gracza po loginie. Potem przydziel jego postać do drużyny poniżej.</p>
+      <ul id="memL" class="list"></ul>
+      <form id="memF" class="row"><div><label for="memIn">Login gracza</label><input id="memIn" name="login" required maxlength="24"></div><div class="f0"><button class="pri">Dodaj do gry</button></div></form>
+    </div>
+    <div class="card">
+      <h2>Ustawienia gry</h2>
+      <div class="row"><div><label for="gName">Nazwa gry</label><input id="gName" maxlength="60"></div></div>
+      <div class="tools"><button id="gDel">Usuń całą grę</button></div>
+    </div>
+  </div>
+  <div class="card gmonly" style="margin-top:18px">
+    <h2>Przydział postaci do drużyn</h2>
+    <p class="mut">Widzisz postacie graczy tej gry i swoje. Postać przydzielona do drużyny daje graczowi dostęp do jej mapy, dziennika i wpisów świata widocznych dla tej drużyny.</p>
+    <div class="scroll"><table id="asgL"></table></div>
+  </div>
+</section>
+
+<section class="tab rules" id="t-rules">
+  <div class="card">
+  <h2>Ściąga – skrót zasad grupy</h2>
+  <p class="mut">Krótkie streszczenie domowej mechaniki, własnymi słowami. Pełny tekst ma autor zasad.</p>
+  <h3>Kości i poziomy</h3>
+  <ul><li>Poziomy: <b>A</b>=k12, <b>B</b>=k10, <b>C</b>=k8, <b>D</b>=k6. Cechy na start: A, B, B, C. 16 podniesień na umiejki (brak→D→C→B→A).</li>
+  <li>Rzut: kość cechy + kość umiejki. 6–9 = 1 sukces, 10+ = 2 sukcesy, 1 = pech.</li>
+  <li>Modyfikator +1 podnosi kość umiejki o poziom (potem cechy; ponad A daje sukces automatyczny). −1 obniża (k6 umiejki znika). <i>Kolejność to ustawienie tego stołu – MG może przyjąć inną.</i></li>
+  <li>Zapis „B+1” = kość B plus jeden pewny sukces.</li></ul>
+  <h3>Postać</h3>
+  <ul><li>Ciało: Atletyka, Impet, Szybkość, Wytrzymałość. Umysł: Wiedza, Percepcja, Przetrwanie, Technika. Psyche: Charyzma, Empatia, Opanowanie, Siła Woli. Refleks: Kierowanie, Sprawność, Strzelanie, Walka Wręcz.</li>
+  <li>Obrażenia = (ścianki Ciała + Refleksu)/4 w górę ± borgizacje. Stres = (Umysł + Psyche)/4 w górę ±.</li>
+  <li>CUF = kość Psyche + lepsza z Siły Woli/Opanowania. Spada o poziom przy każdym przygwożdżeniu.</li></ul>
+  <h3>Walka</h3>
+  <ul><li>Karty inicjatywy, najniższa działa pierwsza. Akcja wolna + szybka (wolna = dwie szybkie).</li>
+  <li>Po ostrzale z „szóstką” na amunicji cel testuje CUF; porażka: pada, +1 stres, traci kolejną turę.</li>
+  <li>Sojusznik w polu widzenia daje kość bonusową – najwyższą z jego kości CUF.</li></ul>
+  <h3>Doświadczenie</h3>
+  <ul><li>Cecha +1: nowy poziom×10. Umiejka +1: nowy poziom×6. Nowy talent: 20. Talent zawodowy: nowy poziom×20. Reputacja: nowy poziom×20.</li></ul>
+  <h3>Handel – progi</h3>
+  <ul id="tradeL"></ul>
+  </div>
+</section>
+
+</div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><form method="dialog" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB" style="margin:10px 0"></div><div class="tools"><button value="ok" class="pri">OK</button><button value="no">Anuluj</button></div></form></dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>

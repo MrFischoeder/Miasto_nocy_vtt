@@ -1,0 +1,513 @@
+'use strict';
+/*
+ * Miasto Nocy VTT – serwer.
+ * Jeden proces Node.js: pliki strony, konta (login + hasło), sesje w ciasteczku
+ * i WebSocket z danymi gier. Dane trzymane w jednym pliku JSON (data/db.json).
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { WebSocketServer } = require('ws');
+
+const PORT = +(process.env.PORT || 3000);
+const HOST = process.env.HOST || '127.0.0.1';
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+const REGISTER_CODE = process.env.REGISTER_CODE || '';
+const COOKIE_SECURE = process.env.COOKIE_SECURE === '1';
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const PUBLIC = path.join(__dirname, 'public');
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+
+const SESSION_DAYS = 30;
+const LOG_CAP = 300;
+const CHRON_CAP = 2000;
+const MAX_CHARS = 40;
+const MAX_DOC = 64 * 1024;
+const SZ = { D: 6, C: 8, B: 10, A: 12 };
+
+/* ---------------- magazyn ---------------- */
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = { users: {}, sessions: {}, chars: {}, games: {} };
+if (fs.existsSync(DB_FILE)) {
+  try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); }
+  catch (e) { console.error('Nie mogę odczytać bazy', DB_FILE, e.message); process.exit(1); }
+}
+for (const [t, s] of Object.entries(db.sessions)) if (s.exp < Date.now()) delete db.sessions[t];
+
+let timer = null;
+function save() { if (!timer) timer = setTimeout(flush, 300); }
+function flush() {
+  clearTimeout(timer); timer = null;
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db));
+  fs.renameSync(tmp, DB_FILE);
+}
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { try { flush(); } finally { process.exit(0); } });
+
+const rid = () => crypto.randomBytes(9).toString('base64url');
+const str = (v, max) => String(v ?? '').trim().slice(0, max);
+
+/* ---------------- konta i sesje ---------------- */
+function hashPass(pass, salt = crypto.randomBytes(16).toString('hex')) {
+  return { salt, hash: crypto.scryptSync(pass, salt, 64).toString('hex') };
+}
+function checkPass(u, pass) {
+  const a = crypto.scryptSync(pass, u.salt, 64), b = Buffer.from(u.hash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const findUser = login => Object.entries(db.users).find(([, u]) => u.login.toLowerCase() === String(login).toLowerCase());
+
+function parseCookies(req) {
+  const o = {};
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) { try { o[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch (e) { /* pomiń */ } }
+  }
+  return o;
+}
+function newSession(uid) {
+  const t = crypto.randomBytes(32).toString('base64url');
+  db.sessions[t] = { uid, exp: Date.now() + SESSION_DAYS * 864e5 };
+  save();
+  return t;
+}
+function cookie(token, maxAge) {
+  return `sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${COOKIE_SECURE ? '; Secure' : ''}`;
+}
+function sessionUser(req) {
+  const t = parseCookies(req).sid, s = t && db.sessions[t];
+  if (!s) return null;
+  if (s.exp < Date.now()) { delete db.sessions[t]; save(); return null; }
+  const u = db.users[s.uid];
+  return u ? { id: s.uid, login: u.login, token: t } : null;
+}
+
+const hits = new Map();
+function limited(ip) {
+  const now = Date.now(), h = (hits.get(ip) || []).filter(t => now - t < 600000);
+  h.push(now); hits.set(ip, h);
+  return h.length > 20;
+}
+setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (h.every(t => now - t > 600000)) hits.delete(k); }, 600000).unref();
+const ipOf = req => (TRUST_PROXY && req.headers['x-forwarded-for'])
+  ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
+
+/* ---------------- HTTP ---------------- */
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+
+function secHeaders(req) {
+  const host = /^[\w.:\-[\]]+$/.test(req.headers.host || '') ? req.headers.host : '';
+  return {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+      `font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'${host ? ` wss://${host} ws://${host}` : ''}; ` +
+      "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+  };
+}
+function json(req, res, code, obj, extra = {}) {
+  res.writeHead(code, { ...secHeaders(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+  res.end(JSON.stringify(obj));
+}
+function readBody(req) {
+  return new Promise((ok, bad) => {
+    let d = '';
+    req.on('data', c => { d += c; if (d.length > 10000) { bad(new Error('za duże')); req.destroy(); } });
+    req.on('end', () => { try { ok(JSON.parse(d || '{}')); } catch (e) { bad(e); } });
+    req.on('error', bad);
+  });
+}
+
+async function api(req, res, p) {
+  if (req.method === 'GET' && p === '/api/me') {
+    const u = sessionUser(req);
+    return json(req, res, 200, u ? { user: { id: u.id, login: u.login } } : { user: null, needCode: !!REGISTER_CODE });
+  }
+  if (req.method !== 'POST') return json(req, res, 405, { error: 'Zła metoda' });
+  if (!String(req.headers['content-type'] || '').startsWith('application/json')) return json(req, res, 415, { error: 'Oczekuję JSON' });
+  let b;
+  try { b = await readBody(req); } catch (e) { return json(req, res, 400, { error: 'Złe dane' }); }
+
+  if (p === '/api/logout') {
+    const u = sessionUser(req);
+    if (u) { delete db.sessions[u.token]; save(); }
+    return json(req, res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) });
+  }
+  if (limited(ipOf(req))) return json(req, res, 429, { error: 'Za dużo prób. Odczekaj kilka minut.' });
+  const login = str(b.login, 40), pass = String(b.pass || '');
+
+  if (p === '/api/register') {
+    if (REGISTER_CODE && String(b.code || '') !== REGISTER_CODE) return json(req, res, 403, { error: 'Zły kod zaproszenia.' });
+    if (!/^[\p{L}\d_.-]{3,24}$/u.test(login)) return json(req, res, 400, { error: 'Login: 3–24 znaki – litery, cyfry, _ . -' });
+    if (pass.length < 8 || pass.length > 200) return json(req, res, 400, { error: 'Hasło musi mieć co najmniej 8 znaków.' });
+    if (findUser(login)) return json(req, res, 409, { error: 'Ten login jest zajęty.' });
+    const id = rid();
+    db.users[id] = { login, ...hashPass(pass), created: Date.now() };
+    return json(req, res, 200, { id, login }, { 'Set-Cookie': cookie(newSession(id), SESSION_DAYS * 86400) });
+  }
+  if (p === '/api/login') {
+    const f = findUser(login);
+    if (!f || !checkPass(f[1], pass)) return json(req, res, 401, { error: 'Zły login lub hasło.' });
+    return json(req, res, 200, { id: f[0], login: f[1].login }, { 'Set-Cookie': cookie(newSession(f[0]), SESSION_DAYS * 86400) });
+  }
+  if (p === '/api/password') {
+    const u = sessionUser(req);
+    if (!u) return json(req, res, 401, { error: 'Niezalogowany' });
+    const rec = db.users[u.id];
+    if (!checkPass(rec, String(b.old || ''))) return json(req, res, 403, { error: 'Złe obecne hasło.' });
+    if (pass.length < 8 || pass.length > 200) return json(req, res, 400, { error: 'Nowe hasło musi mieć co najmniej 8 znaków.' });
+    Object.assign(rec, hashPass(pass));
+    for (const [t, s] of Object.entries(db.sessions)) if (s.uid === u.id && t !== u.token) delete db.sessions[t];
+    save();
+    return json(req, res, 200, { ok: true });
+  }
+  return json(req, res, 404, { error: 'Nie ma takiego adresu' });
+}
+
+function serveStatic(req, res, p) {
+  if (p === '/') p = '/index.html';
+  const file = path.join(PUBLIC, path.normalize(p).replace(/^[/\\]+/, ''));
+  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(404); return res.end(); }
+  fs.readFile(file, (e, buf) => {
+    if (e) { res.writeHead(404, { ...secHeaders(req), 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Nie znaleziono'); }
+    res.writeHead(200, { ...secHeaders(req), 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(buf);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  let p;
+  try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400); return res.end(); }
+  if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (p.startsWith('/api/')) return api(req, res, p).catch(e => { console.error(e); json(req, res, 500, { error: 'Błąd serwera' }); });
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  serveStatic(req, res, p);
+});
+
+/* ---------------- logika gier ---------------- */
+const ID = /^[\w-]{1,40}$/;
+const GCOLL = /^g\/([\w-]{1,40})\/(toks|log|table)$/;
+const isMember = (g, uid) => g.gm === uid || g.members.includes(uid);
+
+function myGroups(g, uid) {
+  if (g.gm === uid) return new Set(Object.keys(g.colls.groups || {}));
+  const s = new Set();
+  for (const c of Object.values(db.chars)) if (c.owner === uid && c.game === g.id && c.group) s.add(c.group);
+  return s;
+}
+function charOut(id) {
+  const c = db.chars[id], g = c.game && db.games[c.game];
+  return { ...c.data, id, owner: c.owner, ownerLogin: db.users[c.owner]?.login || '?', game: c.game, group: c.group,
+    gameName: g ? g.name : '', groupName: g && c.group ? (g.colls.groups[c.group]?.name || '') : '' };
+}
+function charVisible(g, uid, id, mg) {
+  const c = db.chars[id];
+  if (!c) return false;
+  if (c.owner === uid) return true;
+  if (g.gm === uid) return c.game === g.id || (!c.game && isMember(g, c.owner));
+  return c.game === g.id && mg.has(c.group);
+}
+function docVisible(g, uid, coll, doc, mg) {
+  if (g.gm === uid) return true;
+  if (coll === 'groups') return mg.has(doc.id);
+  if (coll === 'world') return !(doc.vis || []).length || doc.vis.some(x => mg.has(x));
+  if (coll === 'chron') {
+    if (mg.has(doc.team)) return true;
+    if (doc.status !== 'zatwierdzona') return false;
+    const w = g.colls.world[doc.entry];
+    return !!w && docVisible(g, uid, 'world', { ...w, id: doc.entry }, mg);
+  }
+  const m = coll.match(GCOLL);
+  return !!m && mg.has(m[1]);
+}
+
+const clients = new Set();
+const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+const fail = (ws, msg) => send(ws, { op: 'err', msg });
+
+function snap(ws) {
+  const me = { id: ws.uid, login: db.users[ws.uid]?.login || '?' };
+  const g = ws.game && db.games[ws.game];
+  if (!g) {
+    ws.game = null;
+    const chars = {};
+    for (const [id, c] of Object.entries(db.chars)) if (c.owner === ws.uid) chars[id] = charOut(id);
+    return send(ws, { op: 'snap', game: null, me, colls: { chars } });
+  }
+  const mg = myGroups(g, ws.uid), colls = {};
+  for (const [coll, docs] of Object.entries(g.colls)) {
+    const gm = coll.match(GCOLL);
+    if (gm && !mg.has(gm[1])) continue;
+    const o = {};
+    for (const [id, d] of Object.entries(docs)) if (docVisible(g, ws.uid, coll, { ...d, id }, mg)) o[id] = d;
+    colls[coll] = o;
+  }
+  colls.chars = {};
+  for (const id of Object.keys(db.chars)) if (charVisible(g, ws.uid, id, mg)) colls.chars[id] = charOut(id);
+  colls.members = {};
+  for (const m of [g.gm, ...g.members]) colls.members[m] = { login: db.users[m]?.login || '?', gm: m === g.gm };
+  send(ws, { op: 'snap', game: { id: g.id, name: g.name, gm: g.gm }, me, colls });
+}
+function sendLobby(ws) {
+  const games = Object.values(db.games).filter(g => isMember(g, ws.uid)).map(g => ({
+    id: g.id, name: g.name, gm: g.gm === ws.uid, gmLogin: db.users[g.gm]?.login || '?',
+    players: g.members.length, groups: Object.keys(g.colls.groups).length
+  })).sort((a, b) => a.name.localeCompare(b.name));
+  send(ws, { op: 'lobby', games });
+}
+function lobbyFor(uid) { for (const ws of clients) if (ws.uid === uid) { sendLobby(ws); if (!ws.game) snap(ws); } }
+function resnapGame(g) { for (const ws of clients) if (ws.game === g.id) snap(ws); }
+function kick(ws, msg) { ws.game = null; send(ws, { op: 'kick', msg }); sendLobby(ws); snap(ws); }
+
+function broadcastDoc(g, coll, id) {
+  const d = g.colls[coll]?.[id];
+  for (const ws of clients) {
+    if (ws.game !== g.id) continue;
+    const vis = d && docVisible(g, ws.uid, coll, { ...d, id }, myGroups(g, ws.uid));
+    send(ws, { op: 'upd', coll, id, doc: vis ? d : null });
+  }
+}
+function broadcastChar(id) {
+  for (const ws of clients) {
+    let vis;
+    if (ws.game) { const g = db.games[ws.game]; vis = g && charVisible(g, ws.uid, id, myGroups(g, ws.uid)); }
+    else vis = db.chars[id]?.owner === ws.uid;
+    send(ws, { op: 'upd', coll: 'chars', id, doc: vis ? charOut(id) : null });
+  }
+}
+
+/* rzuty losowane na serwerze: klient dostaje wynik i token, dziennik sprawdza wpis z tokenem */
+const ledger = new Map();
+setInterval(() => { const now = Date.now(); for (const [k, v] of ledger) if (now - v.t > 1800000) ledger.delete(k); }, 60000).unref();
+function verifyLog(doc, uid) {
+  const avail = [];
+  for (const t of (Array.isArray(doc.rt) ? doc.rt.slice(0, 10) : [])) {
+    const r = ledger.get(String(t));
+    if (r && r.uid === uid) avail.push(...r.vals);
+  }
+  const vals = (Array.isArray(doc.vals) ? doc.vals.slice(0, 60) : []).map(v => ({ l: String(v?.l), v: +v?.v }));
+  let ok = true;
+  for (const v of vals) {
+    const i = avail.findIndex(a => a.l === v.l && a.v === v.v);
+    if (i < 0) { ok = false; break; }
+    avail.splice(i, 1);
+  }
+  const x = Math.max(-10, Math.min(10, Math.trunc(+doc.x || 0)));
+  Object.assign(doc, { vals, x, ok, uid, t: Date.now() });
+  delete doc.rt;
+  if (doc.kind === 'ammo') { doc.s = vals.filter(v => v.v === 6).length; doc.f = 0; }
+  else {
+    let s = x, f = 0;
+    for (const v of vals) { s += v.v >= 10 ? 2 : v.v >= 6 ? 1 : 0; if (v.v === 1) f++; }
+    doc.s = Math.max(0, s); doc.f = f;
+  }
+}
+function trim(store, cap) {
+  const ids = Object.keys(store);
+  if (ids.length <= cap) return;
+  ids.sort((a, b) => (store[a].t || 0) - (store[b].t || 0)).slice(0, ids.length - cap).forEach(id => delete store[id]);
+}
+function unassign(pred) {
+  const owners = new Set();
+  for (const c of Object.values(db.chars)) if (pred(c)) { c.game = null; c.group = null; owners.add(c.owner); }
+  return owners;
+}
+
+function putChar(ws, id, doc) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return fail(ws, 'Złe dane postaci.');
+  const data = { ...doc };
+  for (const k of ['id', 'owner', 'ownerLogin', 'game', 'group', 'gameName', 'groupName']) delete data[k];
+  if (JSON.stringify(data).length > MAX_DOC) return fail(ws, 'Karta postaci jest za duża.');
+  const c = db.chars[id];
+  if (c) {
+    const g = c.game && db.games[c.game];
+    if (c.owner !== ws.uid && !(g && g.gm === ws.uid)) { fail(ws, 'To nie twoja postać.'); return broadcastChar(id); }
+    c.data = data;
+  } else {
+    if (Object.values(db.chars).filter(x => x.owner === ws.uid).length >= MAX_CHARS) return fail(ws, 'Osiągnięto limit postaci.');
+    db.chars[id] = { owner: ws.uid, game: null, group: null, data, created: Date.now() };
+  }
+  save();
+  broadcastChar(id);
+}
+
+function handle(ws, m) {
+  const uid = ws.uid;
+  switch (m.op) {
+    case 'lobby': ws.game = null; sendLobby(ws); return snap(ws);
+    case 'open': {
+      const g = db.games[m.game];
+      if (!g || !isMember(g, uid)) { fail(ws, 'Nie masz dostępu do tej gry.'); return kick(ws, ''); }
+      ws.game = g.id; return snap(ws);
+    }
+    case 'roll': {
+      const dice = Array.isArray(m.dice) ? m.dice.slice(0, 40) : [];
+      if (!dice.every(d => SZ[d])) return fail(ws, 'Zła pula kości.');
+      const vals = dice.map(l => ({ l, v: crypto.randomInt(1, SZ[l] + 1) }));
+      const token = rid();
+      ledger.set(token, { uid, vals, t: Date.now() });
+      return send(ws, { op: 'rolled', q: m.q, token, vals });
+    }
+    case 'gameCreate': {
+      const name = str(m.name, 60);
+      if (!name) return fail(ws, 'Podaj nazwę gry.');
+      if (Object.values(db.games).filter(g => g.gm === uid).length >= 20) return fail(ws, 'Masz już 20 gier.');
+      const id = rid(), gid = rid();
+      db.games[id] = { id, name, gm: uid, members: [], created: Date.now(),
+        colls: { groups: { [gid]: { name: 'Drużyna 1', color: '#ff2a6d', day: '1', note: '', created: Date.now() } }, world: {}, chron: {} } };
+      save(); lobbyFor(uid);
+      return send(ws, { op: 'created', game: id });
+    }
+  }
+
+  if (m.op === 'put' || m.op === 'del') {
+    const coll = String(m.coll || ''), id = String(m.id || '');
+    if (!ID.test(id)) return fail(ws, 'Zły identyfikator.');
+    if (coll === 'chars') {
+      if (m.op === 'put') return putChar(ws, id, m.doc);
+      const c = db.chars[id];
+      if (!c) return;
+      if (c.owner !== uid) return fail(ws, 'Usunąć postać może tylko jej właściciel.');
+      const g = c.game && db.games[c.game];
+      delete db.chars[id]; save();
+      if (g) resnapGame(g);
+      return broadcastChar(id);
+    }
+    const g = db.games[ws.game];
+    if (!g) return fail(ws, 'Najpierw otwórz grę.');
+    const gm = g.gm === uid, mg = myGroups(g, uid);
+    let doc = null;
+    if (m.op === 'put') {
+      if (!m.doc || typeof m.doc !== 'object' || Array.isArray(m.doc)) return fail(ws, 'Złe dane.');
+      if (JSON.stringify(m.doc).length > MAX_DOC) return fail(ws, 'Za duży wpis.');
+      doc = { ...m.doc }; delete doc.id;
+    }
+    let full = false;
+    const denied = msg => { fail(ws, msg); snap(ws); };
+    if (coll === 'groups' || coll === 'world') {
+      if (!gm) return denied('Tylko MG może to zmienić.');
+      full = true;
+    } else if (coll === 'chron') {
+      if (!gm) {
+        if (!doc) return denied('Kronikę porządkuje MG.');
+        if (g.colls.chron[id]) return denied('Zgłoszenia nie można już zmienić.');
+        if (!mg.has(doc.team)) return denied('Możesz zgłaszać zmiany tylko za swoją drużynę.');
+        Object.assign(doc, { status: 'oczekuje', gm: false, uid, t: Date.now() });
+        delete doc.reply;
+      }
+    } else {
+      const mm = coll.match(GCOLL);
+      if (!mm || !g.colls.groups[mm[1]]) return fail(ws, 'Nieznana kolekcja.');
+      if (!gm && !mg.has(mm[1])) return denied('To nie twoja drużyna.');
+      if (mm[2] === 'table' && !gm && id !== 'init') return denied('Mapę zmienia MG.');
+      if (mm[2] === 'log') {
+        if (!doc && !gm) return denied('Dziennik czyści MG.');
+        if (doc) {
+          const old = g.colls[coll]?.[id];
+          if (old && old.uid !== uid) return denied('To nie twój wpis.');
+          verifyLog(doc, uid);
+        }
+      }
+    }
+    const store = g.colls[coll] ??= {};
+    if (doc) store[id] = doc; else delete store[id];
+    if (coll === 'groups' && !doc) {
+      for (const k of ['toks', 'log', 'table']) delete g.colls[`g/${id}/${k}`];
+      unassign(c => c.game === g.id && c.group === id).forEach(lobbyFor);
+    }
+    if (coll.endsWith('/log')) trim(store, LOG_CAP);
+    if (coll === 'chron') trim(store, CHRON_CAP);
+    save();
+    if (full) return resnapGame(g);
+    return broadcastDoc(g, coll, id);
+  }
+
+  const g = db.games[m.game || ws.game];
+  if (!g) return fail(ws, 'Nie ma takiej gry.');
+  if (g.gm !== uid) return fail(ws, 'To może zrobić tylko MG tej gry.');
+  switch (m.op) {
+    case 'gameRename': {
+      const name = str(m.name, 60);
+      if (!name) return fail(ws, 'Podaj nazwę.');
+      g.name = name; save();
+      resnapGame(g); [g.gm, ...g.members].forEach(lobbyFor);
+      return;
+    }
+    case 'gameDelete': {
+      const people = [g.gm, ...g.members];
+      unassign(c => c.game === g.id);
+      delete db.games[g.id]; save();
+      for (const c of clients) if (c.game === g.id) kick(c, 'Gra została usunięta.');
+      people.forEach(lobbyFor);
+      return;
+    }
+    case 'memberAdd': {
+      const f = findUser(str(m.login, 40));
+      if (!f) return fail(ws, 'Nie ma gracza o takim loginie.');
+      if (isMember(g, f[0])) return fail(ws, 'Ten gracz już jest w grze.');
+      g.members.push(f[0]); save();
+      resnapGame(g); lobbyFor(f[0]);
+      return;
+    }
+    case 'memberDel': {
+      const u = String(m.user || '');
+      if (!g.members.includes(u)) return;
+      g.members = g.members.filter(x => x !== u);
+      unassign(c => c.game === g.id && c.owner === u);
+      save();
+      for (const c of clients) if (c.game === g.id && c.uid === u) kick(c, 'MG usunął cię z gry.');
+      resnapGame(g); lobbyFor(u);
+      return;
+    }
+    case 'assign': {
+      const c = db.chars[String(m.char || '')];
+      if (!c) return fail(ws, 'Nie ma takiej postaci.');
+      if (!isMember(g, c.owner)) return fail(ws, 'Właściciel tej postaci nie jest graczem tej gry.');
+      if (c.game && c.game !== g.id) return fail(ws, `Ta postać gra już w innej grze („${db.games[c.game]?.name || '?'}”).`);
+      const grp = String(m.group || '');
+      if (grp) {
+        if (!g.colls.groups[grp]) return fail(ws, 'Nie ma takiej drużyny.');
+        c.game = g.id; c.group = grp;
+      } else { c.game = null; c.group = null; }
+      save();
+      resnapGame(g); lobbyFor(c.owner);
+      return;
+    }
+  }
+  fail(ws, 'Nieznana operacja.');
+}
+
+/* ---------------- WebSocket ---------------- */
+const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
+server.on('upgrade', (req, sock, head) => {
+  let ok = false;
+  try {
+    const u = new URL(req.url, 'http://x'), origin = req.headers.origin;
+    ok = u.pathname === '/ws' && !!origin && new URL(origin).host === req.headers.host;
+  } catch (e) { ok = false; }
+  const user = ok && sessionUser(req);
+  if (!user) { sock.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); return; }
+  wss.handleUpgrade(req, sock, head, ws => {
+    Object.assign(ws, { uid: user.id, token: user.token, game: null, alive: true });
+    clients.add(ws);
+    ws.on('pong', () => { ws.alive = true; });
+    ws.on('close', () => clients.delete(ws));
+    ws.on('message', raw => {
+      let m;
+      try { m = JSON.parse(raw); } catch (e) { return; }
+      if (!m || typeof m !== 'object') return;
+      try { handle(ws, m); } catch (e) { console.error(e); fail(ws, 'Błąd serwera.'); }
+    });
+  });
+});
+setInterval(() => {
+  for (const ws of clients) {
+    if (!db.sessions[ws.token] || !ws.alive) { ws.terminate(); continue; }
+    ws.alive = false; ws.ping();
+  }
+}, 30000).unref();
+
+server.listen(PORT, HOST, () => console.log(`Miasto Nocy VTT działa na http://${HOST}:${PORT}`));

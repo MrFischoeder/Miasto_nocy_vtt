@@ -439,6 +439,19 @@ const server = http.createServer((req, res) => {
 const ID = /^[\w-]{1,40}$/;
 // notatnik MG: drzewo przygody i kartoteka NPC – nigdy nie trafiają do graczy
 const GM_ONLY = { plot: 2000, npcs: 500 };
+// katalog sprzętu i cyborgizacji: pisze MG, czytają wszyscy w grze (poza pozycjami ukrytymi)
+const CAT_CAP = 3000, CAT_KINDS = ['cyber', 'item', 'weapon', 'armor', 'drug', 'service'];
+function cleanCat(d) {
+  const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
+  const o = { n: str(d.n, 120) || 'Pozycja', cat: str(d.cat, 60) || 'Inne', fam: str(d.fam, 120), price: n(d.price, 0, 1e9), unit: str(d.unit, 20),
+    where: str(d.where, 40), cp: n(d.cp, 0, 30), slots: n(d.slots, 0, 20), sl: n(d.sl, 0, 30), req: str(d.req, 400), eff: str(d.eff, 1500),
+    desc: str(d.desc, 6000), kind: CAT_KINDS.includes(d.kind) ? d.kind : 'item', hid: !!d.hid, t: Date.now() };
+  if (d.w && typeof d.w === 'object') o.w = { k: ['gun', 'melee', 'throw'].includes(d.w.k) ? d.w.k : 'melee', d: n(d.w.d, 0, 20), c: n(d.w.c, 0, 20), r: n(d.w.r, 0, 200),
+    rof: n(d.w.rof, 0, 20), mag: n(d.w.mag, 0, 500), am: n(d.w.am, -5, 5), light: d.w.light ? 1 : 0, sg: d.w.sg ? 1 : 0 };
+  if (d.ar && typeof d.ar === 'object') o.ar = { h: n(d.ar.h, 0, 10), t: n(d.ar.t, 0, 10), a: n(d.ar.a, 0, 10), l: n(d.ar.l, 0, 10) };
+  for (const k of Object.keys(o)) if (o[k] === '' || o[k] === 0 && !['price', 'cp'].includes(k)) delete o[k];
+  return o;
+}
 const GCOLL = /^g\/([\w-]{1,40})\/(toks|log|table|book)$/;
 const isMember = (g, uid) => g.gm === uid || g.members.includes(uid);
 
@@ -466,6 +479,7 @@ function docVisible(g, uid, coll, doc, mg) {
   if (coll === 'pnotes') return doc.id === uid;
   if (coll === 'groups') return mg.has(doc.id);
   if (coll === 'world') return !(doc.vis || []).length || doc.vis.some(x => mg.has(x));
+  if (coll === 'cat') return !doc.hid;
   if (coll === 'chron') {
     if (mg.has(doc.team)) return true;
     if (doc.status !== 'zatwierdzona') return false;
@@ -578,7 +592,7 @@ function verifyLog(doc, uid) {
   Object.assign(doc, { vals, x, ok, uid, t: Date.now() });
   delete doc.rt;
   if (doc.kind === 'ammo') { doc.s = vals.filter(v => v.v === 6).length; doc.f = 0; }
-  else if (doc.kind === 'hit') { doc.s = 0; doc.f = 0; } // lokacja trafienia, ubytek pancerza, rana krytyczna
+  else if (doc.kind === 'hit' || doc.kind === 'info') { doc.s = 0; doc.f = 0; } // lokacja trafienia, ubytek pancerza, rana krytyczna
   else {
     let s = x, f = 0;
     for (const v of vals) { s += v.v >= 10 ? 2 : v.v >= 6 ? 1 : 0; if (v.v === 1) f++; }
@@ -675,6 +689,11 @@ function handle(ws, m) {
       if (id !== uid) return fail(ws, 'To cudze notatki – możesz je tylko czytać.');
       if (!isMember(g, uid)) return fail(ws, 'Nie grasz w tej grze.');
       if (doc) doc = { text: str(doc.text, MAX_TEXT), t: Date.now() };
+    } else if (coll === 'cat') {
+      if (!gm) return denied('Katalog edytuje MG.');
+      const store = g.colls.cat ??= {};
+      if (doc && !store[id] && Object.keys(store).length >= CAT_CAP) return fail(ws, 'Katalog jest pełny (3000 pozycji).');
+      if (doc) doc = cleanCat(doc);
     } else if (coll in GM_ONLY) {
       if (!gm) return fail(ws, 'To notatki MG.');
       const store = g.colls[coll] ??= {};
@@ -739,6 +758,22 @@ function handle(ws, m) {
       g.fx = { ...fxOf(g), ...cleanFx(m.fx || {}) }; save();
       nextGlitch.delete(g.id);
       return toGame(g, { op: 'fx', fx: g.fx });
+    }
+    case 'catBulk': {
+      // import wielu pozycji naraz (i opcjonalne czyszczenie kategorii albo całego katalogu)
+      const store = g.colls.cat ??= {};
+      if (m.clear === true) for (const k of Object.keys(store)) delete store[k];
+      else if (typeof m.clearCat === 'string') for (const [k, v] of Object.entries(store)) if (v.cat === m.clearCat) delete store[k];
+      for (const k of (Array.isArray(m.del) ? m.del.slice(0, CAT_CAP) : [])) delete store[String(k)];
+      const docs = m.docs && typeof m.docs === 'object' ? Object.entries(m.docs).slice(0, 1000) : [];
+      let added = 0;
+      for (const [id, d] of docs) {
+        if (!ID.test(id) || !d || typeof d !== 'object') continue;
+        if (!store[id] && Object.keys(store).length >= CAT_CAP) break;
+        store[id] = cleanCat(d); added++;
+      }
+      save(); resnapGame(g);
+      return send(ws, { op: 'catDone', added, total: Object.keys(store).length });
     }
     case 'glitchNow':
       return toGame(g, { op: 'glitch', seed: crypto.randomInt(1e9), power: 2 });

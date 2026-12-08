@@ -47,7 +47,8 @@ function onMsg(m){
  if(m.op==='kick'){wantGame=null;if(m.msg)toast(m.msg);return}
  if(m.op==='err'){toast(m.msg);if(bookPend&&/fragment|Za duży/.test(m.msg))bookConflict(m.msg);return}
  if(m.op==='fx'){if(GAME){GAME.fx=m.fx;FX.apply(m.fx);renderFx()}return}
- if(m.op==='glitch'){FX.glitch(m.seed,m.power);return}}
+ if(m.op==='glitch'){FX.glitch(m.seed,m.power);return}
+ if(m.op==='catDone'){toast(`Katalog: dodano ${m.added}, razem ${m.total} pozycji.`);return}}
 let games=[];
 /* ---------- drużyny (grupy w grze) ---------- */
 let TEAM=null;
@@ -125,13 +126,13 @@ $$('[data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p,c=byId($('#who').va
 /* ---------- dziennik ---------- */
 function renderLog(){$('#log').innerHTML=logs.length?logs.map(e=>`<div class="le ${e.s?'ok':''}"><b>${esc(e.who)}</b> · ${esc(e.label)} ${(e.vals||[]).length?(e.ok?'<span class="chip ok" title="Wynik wylosowany przez serwer">✓</span>':'<span class="chip bad" title="Wynik nie pochodzi z serwera">?</span>'):''} <span class="mut">${new Date(e.t).toLocaleTimeString('pl',{hour:'2-digit',minute:'2-digit'})}</span>
  <div class="dice">${diceHtml(e.vals||[])}${e.x?`<span class="d s1">${e.x>0?'+':''}${esc(e.x)}</span>`:''}</div>
- <div>${e.kind==='hit'?'':`<b>${esc(e.s)}</b> ${e.kind==='ammo'?'× szóstka':'sukc.'}${e.f?` · ${esc(e.f)} pech`:''}`}${e.note?`${e.kind==='hit'?'':' — '}<span class="${e.kind==='hit'?'':'mut'}">${esc(e.note)}</span>`:''}</div></div>`).join(''):'<p class="mut">Jeszcze nikt nie rzucał.</p>'}
+ <div>${e.kind==='hit'||e.kind==='info'?'':`<b>${esc(e.s)}</b> ${e.kind==='ammo'?'× szóstka':'sukc.'}${e.f?` · ${esc(e.f)} pech`:''}`}${e.note?`${e.kind==='hit'||e.kind==='info'?'':' — '}<span class="${e.kind==='hit'||e.kind==='info'?'':'mut'}">${esc(e.note)}</span>`:''}</div></div>`).join(''):'<p class="mut">Jeszcze nikt nie rzucał.</p>'}
 $('#clrLog').onclick=async()=>{if(await ask('Wyczyścić dziennik?','Usunie ostatnie wpisy dla wszystkich.'))for(const e of logs)await S.del(tp('log/')+e.id)};
 
 /* ---------- karta postaci ---------- */
 const maxH=c=>Math.ceil((SZ[c.attr.Cialo]+SZ[c.attr.Refleks])/4)+(+c.hitsMod||0);
 const maxS=c=>Math.ceil((SZ[c.attr.Umysl]+SZ[c.attr.Psyche])/4)+(+c.stressMod||0);
-function blank(){return{name:'Nowa postać',role:'Solo',color:COLORS[chars.length%COLORS.length],attr:{Cialo:'B',Refleks:'A',Umysl:'B',Psyche:'C'},skills:{},talents:[],cyber:[],dmg:0,stress:0,cufPen:0,rep:1,repUsed:0,xp:0,hitsMod:0,stressMod:0,gear:'',notes:''}}
+function blank(){return{cash:0,items:[],name:'Nowa postać',role:'Solo',color:COLORS[chars.length%COLORS.length],attr:{Cialo:'B',Refleks:'A',Umysl:'B',Psyche:'C'},skills:{},talents:[],cyber:[],dmg:0,stress:0,cufPen:0,rep:1,repUsed:0,xp:0,hitsMod:0,stressMod:0,gear:'',notes:''}}
 const mineC=c=>c.owner===ME?.id;
 const inTeam=c=>!!GAME&&c.game===GAME.id&&c.group===TEAM;
 const editable=c=>!!c&&(mineC(c)||(GM&&!!GAME&&c.game===GAME.id));
@@ -144,7 +145,7 @@ function renderChars(){const grp=chars.filter(inTeam).sort((a,b)=>mineC(b)-mineC
  $('#pick').innerHTML=pickL.map(c=>`<option value="${esc(c.id)}">${lab(c)}</option>`).join('')||'<option value="">—</option>';
  cur=pickL.some(c=>c.id===p)?p:(pickL.some(c=>c.id===cur)?cur:(pickL.find(mineC)?.id||pickL[0]?.id||null));if(cur)$('#pick').value=cur;
  $('#ally').innerHTML='<option value="">brak</option>'+grp.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
- renderSheet();talentHint();renderMap()}
+ renderSheet();talentHint();renderMap();renderCat()}
 $('#pick').onchange=()=>{cur=$('#pick').value;renderSheet()};
 $('#who').onchange=talentHint;
 function lvlSel(v,path,empty){return`<select data-k="${path}">${empty?'<option value="">–</option>':''}${LV.slice().reverse().map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</select>`}
@@ -158,7 +159,8 @@ function renderSheet(){const ae=document.activeElement;if(ae&&$('#sheet').contai
  <div><label>Rola</label><select data-k="role">${ROLES.map(r=>`<option ${r===c.role?'selected':''}>${r}</option>`).join('')}</select></div>
  <div class="f0"><label>Kolor</label><input data-k="color" type="color" value="${esc(c.color)}" style="width:60px;padding:2px"></div>
  <div class="f0"><label>PD</label><input data-k="xp" type="number" value="${esc(c.xp)}" style="width:90px"></div>
- <div class="f0"><label>Reputacja</label><input data-k="rep" type="number" min="0" value="${esc(c.rep)}" style="width:80px"></div></div>
+ <div class="f0"><label>Reputacja</label><input data-k="rep" type="number" min="0" value="${esc(c.rep)}" style="width:80px"></div>
+ <div class="f0"><label>Kasa (e$)</label><input data-k="cash" type="number" value="${esc(+c.cash||0)}" style="width:120px"></div></div>
  <div class="sheet" style="margin-top:12px">${Object.entries(ATTR).map(([k,n])=>`<div class="attr"><h3>${n} ${lvlSel(c.attr[k],'attr.'+k)}</h3>
  ${SK[k].map(s=>`<div class="sk"><span>${s}</span><span>${lvlSel(c.skills?.[s]||'','skills.'+s,true)} <button class="sm" data-r="${k}|${s}" title="Rzuć">k</button></span></div>`).join('')}</div>`).join('')}</div>
  <p class="mut">Podniesienia umiejek: <b>${used}</b> / 16 przy tworzeniu.</p>
@@ -172,9 +174,11 @@ function renderSheet(){const ae=document.activeElement;if(ae&&$('#sheet').contai
  <div class="card"><h3>Talenty</h3><p class="mut">Talent dodaje poziomy do rzutu na wskazaną umiejkę (zaznaczasz go na tacce).</p>
  <table>${(c.talents||[]).map((t,i)=>`<tr><td><input data-t="${i}|name" value="${esc(t.name)}"></td><td style="width:70px"><input data-t="${i}|lvl" type="number" value="${esc(t.lvl)}"></td><td><select data-t="${i}|skill"><option value="">—</option>${Object.values(SK).flat().map(s=>`<option ${s===t.skill?'selected':''}>${s}</option>`).join('')}</select></td><td><button class="sm" data-tx="${i}">×</button></td></tr>`).join('')}</table>
  <button class="sm" id="addT" style="margin-top:6px">+ talent</button></div>
- <div class="card"><h3>Cybernetyka</h3><table>${(c.cyber||[]).map((t,i)=>`<tr><td><input data-c="${i}|name" value="${esc(t.name)}"></td><td style="width:80px"><input data-c="${i}|p" type="number" title="punkty cyberpsychozy" value="${esc(t.p)}"></td><td><button class="sm" data-cp="${i}" title="Test cyberpsychozy">test</button></td><td><button class="sm" data-cx="${i}">×</button></td></tr>`).join('')}</table>
- <button class="sm" id="addCy" style="margin-top:6px">+ wszczep</button></div>
- <div class="card"><h3>Sprzęt</h3><textarea data-k="gear">${esc(c.gear)}</textarea></div>
+ <div class="card" style="grid-column:1/-1"><h3>Cybernetyka <span class="mut" title="suma punktów cyberpsychozy wszczepów">· cbrps ${(c.cyber||[]).reduce((n,x)=>n+(+x.p||0),0)}</span></h3><table>${(c.cyber||[]).map((t,i)=>`<tr title="${esc(catl.find(e=>e.id===t.ref)?.eff||'')}"><td style="width:60%"><input data-c="${i}|name" value="${esc(t.name)}"></td><td style="width:80px"><input data-c="${i}|p" type="number" title="punkty cyberpsychozy" value="${esc(t.p)}"></td><td><button class="sm" data-cp="${i}" title="Test cyberpsychozy">test</button></td><td><button class="sm" data-cx="${i}">×</button></td></tr>`).join('')}</table>
+ <div class="tools"><button class="sm" id="addCy">+ wszczep</button><button class="sm" data-cat="cyber">+ z katalogu</button></div></div>
+ <div class="card" style="grid-column:1/-1"><h3>Ekwipunek</h3><table>${(c.items||[]).map((t,i)=>`<tr><td style="width:40%"><input data-it="${i}|n" value="${esc(t.n)}"></td><td style="width:64px"><input data-it="${i}|q" type="number" min="0" value="${esc(t.q??1)}" title="ilość"></td><td><input data-it="${i}|note" value="${esc(t.note||'')}" placeholder="uwagi"></td><td><button class="sm" data-ix="${i}">×</button></td></tr>`).join('')}</table>
+ <div class="tools"><button class="sm" id="addIt">+ przedmiot</button><button class="sm" data-cat="">+ z katalogu</button></div></div>
+ <div class="card"><h3>Sprzęt – notatki</h3><textarea data-k="gear">${esc(c.gear)}</textarea></div>
  <div class="card"><h3>Notatki, fobie, uzależnienia</h3><textarea data-k="notes">${esc(c.notes)}</textarea></div></div>`;
  const info2=`<p class="mut">Właściciel: <b>${esc(c.ownerLogin)}</b> · ${c.game?`gra „${esc(c.gameName)}”, drużyna „${esc(c.groupName||'—')}”`:'nieprzydzielona do żadnej gry'}${editable(c)?'':' · tylko podgląd'}</p>`;
  $('#sheet').innerHTML=info2+`<fieldset class="ro" ${editable(c)?'':'disabled'}>`+$('#sheet').innerHTML+'</fieldset>'}
@@ -183,13 +187,17 @@ const clone=c=>JSON.parse(JSON.stringify(c));
 $('#sheet').addEventListener('change',e=>{const c=clone(byId(cur));if(!c)return;const t=e.target;
  if(t.dataset.k){const[a,b]=t.dataset.k.split('.');const v=t.type==='number'?+t.value:t.value;if(b)(c[a]??={})[b]=v;else c[a]=v}
  else if(t.dataset.t){const[i,k]=t.dataset.t.split('|');c.talents[i][k]=k==='lvl'?+t.value:t.value}
- else if(t.dataset.c){const[i,k]=t.dataset.c.split('|');c.cyber[i][k]=k==='p'?+t.value:t.value}else return;save(c)});
+ else if(t.dataset.c){const[i,k]=t.dataset.c.split('|');c.cyber[i][k]=k==='p'?+t.value:t.value}
+ else if(t.dataset.it){const[i,k]=t.dataset.it.split('|');c.items[i][k]=k==='q'?+t.value:t.value}else return;save(c)});
 $('#sheet').addEventListener('click',e=>{const t=e.target,c0=byId(cur);if(!c0||t.closest('fieldset[disabled]'))return;const c=clone(c0);
  const m=t.closest('[data-m]');if(m&&t.dataset.i){const k=m.dataset.m,i=+t.dataset.i;c[k]=c[k]===i+1?i:i+1;return save(c)}
  if(t.dataset.r){const[a,s]=t.dataset.r.split('|');$('#who').value=c.id;$('#rA').value=a;fillSkills();$('#rS').value=s;talentHint();$('#rL').value='';$('#roll').focus();return}
  if(t.dataset.cuf!==undefined){const v=+t.dataset.cuf;c.cufPen=v?Math.max(0,(c.cufPen||0)+v):0;return save(c)}
  if(t.id==='addT'){c.talents.push({name:'Talent',lvl:1,skill:''});return save(c)}
  if(t.id==='addCy'){c.cyber.push({name:'Wszczep',p:1});return save(c)}
+ if(t.id==='addIt'){c.items=[...(c.items||[]),{n:'Przedmiot',q:1,note:''}];return save(c)}
+ if(t.dataset.ix){c.items.splice(+t.dataset.ix,1);return save(c)}
+ if(t.dataset.cat!==undefined)return openCat(c.id,t.dataset.cat);
  if(t.dataset.tx){c.talents.splice(+t.dataset.tx,1);return save(c)}
  if(t.dataset.cx){c.cyber.splice(+t.dataset.cx,1);return save(c)}
  if(t.dataset.cp){$('#who').value=c.id;$('#cpP').value=c.cyber[+t.dataset.cp].p;cyberTest(c.cyber[+t.dataset.cp].name)}});
@@ -444,16 +452,16 @@ function gearDlg(id){const t=T(id);if(!t)return;const i=ti(t);if(!canAct(t)&&!(i
  const draw=()=>{$('#gW').innerHTML=`<tr>${F.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr>`+cb.w.map(row).join('')};
  $('#dlgT').textContent='Broń i pancerz: '+i.name;
  $('#dlgB').innerHTML=`<div class="wiz gearw"><div style="overflow:auto"><table id="gW" class="gtab"></table></div>
-  <div class="tools"><select id="gP">${Object.keys(WPRE).map(n=>`<option>${esc(n)}</option>`).join('')}</select><button type="button" class="sm" id="gAdd">+ dodaj broń</button></div>
+  <div class="tools"><select id="gP"><optgroup label="wzorce">${Object.keys(WPRE).map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>${catl.some(e=>e.w)?`<optgroup label="z katalogu">${catl.filter(e=>e.w).map(e=>`<option value="k:${esc(e.id)}">${esc(e.n)}</option>`).join('')}</optgroup>`:''}</select><button type="button" class="sm" id="gAdd">+ dodaj broń</button></div>
   <p class="mut">Obr. – obrażenia bazowe, kryt. – próg rany krytycznej, zasięg – bliski zasięg w polach mapy (średni ×2, daleki ×4, ekstremalny ×8), szybkostr. – maks. kości amunicji, zapas – pełne magazynki. „Lekka” – pistolet / PM (mniejsze kary), „śrut” – zasięg nie daje kar.</p>
   <h4>Pancerz (punkty na lokację)</h4><div class="wattr">${Object.entries(LOC).map(([k,n])=>`<label>${n}<input type="number" min="0" data-ar="${k}" value="${+cb.ar[k]||0}"></label>`).join('')}</div>
-  <div class="tools"><select id="gA">${Object.keys(APRE).map(n=>`<option>${esc(n)}</option>`).join('')}</select><button type="button" class="sm" id="gAA">wstaw pancerz</button></div>
+  <div class="tools"><select id="gA"><optgroup label="wzorce">${Object.keys(APRE).map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>${catl.some(e=>e.ar)?`<optgroup label="z katalogu">${catl.filter(e=>e.ar).map(e=>`<option value="k:${esc(e.id)}">${esc(e.n)}</option>`).join('')}</optgroup>`:''}</select><button type="button" class="sm" id="gAA">wstaw pancerz</button></div>
   ${i.c?'':`<h4>Walka NPC</h4><div class="wattr"><label>Refleks${lv('R',sk.R)}</label><label>Strzelanie${lv('gun',sk.gun,1)}</label><label>Walka Wręcz${lv('melee',sk.melee,1)}</label><label>Sprawność${lv('throw',sk.throw,1)}</label><label>Pula CUF<input data-sk="cuf" value="${esc(sk.cuf||'C')}"></label></div>
    <label class="ck"><input type="checkbox" id="gX" ${t.tier==='statysta'?'checked':''}> statysta – każde trafienie od razu przygwożdża, rana krytyczna wyłącza z walki</label>`}</div>`;
  const readW=()=>{cb.w=$$('#gW [data-wr]').map(tr=>{const o={};F.forEach(([k,,ty])=>{const e=tr.querySelector(`[data-wf="${k}"]`);o[k]=ty==='ck'?(e.checked?1:0):ty==='n'?+e.value||0:e.value});return o})};
- draw();$('#dlgB').onclick=e=>{const b=e.target;if(b.id==='gAdd'){readW();cb.w.push(mkW($('#gP').value));draw()}
+ draw();$('#dlgB').onclick=e=>{const b=e.target;if(b.id==='gAdd'){readW();const v=$('#gP').value,ce=v.startsWith('k:')&&catl.find(x=>x.id===v.slice(2));cb.w.push(ce?catWeapon(ce):mkW(v));draw()}
   if(b.dataset.wx!==undefined){readW();cb.w.splice(+b.dataset.wx,1);draw()}
-  if(b.id==='gAA'){const p=APRE[$('#gA').value];$$('#dlgB [data-ar]').forEach(e=>{if(p[e.dataset.ar]!==undefined)e.value=p[e.dataset.ar]})}};
+  if(b.id==='gAA'){const v=$('#gA').value,p=v.startsWith('k:')?(catl.find(x=>x.id===v.slice(2))?.ar||{}):APRE[v];$$('#dlgB [data-ar]').forEach(e=>{if(p[e.dataset.ar]!==undefined)e.value=p[e.dataset.ar]})}};
  dlg.returnValue='';dlg.showModal();dlg.onclose=()=>{$('#dlgB').onclick=null;if(dlg.returnValue!=='ok')return;readW();
   cb.ar=Object.fromEntries($$('#dlgB [data-ar]').map(e=>[e.dataset.ar,Math.max(0,+e.value||0)]));cb.w.forEach(w=>{if(!WK[w.k])w.k='gun';w.n=w.n||'Broń'});
   const t2=T(id);if(!t2)return;if(i.c)return saveCb(t2,cb);
@@ -473,6 +481,125 @@ $('#fList').addEventListener('change',e=>{const d=e.target.dataset;if(d.fs)putTo
 $('#fList').addEventListener('click',e=>{const d=e.target.dataset;if(d.fg)gearDlg(d.fg);
  if(d.fp){const t=T(d.fp),i=ti(t);if(!i.c||!editable(i.c))return toast('Obrażenia zapisze właściciel postaci albo MG.');const n=(t.pend||[]).reduce((a,b)=>a+b,0);save({...clone(i.c),dmg:Math.min(i.mh,(+i.c.dmg||0)+n)});putTok(t.id,{pend:[]})}});
 $('#fCov')&&($('#fCov').onchange=()=>S.put(tp('table/map'),{...map,cov:Math.max(0,+$('#fCov').value||0)}));
+
+/* ---------- katalog: sprzęt, broń, pancerze, cyborgizacje, dragi, usługi ----------
+   Wspólny dla gry, edytuje MG (ręcznie, importem tekstu / JSON, zestawem startowym).
+   Gracze przeglądają, kupują (odejmuje kasę) albo dopisują pozycję do karty; broń i pancerz trafiają od razu do walki. */
+let catl=[];
+const KIND={cyber:'cyberware',weapon:'broń',armor:'pancerz',item:'sprzęt',drug:'dragi / farmaceutyki',service:'usługa'};
+const fmtE=e=>`${(+e.price||0).toLocaleString('pl')} e$${e.unit?' / '+e.unit:''}`;
+const TRADE_MAX=[1000,2000,5000,10000,50000,100000];
+const tradeIdx=p=>{const i=TRADE_MAX.findIndex(m=>(+p||0)<=m);return i<0?6:i};
+const catWeapon=e=>{const w=e.w||{},k=w.k||'melee';return{n:e.n,k,d:+w.d||1,c:+w.c||3,r:+w.r||(k==='melee'?0:4),rof:+w.rof||(k==='gun'?1:0),mag:+w.mag||0,a:+w.mag||0,mags:k==='gun'?2:0,am:+w.am||0,light:+w.light||0,sg:+w.sg||0}};
+// zestaw startowy – ogólne kategorie, własne liczby; MG może wszystko zmienić albo usunąć
+const SW=(n,price,o)=>({n,cat:'Broń',kind:'weapon',price,where:'sklep',w:{k:WPRE[n].k,d:WPRE[n].d,c:WPRE[n].c,r:WPRE[n].r||0,rof:WPRE[n].rof||0,mag:WPRE[n].mag||0,am:0,light:WPRE[n].light||0,sg:WPRE[n].sg||0},...o});
+const STARTER=[
+ SW('Pistolet',400,{eff:'łatwy do ukrycia'}),SW('Ciężki pistolet',700),SW('Pistolet maszynowy',1200),SW('Strzelba',900,{eff:'śrut – zasięg nie daje kar'}),
+ SW('Karabin szturmowy',2500),SW('Karabin wyborowy',4000,{eff:'z lunetą'}),SW('Lekki karabin maszynowy',8000,{eff:'ciężki, zwykle z dwójnogiem'}),
+ SW('Nóż',50),SW('Pałka / kij',30),SW('Ostrze bojowe / wszczepione ostrza',600,{n:'Ostrze bojowe'}),SW('Nóż do rzucania',60),
+ ...[['Magazynek do pistoletu',50],['Magazynek do pistoletu maszynowego',80],['Magazynek do karabinu',100],['Naboje do strzelby (6 szt.)',40]].map(([n,price])=>({n,cat:'Amunicja',kind:'item',price,where:'sklep'})),
+ {n:'Kurtka kevlarowa',cat:'Pancerz',kind:'armor',price:400,where:'sklep',ar:{t:1,a:1}},{n:'Kamizelka kuloodporna',cat:'Pancerz',kind:'armor',price:900,where:'sklep',ar:{t:2}},
+ {n:'Hełm',cat:'Pancerz',kind:'armor',price:300,where:'sklep',ar:{h:1}},{n:'Ciężki pancerz',cat:'Pancerz',kind:'armor',price:6000,where:'czarny rynek',ar:{h:2,t:3,a:2,l:2},eff:'krępuje ruchy'},
+ ...[['Apteczka',100,'opatrunki, środki przeciwbólowe – do pierwszej pomocy'],['Zestaw narzędzi',250,'do napraw i majsterkowania'],['Latarka',20,''],['Telefon',150,'z dostępem do sieci'],
+  ['Krótkofalówki (para)',200,'zasięg kilku kilometrów w mieście'],['Lornetka z noktowizją',800,'widzenie w ciemności na dużą odległość'],['Lina z kotwiczką',60,'20 m'],
+  ['Elektroniczny wytrych',1500,'pomaga przy zamkach elektronicznych'],['Kabel interfejsu',100,'do podłączenia się do urządzeń'],['Dron zwiadowczy',3000,'mały, z kamerą, kilkanaście minut lotu'],
+  ['Maska gazowa',250,'chroni przed dymem i gazem'],['Granat dymny',150,'zasłania linię wzroku w polu wybuchu i obok']].map(([n,price,eff])=>({n,cat:'Sprzęt',kind:'item',price,where:'sklep',eff})),
+ ...[['Nocleg w hotelu kapsułowym',30,'noc'],['Wizyta u ulicznego lekarza',200,''],['Fałszywy identyfikator',2500,''],['Przewóz przez miasto bez pytań',300,'']].map(([n,price,unit])=>({n,cat:'Usługi',kind:'service',price,unit}))];
+
+function catFor(){const v=$('#kFor').value;return v?byId(v):null}
+function catChars(){return chars.filter(c=>GAME&&c.game===GAME.id&&editable(c))}
+function renderCat(){if(!$('#t-cat'))return;
+ const cs=catChars(),fv=$('#kFor').value;const fo='<option value="">— wybierz postać —</option>'+cs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${mineC(c)?'':' ('+esc(c.ownerLogin)+')'}</option>`).join('');
+ if($('#kFor').innerHTML!==fo){$('#kFor').innerHTML=fo;$('#kFor').value=cs.some(c=>c.id===fv)?fv:(cs.find(mineC)&&!GM?cs.find(mineC).id:'')}
+ const cats=[...new Set(catl.map(e=>e.cat||'Inne'))].sort((a,b)=>a.localeCompare(b,'pl'));const cv=$('#kC').value;
+ const co='<option value="">wszystkie kategorie</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');if($('#kC').innerHTML!==co){$('#kC').innerHTML=co;$('#kC').value=cats.includes(cv)?cv:''}
+ const q=$('#kQ').value.trim().toLowerCase(),kc=$('#kC').value,kk=$('#kK').value,mx=+$('#kMax').value||0,c=catFor();
+ let l=catl.filter(e=>(!kc||e.cat===kc)&&(!kk||e.kind===kk)&&(!mx||(+e.price||0)<=mx)&&(!q||[e.n,e.fam,e.eff,e.req,e.desc,e.cat].join(' ').toLowerCase().includes(q)));
+ const so=$('#kS').value;const byN=(a,b)=>(a.n||'').localeCompare(b.n||'','pl');
+ l.sort(so==='p'?(a,b)=>(a.price||0)-(b.price||0):so==='pd'?(a,b)=>(b.price||0)-(a.price||0):so==='n'?byN:(a,b)=>(a.cat||'').localeCompare(b.cat||'','pl')||(a.fam||'').localeCompare(b.fam||'','pl')||(a.t||0)-(b.t||0)||byN(a,b));
+ $('#kSum').innerHTML=`${l.length} z ${catl.length} pozycji${c?` · <b>${esc(c.name)}</b>: kasa ${(+c.cash||0).toLocaleString('pl')} e$, cyberpsychoza ${(c.cyber||[]).reduce((n,x)=>n+(+x.p||0),0)} pkt`:' · wybierz postać w „Dla postaci”, żeby kupować'}`;
+ if(!catl.length){$('#kL').innerHTML=`<p class="mut">${GM?'Katalog jest pusty. Wczytaj „zestaw startowy” albo zaimportuj listę (np. tekst skopiowany z PDF z cyborgizacjami).':'MG nie przygotował jeszcze katalogu.'}</p>`;return}
+ const row=e=>{const id=esc(e.id),w=e.w,ar=e.ar,poor=c&&(+c.cash||0)<(+e.price||0);
+  return`<div class="kit ${e.hid?'khid':''}"><div class="kh"><b>${esc(e.n)}</b><span class="kp ${poor?'bad':''}">${fmtE(e)}</span>
+  <span class="chip">${esc(KIND[e.kind]||e.kind)}</span>${e.where?`<span class="chip">${esc(e.where)}</span>`:''}${e.cp?`<span class="chip warn" title="punkty cyberpsychozy">cbrps ${esc(e.cp)}</span>`:''}
+  ${e.slots?`<span class="chip" title="zajmuje gniazd">gn. ${esc(e.slots)}</span>`:''}${e.sl?`<span class="chip" title="gniazda na modyfikacje">+${esc(e.sl)} gniazd</span>`:''}${e.hid?'<span class="chip bad">ukryte</span>':''}</div>
+  ${w?`<div class="kw">${esc(WK[w.k]||'')}: obr. ${esc(w.d)}, kryt. ${esc(w.c)}${w.am?`, mod. panc. ${w.am>0?'+':''}${esc(w.am)}`:''}${w.k!=='melee'&&w.r?`, zasięg ${esc(w.r)}`:''}${w.rof?`, szybkostr. ${esc(w.rof)}`:''}${w.mag?`, magazynek ${esc(w.mag)}`:''}</div>`:''}
+  ${ar?`<div class="kw">pancerz: ${Object.entries(LOC).map(([k,n])=>`${n} ${+ar[k]||0}`).join(' · ')}</div>`:''}
+  ${e.eff?`<div>${esc(e.eff)}</div>`:''}${e.req?`<div class="mut">Wymaga: ${esc(e.req)}</div>`:''}
+  ${e.desc&&e.kind!=='cyber'||e.desc&&!e.fam?`<details><summary class="mut">opis</summary><div class="kdesc">${esc(e.desc)}</div></details>`:''}
+  <div class="tools"><button class="sm pri" data-kb="${id}" ${c?'':'disabled'} title="Odejmuje cenę z kasy postaci">kup</button><button class="sm" data-ka="${id}" ${c?'':'disabled'}>dodaj bez płacenia</button>
+  <button class="sm" data-kt="${id}" ${c&&TEAM?'':'disabled'} title="Test dostępności: Umysł + Wiedza, próg z ceny">szukaj u dilera</button>
+  ${GM?`<button class="sm" data-ke="${id}">edytuj</button><button class="sm" data-kc="${id}">kopia</button><button class="sm" data-kh="${id}">${e.hid?'pokaż graczom':'ukryj'}</button><button class="sm" data-kd="${id}">usuń</button>`:''}</div></div>`};
+ let h='',lc=null,lf=null;const grp=!so;
+ for(const e of l){if(grp&&e.cat!==lc){if(lc!==null)h+='</div>';lc=e.cat;lf=null;h+=`<h3 class="kcat">${esc(e.cat||'Inne')}</h3><div>`}
+  if(grp&&e.fam&&e.fam!==lf){lf=e.fam;const fd=l.find(x=>x.fam===e.fam&&x.cat===e.cat&&x.desc)?.desc;h+=`<h4 class="kfam">${esc(e.fam)}</h4>${fd?`<details class="kfd"><summary class="mut">opis rodziny</summary><div class="kdesc">${esc(fd)}</div></details>`:''}`}
+  else if(grp&&!e.fam)lf=null;h+=row(e)}
+ if(grp&&lc!==null)h+='</div>';$('#kL').innerHTML=h}
+['#kQ'].forEach(s=>$(s).addEventListener('input',()=>renderCat()));['#kC','#kK','#kS','#kMax','#kFor'].forEach(s=>$(s).addEventListener('change',()=>renderCat()));
+function openCat(cid,kind){tab('cat',1);renderCat();if(cid){$('#kFor').value=cid}$('#kK').value=kind||'';renderCat()}
+async function addToChar(c,e,buy){if(!c)return info('Wybierz postać','U góry katalogu wybierz postać, dla której kupujesz.');if(!editable(c))return toast('To nie twoja postać.');
+ const n=clone(c),pr=+e.price||0;
+ if(buy){if((+n.cash||0)<pr&&!await ask('Za mało kasy',`${esc(c.name)} ma ${(+n.cash||0).toLocaleString('pl')} e$, a ${esc(e.n)} kosztuje ${pr.toLocaleString('pl')} e$. Kupić mimo to (kasa na minusie)?`))return;n.cash=(+n.cash||0)-pr}
+ const done=[];
+ if(e.kind==='cyber'){n.cyber=[...(n.cyber||[]),{name:e.n,p:+e.cp||0,ref:e.id,sl:+e.slots||0}];done.push('wszczep w karcie')}
+ else{const it=(n.items||[]).find(i=>i.ref===e.id&&!e.w&&!e.ar);if(it)it.q=(+it.q||1)+1;else n.items=[...(n.items||[]),{n:e.n,q:1,ref:e.id,note:e.eff||''}];done.push('ekwipunek')}
+ if(e.w||e.ar){n.cb=clone(n.cb||{w:[],sel:0,ar:{}});n.cb.w=n.cb.w||[];n.cb.ar=n.cb.ar||{};
+  if(e.w){n.cb.w.push(catWeapon(e));done.push('broń w walce')}
+  if(e.ar){for(const k of Object.keys(LOC))n.cb.ar[k]=Math.max(+n.cb.ar[k]||0,+e.ar[k]||0);done.push('pancerz w walce')}}
+ save(n);toast(`${c.name}: ${e.n} → ${done.join(', ')}${e.kind==='cyber'?'. Zrób test cyberpsychozy przy wszczepie (karta postaci).':''}`);
+ if(TEAM&&inTeam(c))log({who:c.name,kind:'info',label:(buy?'Zakup: ':'Dodano: ')+e.n,vals:[],x:0,s:0,f:0,note:buy?`−${pr.toLocaleString('pl')} e$ (zostało ${(+n.cash).toLocaleString('pl')} e$)`:'bez płacenia'})}
+async function catAvail(c,e){if(!c||noTeam())return;const i=tradeIdx(e.price),needS=TRADE[i][1];
+ let r;try{r=await rollPool(pool(c.attr.Umysl,c.skills?.Wiedza||'',0))}catch(err){return toast('Brak połączenia z serwerem.')}const net=r.s-r.f,late=Math.max(0,needS-net);
+ const ev=await log({who:c.name,label:'Szukam: '+e.n,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:`${TRADE[i][0]} – netto ${net} z ${needS}: dostępne ${AVAIL[Math.min(late,AVAIL.length-1)]}.`});showLast(ev);toast(ev.note)}
+function editCat(e,copy){const o=e?clone(e):{n:'',cat:$('#kC').value||'Sprzęt',kind:'item',price:0};if(copy){o.n+=' (kopia)'}
+ const w=o.w||{},ar=o.ar||{},f=(k,l,v,ty)=>`<label>${l}<input data-ce="${k}" ${ty?`type="${ty}"`:''} value="${esc(v??'')}"></label>`;
+ $('#dlgT').textContent=e&&!copy?'Edycja: '+e.n:'Nowa pozycja katalogu';
+ $('#dlgB').innerHTML=`<div class="wiz"><div class="kgrid">${f('n','Nazwa',o.n)}${f('cat','Kategoria',o.cat)}${f('fam','Rodzina / grupa (np. Cyberoko)',o.fam)}
+  <label>Rodzaj<select data-ce="kind">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${k===o.kind?'selected':''}>${v}</option>`).join('')}</select></label>
+  ${f('price','Cena (e$)',o.price,'number')}${f('unit','Za (np. dawka, noc)',o.unit)}${f('where','Gdzie kupić',o.where)}${f('cp','Punkty cyberpsychozy',o.cp,'number')}
+  ${f('slots','Zajmuje gniazd',o.slots,'number')}${f('sl','Daje gniazd na modyfikacje',o.sl,'number')}</div>
+  ${f('req','Wymaga',o.req)}<label>Efekt / zasady<textarea data-ce="eff" rows="2">${esc(o.eff||'')}</textarea></label><label>Opis<textarea data-ce="desc" rows="3">${esc(o.desc||'')}</textarea></label>
+  <label class="ck"><input type="checkbox" data-ce="hasw" ${o.w?'checked':''}> to jest broń (trafi do walki)</label>
+  <div class="kgrid"><label>Typ<select data-cw="k">${Object.entries(WK).map(([k,v])=>`<option value="${k}" ${k===w.k?'selected':''}>${v}</option>`).join('')}</select></label>
+  ${[['d','Obrażenia'],['c','Próg kryt.'],['r','Zasięg (pola)'],['rof','Szybkostrz.'],['mag','Magazynek'],['am','Mod. pancerza']].map(([k,l])=>`<label>${l}<input type="number" data-cw="${k}" value="${esc(w[k]??'')}"></label>`).join('')}</div>
+  <label class="ck"><input type="checkbox" data-ce="hasa" ${o.ar?'checked':''}> chroni jak pancerz (trafi do walki)</label>
+  <div class="wattr">${Object.entries(LOC).map(([k,n])=>`<label>${n}<input type="number" min="0" data-ca="${k}" value="${+ar[k]||0}"></label>`).join('')}</div>
+  <label class="ck"><input type="checkbox" data-ce="hid" ${o.hid?'checked':''}> ukryj przed graczami</label></div>`;
+ dlg.returnValue='';dlg.showModal();dlg.onclose=()=>{if(dlg.returnValue!=='ok')return;const g=k=>$(`#dlgB [data-ce="${k}"]`);
+  const d={n:g('n').value.trim()||'Pozycja',cat:g('cat').value.trim()||'Inne',fam:g('fam').value.trim(),kind:g('kind').value,price:+g('price').value||0,unit:g('unit').value.trim(),where:g('where').value.trim(),
+   cp:+g('cp').value||0,slots:+g('slots').value||0,sl:+g('sl').value||0,req:g('req').value.trim(),eff:g('eff').value.trim(),desc:g('desc').value.trim(),hid:g('hid').checked};
+  if(g('hasw').checked)d.w=Object.fromEntries($$('#dlgB [data-cw]').map(i=>[i.dataset.cw,i.dataset.cw==='k'?i.value:+i.value||0]));
+  if(g('hasa').checked)d.ar=Object.fromEntries($$('#dlgB [data-ca]').map(i=>[i.dataset.ca,+i.value||0]));
+  S.put('cat/'+(e&&!copy?e.id:rid()),d)}}
+function catBulk(list,opt={}){if(!list.length&&!opt.clear&&!opt.clearCat)return;let i=0,first=true;
+ // paczki do ~600 kB, żeby zmieścić się w limicie wiadomości
+ while(i<list.length||first){const docs={};let size=0;for(;i<list.length&&Object.keys(docs).length<500;i++){const s=JSON.stringify(list[i]).length;if(size+s>600000&&Object.keys(docs).length)break;size+=s;docs[rid()+i]=list[i]}
+  send({op:'catBulk',game:GAME?.id,docs,...(first?opt:{})});first=false}}
+function importDlg(){$('#dlgT').textContent='Import do katalogu';
+ $('#dlgB').innerHTML=`<div class="wiz"><p class="mut">Wklej tekst (np. skopiowany z PDF z cyborgizacjami, dragami albo cennikiem) albo wczytaj plik .txt lub .json (eksport z innej gry). Parser rozpoznaje nagłówki WIELKIMI LITERAMI jako kategorie, krótkie tytuły jako rodziny i linie z ceną „1.000e$” jako pozycje – razem z miejscem, punktami cyberpsychozy, gniazdami, wymaganiami i statystykami broni. Po imporcie wszystko można poprawić.</p>
+  <label>Plik<input type="file" id="kiF" accept=".txt,.json,text/plain,application/json"></label>
+  <label>Tekst<textarea id="kiT" rows="10" placeholder="NEUROCYBERNETYKA&#10;&#10;Złącze neuralne&#10;Opis…&#10;Dostępne typy:&#10;Type1, 500e$, klinika, 1p cbrps – 5 gniazd na modyfikacje."></textarea></label>
+  <div class="kgrid"><label>Domyślna kategoria (gdy brak nagłówka)<input id="kiC" value="Inne"></label>
+  <label>Rodzaj<select id="kiK"><option value="auto">rozpoznaj sam</option>${Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+  <label>Tryb<select id="kiM"><option value="add">dopisz do katalogu</option><option value="cat">zastąp kategorie, które są w imporcie</option><option value="all">zastąp cały katalog</option></select></label></div>
+  <div class="tools"><button type="button" class="sm" id="kiP">podgląd</button></div><div id="kiO" class="mut"></div></div>`;
+ const read=()=>{const t=$('#kiT').value.trim();if(!t)return[];if(/^[\[{]/.test(t)){try{const j=JSON.parse(t);return(Array.isArray(j)?j:j.items||[]).filter(x=>x&&typeof x==='object').map(({id,...x})=>x)}catch(e){return null}}
+  return CatParse.parse(t,{cat:$('#kiC').value.trim()||'Inne',kind:$('#kiK').value})};
+ const prev=()=>{const l=read();$('#kiO').innerHTML=l===null?'<span class="bad">Błędny JSON.</span>':`Rozpoznano <b>${l.length}</b> pozycji w kategoriach: ${esc([...new Set(l.map(e=>e.cat))].join(', ')||'—')}.<br>`+l.slice(0,8).map(e=>`${esc(e.n)} – ${fmtE(e)}${e.cp?`, cbrps ${e.cp}`:''}`).join('<br>')+(l.length>8?'<br>…':'')};
+ $('#dlgB').onclick=e=>{if(e.target.id==='kiP')prev()};
+ $('#kiF').onchange=async()=>{const f=$('#kiF').files[0];if(!f)return;if(f.size>3e6)return toast('Plik jest za duży (maks. 3 MB).');$('#kiT').value=await f.text();prev()};
+ dlg.returnValue='';dlg.showModal();dlg.onclose=()=>{$('#dlgB').onclick=null;if(dlg.returnValue!=='ok')return;const l=read();if(!l||!l.length)return toast('Nic do zaimportowania.');
+  const m=$('#kiM').value;if(m==='all')catBulk(l,{clear:true});else if(m==='cat')[...new Set(l.map(e=>e.cat))].forEach(c=>catBulk(l.filter(e=>e.cat===c),{clearCat:c}));else catBulk(l);
+  toast(`Importuję ${l.length} pozycji…`)}}
+$('#kNew').onclick=()=>editCat(null);$('#kImp').onclick=importDlg;
+$('#kExp').onclick=()=>{const items=catl.map(({id,...e})=>e);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'miasto-nocy-katalog',v:1,items},null,1)],{type:'application/json'}));a.download=`katalog-${(GAME?.name||'gra').replace(/[^\wąćęłńóśźż-]+/gi,'_')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('#kStart').onclick=()=>{const have=new Set(catl.map(e=>e.cat+'|'+e.n));const l=STARTER.filter(e=>!have.has(e.cat+'|'+e.n));if(!l.length)return toast('Zestaw startowy już jest w katalogu.');catBulk(l);toast(`Dodaję ${l.length} pozycji zestawu startowego.`)};
+$('#kDelC').onclick=async()=>{const c=$('#kC').value;if(!c)return info('Wybierz kategorię','Najpierw wybierz kategorię w filtrze.');if(await ask('Usunąć kategorię?',`Wszystkie pozycje z „${esc(c)}” znikną z katalogu (postacie zachowają to, co już mają).`))send({op:'catBulk',game:GAME?.id,clearCat:c,docs:{}})};
+$('#kL').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,get=id=>catl.find(x=>x.id===id);const c=catFor();
+ if(d.kb)return addToChar(c,get(d.kb),true);if(d.ka)return addToChar(c,get(d.ka),false);if(d.kt)return catAvail(c,get(d.kt));
+ if(d.ke)return editCat(get(d.ke));if(d.kc)return editCat(get(d.kc),true);
+ if(d.kh){const e=get(d.kh);const{id,...r}=e;return S.put('cat/'+id,{...r,hid:!e.hid})}
+ if(d.kd){const e=get(d.kd);if(await ask('Usunąć pozycję?',`„${esc(e.n)}” zniknie z katalogu.`))S.del('cat/'+e.id)}});
 
 /* ---------- testy specjalne ---------- */
 const need=()=>{const c=byId($('#who').value);if(!c)info('Brak postaci','Wybierz postać w „Gram jako”, u góry strony.');return c};
@@ -520,7 +647,7 @@ function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv()}),
  S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),
- S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('pnotes',a=>{pnotes=a;renderNotes()})]}
+ S.col('cat',a=>{catl=a;renderCat()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('pnotes',a=>{pnotes=a;renderNotes()})]}
 function setTeam(id){TEAM=id;bookEdit=null;bookPend=null;try{localStorage.setItem(lsKey(),id)}catch(e){}
  toks=[];logs=[];lastRoll=null;$('#push').disabled=true;$('#last').innerHTML='';attach();renderTeams();renderChars()}
 $('#team').onchange=()=>setTeam($('#team').value);

@@ -46,6 +46,20 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
 - **Wspólny świat i kronika.** Wpisy świata (lokacje, frakcje, NPC, wątki) są wspólne dla gry; MG może je ukryć
   przed wybranymi drużynami – serwer wtedy w ogóle ich tym drużynom nie wysyła. Gracze zgłaszają zmiany w świecie,
   MG je zatwierdza lub odrzuca, a historia wpisu pokazuje, która drużyna co zmieniła i w którym dniu kampanii.
+- **Katalog: sprzęt, broń, pancerze, cyborgizacje, dragi i usługi.** Zakładka **Katalog** jest wspólna dla gry.
+  Wyszukiwarka, filtry kategorii, rodzaju i ceny, sortowanie. Każda pozycja ma cenę, miejsce zakupu, punkty
+  cyberpsychozy, zajmowane gniazda i gniazda na modyfikacje, wymagania, efekt i opis, a broń i pancerz także
+  statystyki do walki. Gracz wybiera postać i klika **kup** (cena schodzi z kasy, wpis trafia do dziennika),
+  **dodaj bez płacenia** albo **szukaj u dilera** (test dostępności z progiem wyliczonym z ceny). Cyborgizacja
+  ląduje w karcie w „Cybernetyce” (z sumą punktów cyberpsychozy), reszta w „Ekwipunku”, a broń i pancerz od razu
+  w zakładce Walka. W karcie postaci są przyciski „+ z katalogu”.
+  MG dodaje i edytuje pozycje, robi kopie wariantów, ukrywa pozycje przed graczami (serwer ich nie wysyła),
+  usuwa kategorie, wczytuje **zestaw startowy** (ogólna broń, pancerze, sprzęt, usługi) i **importuje** listy:
+  wkleja tekst (np. skopiowany z PDF z cyborgizacjami lub dragami) albo wczytuje plik .txt / .json. Parser
+  rozpoznaje kategorie (NAGŁÓWKI), rodziny wszczepów, warianty „Type1/Type2”, modyfikacje i linie z ceną „1.000e$”.
+  **Eksport JSON** przenosi katalog do innej gry. Z wiersza poleceń: `node tools/import-catalog.js plik.txt`
+  zamienia tekst (np. z `pdftotext -layout`) na plik do importu. Własnych materiałów grupy nie ma w repozytorium –
+  trafiają tylko do bazy na serwerze.
 - **Walka automatyczna.** Zakładka **Walka**: wybierasz atakującego i cel (z listy albo klikając token na mapie),
   a na mapie pojawia się strzałka „kto do kogo” (czerwona dla wrogów). Program sam liczy odległość w polach,
   zasięg broni, linię strzału (ściany ją blokują), osłonę z pól mapy, leżący cel, celowanie, strzał mierzony,
@@ -216,8 +230,9 @@ server.js          serwer HTTP + WebSocket, konta, uprawnienia, zapis bazy
 public/index.html  układ i wygląd
 public/app.js      logika stołu w przeglądarce
 public/fx.js       efekty ekranu (zakłócenia, iskry, ładowanie widoku)
+public/catparse.js parser list do katalogu (przeglądarka i Node)
 test/smoke.js      test dymny (npm test)
 test/mail.js       test potwierdzania e-maila i resetu hasła
-tools/             reset hasła z konsoli
+tools/             reset hasła z konsoli, import-catalog.js (tekst → JSON katalogu)
 deploy/            przykładowa usługa systemd i konfiguracja nginx
 ```

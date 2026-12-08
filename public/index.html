@@ -73,6 +73,12 @@ main{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax
 label.ck{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}label.ck input{width:auto;min-height:0}
 .ftab td{padding:3px 6px;vertical-align:middle}.ftab select{width:auto}.ftab .dot{display:inline-block;width:10px;height:10px;border-radius:50%}
 .gtab th{font-size:11px;text-align:left;color:var(--mut)}.gtab td{padding:2px}.gtab input,.gtab select{min-height:0;padding:3px}
+.kit{border:1px solid var(--line);border-left:3px solid #05d9e866;padding:6px 10px;margin:6px 0;background:#0c071899}
+.kit.khid{opacity:.6;border-left-color:#ff2a6d}
+.kit .kh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.kit .kp{font-family:"Orbitron",sans-serif;color:var(--warn)}.kit .kp.bad{color:#ff6a8d}
+.kit .kw{color:#05d9e8;font-size:13px}.kit .tools{margin-top:4px}.chip.warn{border-color:#f9a602;color:#f9a602}
+.kcat{margin-top:16px;border-bottom:1px solid var(--line)}.kfam{margin:10px 0 2px;color:#05d9e8}.kdesc{white-space:pre-wrap;font-size:13px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}
 #map .c.h{background:#ff2a6d40;box-shadow:inset 0 0 10px #ff2a6d}
 .tok{position:absolute;border-radius:50%;display:grid;place-items:center;font:700 12px "Orbitron",sans-serif;color:#fff;cursor:grab;border:2px solid #fff;box-shadow:0 0 10px currentColor,0 0 0 3px #07040f;text-shadow:0 1px 2px #000}
 .tok.drag{cursor:grabbing;z-index:5;transform:scale(1.15)}
@@ -416,6 +422,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <button data-t="init">Inicjatywa</button>
   <button data-t="fight">Walka</button>
   <button data-t="tools">Testy specjalne</button>
+  <button data-t="cat">Katalog</button>
   <button data-t="world">Świat</button>
   <button data-t="chron">Kronika zmian</button>
   <button data-t="camp">Kampania</button>
@@ -500,6 +507,27 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <li>Statysta: każde trafienie od razu przygwożdża, rana krytyczna wyłącza go z walki.</li>
       </ul></details>
     </div>
+  </div>
+</section>
+
+<section class="tab" id="t-cat">
+  <div class="card">
+    <div class="row" style="align-items:end">
+      <div><label for="kQ">Szukaj</label><input id="kQ" placeholder="np. cyberoko, pancerz, +1 do strzelania"></div>
+      <div><label for="kC">Kategoria</label><select id="kC"></select></div>
+      <div><label for="kK">Rodzaj</label><select id="kK"><option value="">wszystko</option><option value="cyber">cyberware</option><option value="weapon">broń</option><option value="armor">pancerz</option><option value="item">sprzęt</option><option value="drug">dragi / farmaceutyki</option><option value="service">usługi</option></select></div>
+      <div class="f0"><label for="kMax">Cena do (e$)</label><input id="kMax" type="number" min="0" style="width:120px"></div>
+      <div class="f0"><label for="kS">Kolejność</label><select id="kS"><option value="">kategoriami</option><option value="p">cena rosnąco</option><option value="pd">cena malejąco</option><option value="n">nazwa</option></select></div>
+    </div>
+    <div class="row" style="align-items:end;margin-top:8px">
+      <div><label for="kFor">Dla postaci</label><select id="kFor"></select></div>
+      <div class="gmonly tools" style="margin:0">
+        <button class="sm" id="kNew">+ pozycja</button><button class="sm" id="kImp">import (tekst / plik)</button><button class="sm" id="kExp">eksport JSON</button>
+        <button class="sm" id="kStart">zestaw startowy</button><button class="sm" id="kDelC">usuń kategorię</button>
+      </div>
+    </div>
+    <p class="mut" id="kSum" style="margin:8px 0"></p>
+    <div id="kL"></div>
   </div>
 </section>
 
@@ -726,6 +754,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 <dialog id="dlg"><form method="dialog" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB" style="margin:10px 0"></div><div class="tools"><button value="ok" class="pri">OK</button><button value="no">Anuluj</button></div></form></dialog>
 
 <script src="/fx.js"></script>
+<script src="/catparse.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

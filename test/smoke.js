@@ -203,6 +203,24 @@ function client(cookie) {
   assert.strictEqual(gm.cache[`g/${g1}/log`].l3.ok, true, 'kość lokacji z serwera');
   assert.strictEqual(gm.cache[`g/${g1}/log`].l3.s, 0, 'wynik ataku nie liczy sukcesów');
 
+  // katalog: pisze MG, ukryte pozycje nie trafiają do graczy, import hurtowy
+  gm.send({ op: 'put', coll: 'cat', id: 'k1', doc: { n: 'Cyberoko', cat: 'Cyberoptyka', price: 600, cp: 1, kind: 'cyber', w: { k: 'gun', d: 2, rof: 99 }, junk: 'x' } });
+  gm.send({ op: 'put', coll: 'cat', id: 'k2', doc: { n: 'Tajny prototyp', cat: 'Cyberoptyka', price: 1, hid: true } });
+  await p1.wait(() => p1.cache.cat?.k1, 'gracz widzi katalog');
+  await gm.wait(() => gm.cache.cat?.k2, 'MG widzi ukrytą pozycję');
+  assert.ok(!p1.cache.cat.k2, 'ukryta pozycja nie trafia do gracza');
+  assert.strictEqual(p1.cache.cat.k1.junk, undefined, 'serwer czyści pola pozycji');
+  assert.strictEqual(p1.cache.cat.k1.w.rof, 20, 'serwer ogranicza liczby');
+  e0 = p1.msgs.filter(m => m.op === 'err').length;
+  p1.send({ op: 'put', coll: 'cat', id: 'k3', doc: { n: 'Darmowy czołg', price: 0 } });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'gracz nie edytuje katalogu');
+  gm.send({ op: 'catBulk', game: gameId, docs: { b1: { n: 'Nóż', cat: 'Broń' }, b2: { n: 'Apteczka', cat: 'Sprzęt' } } });
+  await p1.wait(() => p1.cache.cat?.b1 && p1.cache.cat?.b2, 'import hurtowy');
+  gm.send({ op: 'catBulk', game: gameId, clearCat: 'Broń', docs: {} });
+  await p1.wait(() => !p1.cache.cat?.b1 && p1.cache.cat?.b2, 'usunięcie kategorii');
+  p1.send({ op: 'catBulk', game: gameId, clear: true, docs: {} });
+  await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /MG/.test(m.msg)), 'gracz nie czyści katalogu');
+
   e0 = p2.msgs.filter(m => m.op === 'err').length;
   p2.send({ op: 'put', coll: 'chars', id: 'c1', doc: { name: 'przejęta' } });
   await p2.wait(() => p2.msgs.filter(m => m.op === 'err').length > e0, 'cudza postać chroniona');

@@ -199,6 +199,12 @@ i dane skrzynki SMTP. Instaluje Node.js, nginx, certyfikat HTTPS (Let's Encrypt)
 `/etc/miasto-nocy/env` (tylko root). Aktualizacja gry: `bash /opt/miasto-nocy/deploy/update.sh`. List testowy
 później: `node /opt/miasto-nocy/deploy/test-mail.js adres@przyklad.pl`.
 
+**Domyślna mapa miasta.** Prywatny pakiet mapy (ZIP z `pakiet.json` i obrazkami, ten sam format co przy imporcie
+w zakładce Miasto) można położyć na serwerze: wgraj ZIP do `/root` (np. `scp pakiet.zip root@serwer:/root/`)
+i uruchom `bash /opt/miasto-nocy/deploy/mapa.sh`. Pakiet ląduje w `/var/lib/miasto-nocy/pakiet-miasta`
+(poza repozytorium, tylko na tym serwerze), a każda gra bez mapy – istniejąca i każda nowa – dostaje go
+automatycznie, raz. Potem MG zmienia mapę po swojemu; gier, które już mają mapę, skrypt nie rusza.
+
 Ręcznie, krok po kroku:
 
 ```bash

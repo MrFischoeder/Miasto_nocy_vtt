@@ -571,6 +571,40 @@ function cleanCity(g, id, d) {
   if (pts.length < 3) return null;
   return { ...base, pts, color: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#05d9e8', faction: str(d.faction, 120), danger: Math.max(0, Math.min(3, Math.round(+d.danger || 0))), lp: Array.isArray(d.lp) && d.lp.length === 2 ? [c01(d.lp[0]), c01(d.lp[1])] : null };
 }
+// Domyślna mapa miasta: prywatny pakiet (pakiet.json + obrazki) położony na serwerze w CITY_PACK_DIR.
+// Każda gra bez mapy dostaje go automatycznie (raz – potem MG zmienia mapę po swojemu). Pakiet nie jest częścią repozytorium.
+const CITY_PACK_DIR = path.resolve(process.env.CITY_PACK_DIR || path.join(DATA_DIR, 'pakiet-miasta'));
+function seedCity(g) {
+  if (g.citySeeded || g.colls.city?.cfg) return false;
+  let pk;
+  try { pk = JSON.parse(fs.readFileSync(path.join(CITY_PACK_DIR, 'pakiet.json'), 'utf8')); } catch (e) { return false; }
+  if (!pk || !Array.isArray(pk.zones || [])) return false;
+  const files = g.files ??= {}, up = {};
+  const names = [pk.overview, ...(pk.tiles || []).map(t => t?.file)].filter(n => typeof n === 'string' && /^[\w.-]{1,120}$/.test(n));
+  if (Object.keys(files).length + names.length > 500) return false;
+  try {
+    fs.mkdirSync(path.join(UP_DIR, g.id), { recursive: true });
+    for (const n of names) {
+      if (up[n]) continue;
+      const buf = fs.readFileSync(path.join(CITY_PACK_DIR, n)), ext = sniff(buf);
+      if (!ext) continue;
+      const id = crypto.randomBytes(12).toString('base64url');
+      fs.writeFileSync(path.join(UP_DIR, g.id, id + '.' + ext), buf);
+      files[id] = { ext, size: buf.length, name: n, t: Date.now() };
+      up[n] = id;
+    }
+  } catch (e) { console.error('Pakiet mapy:', e.message); return false; }
+  const city = g.colls.city = {};
+  city.cfg = cleanCity(g, 'cfg', { name: pk.name || 'Mapa miasta', bg: up[pk.overview] || '', ar: pk.ar, tw: pk.tw,
+    tiles: (pk.tiles || []).filter(t => up[t?.file]).map(t => ({ ...t, f: up[t.file] })) });
+  const sid = (p, x) => p + String(x).replace(/[^\w-]/g, '').slice(0, 20);
+  for (const z of pk.zones || []) { const d = cleanCity(g, '', { ...z, k: 'zone' }); if (d) city[sid('pz-', z.id)] = d; }
+  for (const p of pk.pins || []) { const d = cleanCity(g, '', { ...p, k: 'pin', icon: p.icon ?? '' }); if (d) city[sid('pp-', p.id)] = d; }
+  g.citySeeded = true;
+  save();
+  console.log(`Gra „${g.name}”: wczytano mapę miasta (${(pk.zones || []).length} dzielnic, ${(pk.pins || []).length} lokacji).`);
+  return true;
+}
 // propozycja NPC od gracza: znajomy z przeszłości jego postaci; MG przyjmuje ją do kartoteki albo odrzuca
 const NPROP_ST = ['oczekuje', 'przyjęty', 'odrzucony'];
 function cleanNprop(d) {
@@ -805,6 +839,7 @@ function handle(ws, m) {
       const id = rid(), gid = rid();
       db.games[id] = { id, name, gm: uid, members: [], created: Date.now(),
         colls: { groups: { [gid]: { name: 'Drużyna 1', color: '#ff2a6d', day: '1', note: '', created: Date.now() } }, world: {}, chron: {} } };
+      seedCity(db.games[id]);
       save(); lobbyFor(uid);
       return send(ws, { op: 'created', game: id });
     }
@@ -1053,4 +1088,5 @@ setInterval(() => {
   }
 }, 30000).unref();
 
+for (const g of Object.values(db.games)) seedCity(g);
 server.listen(PORT, HOST, () => console.log(`Miasto Nocy VTT działa na http://${HOST}:${PORT}`));

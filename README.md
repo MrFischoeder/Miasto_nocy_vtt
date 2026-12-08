@@ -15,6 +15,13 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   i tylko raz, a po zmianie hasła wszystkie urządzenia zostają wylogowane. Zmiana e-maila w karcie „Konto” wchodzi
   w życie dopiero po kliknięciu linku wysłanego na nowy adres. Niepotwierdzone konta bez postaci i gier znikają po
   tygodniu. Bez SMTP konta działają od razu, a hasło resetuje administrator.
+- **Przygoda – notatnik MG.** Zakładka widoczna tylko dla MG; serwer w ogóle nie wysyła jej treści graczom.
+  *Drzewo przygody*: akty, sceny, wątki i tropy w punktach i podpunktach, ze stanem (planowane / w toku / rozegrane /
+  pominięte), drużyną, dniem kampanii, lokacją, listą punktów do odhaczenia i rezultatem – co bohaterowie faktycznie
+  zrobili. *NPC*: kartoteka głównych postaci niezależnych (rola, frakcja, sekrety) i ich stosunek do każdej drużyny
+  i każdego bohatera w skali od −3 (wrogi) do +3 (oddany). Każda zmiana zapisuje powód, scenę i dzień, więc widać
+  historię relacji, a przy scenie – jakie relacje w niej się zmieniły. *Relacje*: tabela wszystkich NPC wobec drużyn
+  i postaci.
 - **Efekty ekranu.** Co kilka minut wszyscy przy stole widzą w tej samej chwili krótkie cyfrowe zakłócenie
   (wysyła je serwer). Po krawędziach okien przebiegają iskry, a przy zmianie widoku pojawia się cyfrowe „ładowanie”.
   MG w zakładce **Kampania → Efekty ekranu** włącza i wyłącza każdy efekt, ustawia, jak często pojawiają się

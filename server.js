@@ -436,6 +436,8 @@ const server = http.createServer((req, res) => {
 
 /* ---------------- logika gier ---------------- */
 const ID = /^[\w-]{1,40}$/;
+// notatnik MG: drzewo przygody i kartoteka NPC – nigdy nie trafiają do graczy
+const GM_ONLY = { plot: 2000, npcs: 500 };
 const GCOLL = /^g\/([\w-]{1,40})\/(toks|log|table)$/;
 const isMember = (g, uid) => g.gm === uid || g.members.includes(uid);
 
@@ -459,6 +461,7 @@ function charVisible(g, uid, id, mg) {
 }
 function docVisible(g, uid, coll, doc, mg) {
   if (g.gm === uid) return true;
+  if (coll in GM_ONLY) return false;
   if (coll === 'groups') return mg.has(doc.id);
   if (coll === 'world') return !(doc.vis || []).length || doc.vis.some(x => mg.has(x));
   if (coll === 'chron') {
@@ -487,7 +490,7 @@ function snap(ws) {
   const mg = myGroups(g, ws.uid), colls = {};
   for (const [coll, docs] of Object.entries(g.colls)) {
     const gm = coll.match(GCOLL);
-    if (gm && !mg.has(gm[1])) continue;
+    if ((gm && !mg.has(gm[1])) || (coll in GM_ONLY && g.gm !== ws.uid)) continue;
     const o = {};
     for (const [id, d] of Object.entries(docs)) if (docVisible(g, ws.uid, coll, { ...d, id }, mg)) o[id] = d;
     colls[coll] = o;
@@ -539,7 +542,7 @@ setInterval(() => {
 function broadcastDoc(g, coll, id) {
   const d = g.colls[coll]?.[id];
   for (const ws of clients) {
-    if (ws.game !== g.id) continue;
+    if (ws.game !== g.id || (coll in GM_ONLY && ws.uid !== g.gm)) continue;
     const vis = d && docVisible(g, ws.uid, coll, { ...d, id }, myGroups(g, ws.uid));
     send(ws, { op: 'upd', coll, id, doc: vis ? d : null });
   }
@@ -664,6 +667,10 @@ function handle(ws, m) {
     if (coll === 'groups' || coll === 'world') {
       if (!gm) return denied('Tylko MG może to zmienić.');
       full = true;
+    } else if (coll in GM_ONLY) {
+      if (!gm) return fail(ws, 'To notatki MG.');
+      const store = g.colls[coll] ??= {};
+      if (doc && !store[id] && Object.keys(store).length >= GM_ONLY[coll]) return fail(ws, 'Osiągnięto limit wpisów.');
     } else if (coll === 'chron') {
       if (!gm) {
         if (!doc) return denied('Kronikę porządkuje MG.');

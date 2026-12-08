@@ -282,11 +282,12 @@ function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o
 
 /* ---------- drużyny, świat, kronika ---------- */
 function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
- S.col('chars',a=>{chars=a.sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign()}),
+ S.col('chars',a=>{chars=a.sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv()}),
  S.col('members',a=>{members=a;renderMembers();renderAssign()}),
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld()}),
- S.col('chron',a=>{chron=a;renderChron();renderCamp()},300)]}
+ S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),
+ S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()})]}
 function setTeam(id){TEAM=id;try{localStorage.setItem(lsKey(),id)}catch(e){}
  toks=[];logs=[];lastRoll=null;$('#push').disabled=true;$('#last').innerHTML='';attach();renderTeams();renderChars()}
 $('#team').onchange=()=>setTeam($('#team').value);
@@ -296,7 +297,7 @@ function renderTeams(){const l=teamList();
  const t=team(TEAM);$('#day').textContent=TEAM?'Dzień '+(t.day||'?'):'brak drużyny';$('#day').style.cssText=`border-color:${col(t.color)};color:${col(t.color)}`;
  document.documentElement.style.setProperty('--team',col(t.color));
  const ct=$('#cT').value;$('#cT').innerHTML='<option value="">wszystkie</option><option value="MG">Mistrz Gry</option>'+l.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('#cT').value=ct;
- renderWorld();renderChron();renderCamp()}
+ renderWorld();renderChron();renderCamp();renderAdv()}
 const visible=e=>GM||!(e?.vis||[]).length||e.vis.includes(TEAM);
 $('#wK').innerHTML='<option value="">wszystkie</option>'+KINDS.map(k=>`<option>${k}</option>`).join('');
 $('#wQ').oninput=$('#wK').onchange=()=>renderWorld();
@@ -362,7 +363,7 @@ $('#tAdd').onclick=async()=>{const r=await form('Nowa drużyna',[['name','Nazwa'
 /* ---------- zakładki ---------- */
 function tab(n,anim){if(anim&&!$('#t-'+n)?.classList.contains('on'))setTimeout(()=>FX.boot($('#t-'+n)));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
 $$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t,1));
-function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));$('#role').textContent=GM?'Mistrz Gry':'gracz';$('#role').className='badge'+(GM?' gm':'');
+function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));if(!GM&&$('#t-adv').classList.contains('on'))tab('sheet');$('#role').textContent=GM?'Mistrz Gry':'gracz';$('#role').className='badge'+(GM?' gm':'');
  $('#userN').textContent=ME?.login||''}
 
 /* ---------- ekrany: logowanie, lobby, gra ---------- */
@@ -456,6 +457,142 @@ function renderAssign(){if(!GM||!GAME){$('#asgL').innerHTML='';return}const tl=t
 $('#asgL').addEventListener('change',e=>{const id=e.target.dataset.asg;if(id)send({op:'assign',game:GAME?.id,char:id,group:e.target.value})});
 $('#gName').addEventListener('change',()=>{const n=$('#gName').value.trim();if(n)send({op:'gameRename',game:GAME?.id,name:n})});
 $('#gDel').onclick=async()=>{if(await ask('Usunąć całą grę?',`„${esc(GAME?.name)}”: drużyny, mapy, świat i kronika znikną na zawsze. Postacie wrócą do graczy.`))send({op:'gameDelete',game:GAME?.id})};
+
+/* ---------- Przygoda: notatnik MG (drzewo wydarzeń, NPC, relacje) – serwer nie wysyła tego graczom ---------- */
+let plot=[],npcs=[],advView='tree';
+const PKINDS=['Akt','Scena','Wydarzenie','Wątek','Trop'],PSTAT=['planowane','w toku','rozegrane','pominięte'];
+const ATT={'-3':['wrogi','#ff2a6d'],'-2':['nieprzyjazny','#ff6b8b'],'-1':['nieufny','#f9a03f'],'0':['obojętny','#8f88b3'],'1':['życzliwy','#9ff7ff'],'2':['przyjazny','#05d9e8'],'3':['oddany','#3dff9e']};
+const NSTAT=['żyje','ranny','zaginiony','martwy','nieznany'];
+const attL=v=>ATT[String(v??0)]||ATT['0'];
+const advClosed=new Set(JSON.parse(localStorage.getItem('advClosed')||'[]'));
+const saveClosed=()=>localStorage.setItem('advClosed',JSON.stringify([...advClosed].slice(-500)));
+const kids=pid=>plot.filter(n=>(n.parent||'')===(pid||'')).sort((a,b)=>(a.o??0)-(b.o??0)||(a.t||0)-(b.t||0));
+const strip=({id,...o})=>o;
+const putPlot=n=>S.put('plot/'+n.id,strip(n)),putNpc=n=>S.put('npcs/'+n.id,strip(n));
+const descOf=id=>{const out=new Set();const walk=p=>kids(p).forEach(k=>{out.add(k.id);walk(k.id)});walk(id);return out};
+const gameChars=()=>chars.filter(c=>c.game===GAME?.id);
+// cel relacji: g:<drużyna> albo c:<postać>
+const targets=()=>[...teamList().map(t=>({k:'g:'+t.id,html:tchip(t.id),name:t.name})),
+ ...gameChars().map(c=>({k:'c:'+c.id,html:`<b>${esc(c.name||'bez imienia')}</b>${c.group?' '+tchip(c.group):''}`,name:c.name||'bez imienia'}))];
+const tgtHtml=k=>{const t=targets().find(x=>x.k===k);return t?t.html:'<span class="mut">(nieobecny)</span>'};
+function attMeter(v,known){v=+v||0;const[l,c]=attL(v);
+ return`<span class="ameter" style="--c:${c}" title="${esc(l)}">${[-3,-2,-1,1,2,3].map(i=>`<i class="${(i<0?v<=i:v>=i)?'f':''}"></i>`).join('')}</span><span class="attv${known?'':' mut'}" style="color:${known?c:''}">${esc(l)}</span>`}
+
+function advTab(v){advView=v;$$('#advTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ for(const x of ['tree','npc','rel'])$('#adv-'+x).classList.toggle('hide',x!==v);FX.boot($('#adv-'+v));renderAdv()}
+$$('#advTabs button').forEach(b=>b.onclick=()=>advTab(b.dataset.v));
+function renderAdv(){if(!GM)return;if(advView==='tree')renderPlot();else if(advView==='npc')renderNpcs();else renderRel();
+ $('#pT').innerHTML=(v=>'<option value="">wszystkie drużyny</option>'+teamList().map(t=>`<option value="${esc(t.id)}" ${t.id===v?'selected':''}>${esc(t.name)}</option>`).join(''))($('#pT').value)}
+
+/* ---- drzewo wydarzeń ---- */
+function attChangesFor(sid){const o=[];for(const n of npcs)for(const h of n.hist||[])if(h.scene===sid)o.push({n,h});return o.sort((a,b)=>a.h.t-b.h.t)}
+function renderPlot(){const q=$('#pQ').value.toLowerCase(),ft=$('#pT').value,fs=$('#pS').value,filt=!!(q||ft||fs);
+ const hit=n=>(!q||[n.title,n.where,n.result,n.note,...(n.points||[]).map(p=>p.text)].join(' ').toLowerCase().includes(q))&&(!ft||n.team===ft)&&(!fs||n.status===fs);
+ const show=new Set();if(filt){const byId=Object.fromEntries(plot.map(n=>[n.id,n]));for(const n of plot)if(hit(n))for(let x=n;x&&!show.has(x.id);x=byId[x.parent])show.add(x.id)}
+ const node=(n,d)=>{if(filt&&!show.has(n.id))return'';const ch=kids(n.id),closed=advClosed.has(n.id)&&!filt,pts=n.points||[],done=pts.filter(p=>p.done).length;
+  const ac=attChangesFor(n.id),np=(n.npcs||[]).map(id=>npcs.find(x=>x.id===id)).filter(Boolean);
+  return`<li class="pn st${PSTAT.indexOf(n.status||'planowane')}${filt&&hit(n)?' hit':''}" data-id="${esc(n.id)}">
+  <div class="pnh"><button class="tg" data-tog="${esc(n.id)}" aria-label="${closed?'Rozwiń':'Zwiń'}" ${ch.length||pts.length||n.result||ac.length?'':'disabled'}>${closed?'▸':'▾'}</button>
+   <span class="badge kd">${esc(n.kind||'Scena')}</span><b class="pt">${esc(n.title||'bez nazwy')}</b>
+   <span class="meta">${n.team?tchip(n.team):''}${n.day?`<span class="chip" style="--c:#f9f002">dzień ${esc(n.day)}</span>`:''}${n.where?`<span class="chip" style="--c:#9ff7ff">⌖ ${esc(n.where)}</span>`:''}${pts.length?`<span class="mut">${done}/${pts.length}</span>`:''}</span>
+   <button class="sm stb" data-st="${esc(n.id)}" title="Kliknij, by zmienić stan">${esc(n.status||'planowane')}</button>
+   <span class="ptools"><button class="sm" data-add="${esc(n.id)}" title="Dodaj podpunkt">+</button><button class="sm" data-ed="${esc(n.id)}" title="Edytuj">✎</button>
+   <button class="sm" data-mv="up|${esc(n.id)}" title="W górę">↑</button><button class="sm" data-mv="down|${esc(n.id)}" title="W dół">↓</button>
+   <button class="sm" data-mv="out|${esc(n.id)}" title="Poziom wyżej" ${n.parent?'':'disabled'}>⇤</button><button class="sm" data-mv="in|${esc(n.id)}" title="Pod poprzedni punkt">⇥</button></span></div>
+  ${closed?'':`<div class="pnb">
+   ${pts.length?`<ul class="pts">${pts.map((p,i)=>`<li><label><input type="checkbox" data-pt="${esc(n.id)}|${i}" ${p.done?'checked':''}> <span>${esc(p.text)}</span></label></li>`).join('')}</ul>`:''}
+   ${n.result?`<div class="pres"><span class="lbl">Rezultat</span> ${esc(n.result)}</div>`:''}
+   ${n.note?`<div class="mut" style="white-space:pre-wrap">${esc(n.note)}</div>`:''}
+   ${np.length?`<div class="mut">NPC: ${np.map(x=>`<button class="lnk" data-gonpc="${esc(x.id)}">${esc(x.name)}</button>`).join(', ')}</div>`:''}
+   ${ac.length?`<ul class="acl">${ac.map(({n:x,h})=>`<li><b>${esc(x.name)}</b> → ${tgtHtml(h.target)}: <span style="color:${attL(h.from)[1]}">${attL(h.from)[0]}</span> → <span style="color:${attL(h.to)[1]}">${attL(h.to)[0]}</span>${h.why?` <span class="mut">– ${esc(h.why)}</span>`:''}</li>`).join('')}</ul>`:''}
+  </div>${ch.length?`<ul class="tree">${ch.map(k=>node(k,d+1)).join('')}</ul>`:''}`}</li>`};
+ $('#pL').innerHTML=kids('').map(n=>node(n,0)).join('')||`<li class="mut">${plot.length?'Nic nie pasuje do filtra.':'Pusto. Zacznij od „+ akt / wątek”, potem dodawaj sceny jako podpunkty (+). Strzałki ⇥ ⇤ zmieniają poziom w drzewie.'}</li>`;
+ const n=plot.length,r=plot.filter(x=>x.status==='rozegrane').length;$('#pSum').textContent=n?`${n} punktów · rozegrane ${r} · w toku ${plot.filter(x=>x.status==='w toku').length}`:''}
+const indented=(skip)=>{const o=[['','— najwyższy poziom —']];const walk=(p,d)=>kids(p).forEach(n=>{if(skip.has(n.id))return;o.push([n.id,'  '.repeat(d)+(d?'└ ':'')+(n.title||'bez nazwy')]);walk(n.id,d+1)});walk('',0);return o};
+async function editPlot(n,parent){const isNew=!n,base=n||{id:rid(),parent:parent||'',kind:parent?'Scena':'Akt',status:'planowane',points:[],npcs:[],team:plot.find(x=>x.id===parent)?.team||''};
+ const skip=isNew?new Set():new Set([base.id,...descOf(base.id)]);
+ const r=await form(isNew?'Nowy punkt przygody':'Edytuj: '+(n.title||''),[['title','Tytuł',base.title||''],['kind','Rodzaj',base.kind,'select',PKINDS],
+  ['status','Stan',base.status||'planowane','select',PSTAT],['parent','Należy do',base.parent||'','select',indented(skip)],
+  ['team','Drużyna',base.team||'','select',[['','wszystkie / żadna'],...teamList().map(t=>[t.id,t.name])]],['day','Dzień kampanii',base.day||''],
+  ['where','Gdzie (lokacja)',base.where||''],
+  ['points','Punkty – jeden w linii (co ma się wydarzyć, tropy, wyzwania)',(base.points||[]).map(p=>p.text).join('\n'),'area'],
+  ['result','Rezultat – co bohaterowie faktycznie zrobili',base.result||'','area'],['note','Notatki MG',base.note||'','area'],
+  ['npcs','NPC w tej scenie',base.npcs||[],'checks',npcs.map(x=>[x.id,x.name])]],isNew?null:'Usuń punkt');
+ if(!r)return;
+ if(r==='del'){const ch=kids(base.id);if(!await ask('Usunąć punkt?',`„${esc(base.title)}” zniknie.${ch.length?` Jego ${ch.length} podpunkt(y) przejdą poziom wyżej.`:''}`))return;
+  for(const k of ch)await putPlot({...k,parent:base.parent||''});return S.del('plot/'+base.id)}
+ if(!r.title.trim())return info('Brak tytułu','Punkt przygody musi mieć tytuł.');
+ const old=Object.fromEntries((base.points||[]).map(p=>[p.text,p.done]));
+ const points=r.points.split('\n').map(s=>s.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean).slice(0,60).map(text=>({text,done:!!old[text]}));
+ const sib=kids(r.parent).filter(x=>x.id!==base.id);
+ await putPlot({...base,title:r.title.trim(),kind:r.kind,status:r.status,parent:r.parent,team:r.team,day:r.day,where:r.where.trim(),points,result:r.result,note:r.note,npcs:r.npcs,
+  o:(r.parent!==(base.parent||'')||isNew)?(sib.length?Math.max(...sib.map(x=>x.o??0))+10:0):(base.o??0),t:base.t||Date.now()});
+ if(r.parent)advClosed.delete(r.parent),saveClosed()}
+async function movePlot(dir,id){const n=plot.find(x=>x.id===id);if(!n)return;const sib=kids(n.parent),i=sib.findIndex(x=>x.id===id);
+ const renum=async a=>{for(let j=0;j<a.length;j++){const was=plot.find(x=>x.id===a[j].id);if(!was||was.o!==j*10||(was.parent||'')!==(a[j].parent||''))await putPlot({...a[j],o:j*10})}};
+ if(dir==='up'&&i>0){[sib[i-1],sib[i]]=[sib[i],sib[i-1]];return renum(sib)}
+ if(dir==='down'&&i<sib.length-1){[sib[i+1],sib[i]]=[sib[i],sib[i+1]];return renum(sib)}
+ if(dir==='in'&&i>0){const np=sib[i-1],ch=kids(np.id);advClosed.delete(np.id);saveClosed();return putPlot({...n,parent:np.id,o:ch.length?Math.max(...ch.map(x=>x.o??0))+10:0})}
+ if(dir==='out'&&n.parent){const p=plot.find(x=>x.id===n.parent),gs=kids(p?.parent||'').filter(x=>x.id!==id),k=gs.findIndex(x=>x.id===p?.id);
+  gs.splice(k+1,0,{...n,parent:p?.parent||''});return renum(gs)}}
+$('#pL').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tog){advClosed.has(d.tog)?advClosed.delete(d.tog):advClosed.add(d.tog);saveClosed();return renderPlot()}
+ if(d.add)return editPlot(null,d.add);
+ if(d.ed)return editPlot(plot.find(x=>x.id===d.ed));
+ if(d.st){const n=plot.find(x=>x.id===d.st);return putPlot({...n,status:PSTAT[(PSTAT.indexOf(n.status||'planowane')+1)%PSTAT.length]})}
+ if(d.mv){const[dir,id]=d.mv.split('|');return movePlot(dir,id)}
+ if(d.gonpc){advTab('npc');setTimeout(()=>{const el=$(`#nL [data-npc="${CSS.escape(d.gonpc)}"]`);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500)}})}});
+$('#pL').addEventListener('change',e=>{const v=e.target.dataset.pt;if(!v)return;const[id,i]=v.split('|'),n=plot.find(x=>x.id===id);if(!n)return;
+ const points=(n.points||[]).map((p,j)=>j===+i?{...p,done:e.target.checked}:p);putPlot({...n,points})});
+$('#pAdd').onclick=()=>editPlot(null,'');
+$('#pOpen').onclick=()=>{advClosed.clear();saveClosed();renderPlot()};
+$('#pClose').onclick=()=>{plot.forEach(n=>{if(kids(n.id).length)advClosed.add(n.id)});saveClosed();renderPlot()};
+$('#pQ').oninput=$('#pT').onchange=$('#pS').onchange=()=>renderPlot();
+$('#pS').innerHTML='<option value="">każdy stan</option>'+PSTAT.map(s=>`<option>${s}</option>`).join('');
+
+/* ---- NPC ---- */
+function renderNpcs(){const q=$('#nQ').value.toLowerCase();
+ const l=npcs.filter(n=>!q||[n.name,n.role,n.faction,n.where,n.desc].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+ const tg=targets();
+ $('#nL').innerHTML=l.map(n=>{const att=n.att||{},scenes=plot.filter(p=>(p.npcs||[]).includes(n.id)||attChangesFor(p.id).some(x=>x.n.id===n.id));
+  return`<article class="card npc" data-npc="${esc(n.id)}">
+  <div class="nh"><h3>${esc(n.name)}</h3><span class="badge ${n.status==='martwy'?'gm':n.status==='żyje'?'on':''}">${esc(n.status||'żyje')}</span></div>
+  <div class="mut">${[n.role,n.faction,n.where&&'⌖ '+n.where].filter(Boolean).map(esc).join(' · ')}</div>
+  ${n.desc?`<p style="white-space:pre-wrap">${esc(n.desc)}</p>`:''}
+  ${n.secret?`<details><summary>Sekrety i plany</summary><p style="white-space:pre-wrap">${esc(n.secret)}</p></details>`:''}
+  <h4>Stosunek do bohaterów</h4>
+  <table class="rel">${tg.map(t=>`<tr><td>${t.html}</td><td>${attMeter(att[t.k],t.k in att)}</td><td class="f0"><button class="sm" data-att="${esc(n.id)}|${t.k}|-1" aria-label="Gorzej">−</button><button class="sm" data-att="${esc(n.id)}|${t.k}|1" aria-label="Lepiej">+</button></td></tr>`).join('')||'<tr><td class="mut">Brak drużyn i postaci w grze.</td></tr>'}</table>
+  ${(n.hist||[]).length?`<details><summary>Historia relacji (${n.hist.length})</summary><ul>${n.hist.slice().reverse().map(h=>`<li>${tgtHtml(h.target)} <span style="color:${attL(h.from)[1]}">${attL(h.from)[0]}</span> → <span style="color:${attL(h.to)[1]}">${attL(h.to)[0]}</span> <span class="mut">${fmtT(h.t)}${h.day?' · dzień '+esc(h.day):''}</span>${h.why?`<br>${esc(h.why)}`:''}${h.scene&&plot.find(p=>p.id===h.scene)?`<br><span class="mut">scena: ${esc(plot.find(p=>p.id===h.scene).title)}</span>`:''}</li>`).join('')}</ul></details>`:''}
+  ${scenes.length?`<div class="mut" style="margin-top:6px">Występuje: ${scenes.map(p=>esc(p.title)).join(', ')}</div>`:''}
+  <div class="tools"><button class="sm" data-ned="${esc(n.id)}">Edytuj</button></div></article>`}).join('')
+  ||`<p class="mut">${npcs.length?'Nic nie pasuje.':'Brak NPC. Dodaj głównych bohaterów niezależnych – potem śledź, jak zmienia się ich stosunek do drużyn i postaci.'}</p>`}
+async function editNpc(n){const b=n||{id:rid(),att:{},hist:[],status:'żyje'};
+ const r=await form(n?'Edytuj NPC':'Nowy NPC',[['name','Imię / ksywa',b.name||''],['role','Kim jest (rola)',b.role||''],['faction','Frakcja',b.faction||''],
+  ['where','Gdzie bywa',b.where||''],['status','Stan',b.status||'żyje','select',NSTAT],['desc','Opis, wygląd, sposób bycia',b.desc||'','area'],
+  ['secret','Sekrety i plany (tylko MG)',b.secret||'','area']],n?'Usuń NPC':null);
+ if(!r)return;
+ if(r==='del'){if(await ask('Usunąć NPC?',`„${esc(b.name)}” zniknie razem z historią relacji.`))S.del('npcs/'+b.id);return}
+ if(!r.name.trim())return info('Brak imienia','NPC musi mieć imię albo ksywę.');
+ await putNpc({...b,...r,name:r.name.trim()})}
+async function changeAtt(nid,k,delta){const n=npcs.find(x=>x.id===nid);if(!n)return;const from=+(n.att||{})[k]||0,to=delta==null?from:Math.max(-3,Math.min(3,from+delta));
+ const t=targets().find(x=>x.k===k),tm=k.startsWith('g:')?k.slice(2):gameChars().find(c=>'c:'+c.id===k)?.group,live=plot.filter(p=>p.status==='w toku').pop();
+ const r=await form(`${n.name} → ${t?t.name:'?'}`,[['to','Stosunek',String(to),'select',[3,2,1,0,-1,-2,-3].map(v=>[String(v),`${v>0?'+':''}${v} ${attL(v)[0]}`])],
+  ['why','Dlaczego? (co zrobili bohaterowie)',''],['scene','W której scenie',live?.id||'','select',[['','—'],...indented(new Set()).slice(1)]],['day','Dzień kampanii',tm?team(tm).day||'':'']]);
+ if(!r||r==='del')return;const nv=+r.to;if(nv===from&&!r.why.trim()&&k in (n.att||{}))return;
+ await putNpc({...n,att:{...(n.att||{}),[k]:nv},hist:[...(n.hist||[]),{t:Date.now(),target:k,from,to:nv,why:r.why.trim(),scene:r.scene,day:r.day}].slice(-200)})}
+$('#nL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ned)return editNpc(npcs.find(x=>x.id===b.dataset.ned));
+ if(b.dataset.att){const[id,k,d]=b.dataset.att.split('|');changeAtt(id,k,+d)}});
+$('#nAdd').onclick=()=>editNpc(null);$('#nQ').oninput=()=>renderNpcs();
+
+/* ---- relacje: tabela NPC × drużyny i postacie ---- */
+function renderRel(){const tg=targets(),l=npcs.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+ if(!l.length||!tg.length){$('#relT').innerHTML=`<tr><td class="mut">${l.length?'Brak drużyn i postaci w grze.':'Najpierw dodaj NPC w zakładce „NPC”.'}</td></tr>`;return}
+ const last=(n,k)=>(n.hist||[]).filter(h=>h.target===k).pop();
+ $('#relT').innerHTML=`<thead><tr><th>NPC</th>${tg.map(t=>`<th>${t.html}</th>`).join('')}</tr></thead><tbody>${l.map(n=>`<tr><th><b>${esc(n.name)}</b><div class="mut">${esc(n.faction||n.role||'')}</div></th>${tg.map(t=>{
+  const a=n.att||{},has=t.k in a,v=+a[t.k]||0,h=last(n,t.k),tr=h?(h.to>h.from?'▲':h.to<h.from?'▼':''):'';const[lb,c]=attL(v);
+  return`<td><button class="cell${has?'':' none'}" style="--c:${c}" data-rel="${esc(n.id)}|${t.k}" title="${esc(h?.why||'Kliknij, by zmienić')}">${has?`${v>0?'+':''}${v} ${lb}`:'—'} <span class="tr">${tr}</span></button></td>`}).join('')}</tr>`).join('')}</tbody>`}
+$('#relT').addEventListener('click',e=>{const b=e.target.closest('[data-rel]');if(!b)return;const[id,k]=b.dataset.rel.split('|');changeAtt(id,k,null)});
 
 /* ---------- efekty ekranu (ustawia MG) ---------- */
 function renderFx(){const f={...FX.DEF,...(GAME?.fx||{})};

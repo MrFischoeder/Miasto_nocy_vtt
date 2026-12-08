@@ -140,6 +140,30 @@ html.glitching body>:not(#fx):not(#toast):not(dialog){animation:gshake .6s steps
 .booting{animation:boot .6s steps(10) both}
 @keyframes boot{from{clip-path:inset(0 0 100% 0);filter:brightness(1.8) saturate(.4)}60%{filter:brightness(1.2)}to{clip-path:inset(0 0 0 0);filter:none}}
 html.crisp{--glow:0 0 0 transparent}html.crisp h1{animation:none!important;text-shadow:2px 0 var(--acc),-1px 0 var(--acc2)}
+/* ---------- Przygoda (notatnik MG) ---------- */
+.subtabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}.subtabs button.on{border-color:var(--acc2);color:#fff;box-shadow:0 0 10px #05d9e855}
+ul.tree{list-style:none;margin:0;padding:0}ul.tree ul.tree{margin-left:22px;padding-left:12px;border-left:1px dashed #05d9e855}
+.pn{margin:6px 0}.pnh{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 8px;background:#05030b88;border:1px solid var(--line);border-left:3px solid var(--sc,#8f88b3)}
+.pn.st0{--sc:#8f88b3}.pn.st1{--sc:var(--warn)}.pn.st2{--sc:var(--acc2)}.pn.st3{--sc:#555}.pn.st3>.pnh .pt{text-decoration:line-through;opacity:.6}
+.pn.hit>.pnh{box-shadow:0 0 0 1px var(--warn)}
+.pnh .tg{border:0;background:none;clip-path:none;min-height:0;padding:0 4px;color:var(--acc2);font-size:15px}.pnh .tg:disabled{opacity:.25}
+.pnh .pt{font-size:16px}.pnh .meta{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1 1 120px}
+.pnh .kd{font-size:11px;padding:1px 6px}.pnh .stb{color:var(--sc);border-color:var(--sc);font:12px "Share Tech Mono",monospace;text-transform:uppercase}
+.ptools{display:inline-flex;gap:3px}.ptools .sm{min-width:30px;padding:2px 6px}
+.pnb{margin:4px 0 4px 30px;font-size:15px}.pnb .pts{list-style:none;padding:0;margin:4px 0}.pnb .pts label{display:flex;gap:8px;align-items:baseline;color:var(--ink)}
+.pnb .pts input{width:16px;min-height:16px;accent-color:var(--acc2)}.pnb .pts input:checked+span{text-decoration:line-through;color:var(--mut)}
+.pnb .pres{margin:4px 0;padding:6px 8px;border-left:2px solid var(--acc);background:#ff2a6d11;white-space:pre-wrap}.lbl{font:12px "Share Tech Mono",monospace;color:var(--acc);text-transform:uppercase;margin-right:6px}
+.acl{margin:4px 0;padding-left:18px}.lnk{border:0;background:none;clip-path:none;min-height:0;padding:0;color:var(--acc2);text-decoration:underline}
+#nL{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.npc .nh{display:flex;gap:10px;align-items:center;justify-content:space-between}.npc h3{margin:0;font-size:18px}.npc h4{margin:12px 0 4px;font-size:14px;color:var(--acc2)}
+.npc details{margin-top:8px;font-size:14px}.npc summary{cursor:pointer;color:var(--acc2)}.npc ul{padding-left:18px}
+.npc.flash{animation:npcf 1.4s}@keyframes npcf{0%,60%{box-shadow:0 0 0 2px var(--warn),0 0 20px var(--warn)}}
+table.rel{width:100%;border-collapse:collapse}table.rel td{padding:4px 6px 4px 0;border-bottom:1px solid #2b215088;vertical-align:middle}
+.ameter{display:inline-flex;gap:2px;vertical-align:middle;margin-right:8px}.ameter i{width:9px;height:12px;background:#2b2150;border:0}.ameter i:nth-child(3){margin-right:5px}
+.meter i.f{background:var(--c);box-shadow:0 0 6px var(--c)}.attv{font:13px "Share Tech Mono",monospace;text-transform:uppercase}
+#relT{border-collapse:collapse;min-width:100%}#relT th,#relT td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+#relT .cell{min-height:32px;width:100%;white-space:nowrap;color:var(--c);border-color:var(--c);font:13px "Share Tech Mono",monospace;text-transform:uppercase;background:color-mix(in srgb,var(--c) 12%,transparent)}
+#relT .cell.none{color:var(--mut);border-color:var(--line);background:none}#relT .tr{font-size:11px}
 .fxrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:10px 0}
 .fxrow label.ck{display:inline-flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
 .fxrow input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--acc)}
@@ -343,6 +367,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <button data-t="world">Świat</button>
   <button data-t="chron">Kronika zmian</button>
   <button data-t="camp">Kampania</button>
+  <button data-t="adv" class="gmonly">Przygoda (MG)</button>
   <button data-t="rules">Ściąga zasad</button>
 </nav>
 
@@ -479,6 +504,38 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     </div>
     <p class="mut" id="fxInfo"></p>
     <div class="fxrow"><label class="ck"><input type="checkbox" id="fxCalm"> Wyłącz animacje tylko u mnie (paski zostają wg MG)</label></div>
+  </div>
+</section>
+
+<section class="tab" id="t-adv">
+  <p class="mut">Notatnik Mistrza Gry – gracze tego nie widzą (serwer w ogóle im tego nie wysyła).</p>
+  <div class="subtabs" id="advTabs"><button data-v="tree" class="on">Drzewo przygody</button><button data-v="npc">NPC</button><button data-v="rel">Relacje</button></div>
+  <div id="adv-tree">
+    <div class="row" style="align-items:end;margin-bottom:12px">
+      <div><label for="pQ">Szukaj</label><input id="pQ" placeholder="tytuł, punkt, rezultat, lokacja"></div>
+      <div><label for="pT">Drużyna</label><select id="pT"></select></div>
+      <div><label for="pS">Stan</label><select id="pS"></select></div>
+      <div class="f0"><button class="pri" id="pAdd">+ akt / wątek</button></div>
+    </div>
+    <div class="card">
+      <div class="tools" style="margin:0 0 8px"><button class="sm" id="pOpen">Rozwiń wszystko</button><button class="sm" id="pClose">Zwiń wszystko</button><span class="mut" id="pSum"></span></div>
+      <ul class="tree" id="pL"></ul>
+      <p class="mut" style="margin-top:10px">Stan zmienisz kliknięciem (planowane → w toku → rozegrane → pominięte). + dodaje podpunkt, ⇥ wsuwa punkt pod poprzedni, ⇤ wysuwa poziom wyżej.</p>
+    </div>
+  </div>
+  <div id="adv-npc" class="hide">
+    <div class="row" style="align-items:end;margin-bottom:12px">
+      <div><label for="nQ">Szukaj</label><input id="nQ" placeholder="imię, frakcja, rola"></div>
+      <div class="f0"><button class="pri" id="nAdd">+ NPC</button></div>
+    </div>
+    <div id="nL"></div>
+  </div>
+  <div id="adv-rel" class="hide">
+    <div class="card">
+      <h2>Relacje NPC z drużynami i bohaterami</h2>
+      <p class="mut">Kliknij komórkę, żeby zmienić stosunek i zapisać, co go zmieniło. ▲▼ – kierunek ostatniej zmiany. Skala: −3 wrogi … 0 obojętny … +3 oddany.</p>
+      <div class="scroll"><table id="relT"></table></div>
+    </div>
   </div>
 </section>
 

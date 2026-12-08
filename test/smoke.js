@@ -120,6 +120,17 @@ function client(cookie) {
   assert.ok(fxm.glitch === false && fxm.scan === 100 && fxm.every === 3 && !('hack' in fxm), 'efekty przycięte do zakresu');
   gm.send({ op: 'glitchNow', game: gameId });
   await p1.wait(() => p1.msgs.some(m => m.op === 'glitch'), 'zakłócenie na żądanie MG');
+  // notatnik MG: drzewo przygody i NPC nie trafiają do graczy
+  gm.send({ op: 'put', coll: 'plot', id: 'p1', doc: { title: 'Napad na magazyn', parent: '', status: 'w toku' } });
+  gm.send({ op: 'put', coll: 'npcs', id: 'n1', doc: { name: 'Jinx', att: { ['g:' + g1]: -2 }, secret: 'zdrajca' } });
+  await gm.wait(() => gm.cache.plot?.p1 && gm.cache.npcs?.n1, 'MG widzi swoje notatki');
+  p1.send({ op: 'put', coll: 'npcs', id: 'n2', doc: { name: 'podróbka' } });
+  await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /notatki MG/.test(m.msg)), 'gracz nie pisze notatek MG');
+  p1.send({ op: 'open', game: gameId });
+  await sleep(200);
+  assert.ok(!p1.cache.plot && !p1.cache.npcs, 'snapshot gracza bez notatek MG');
+  assert.ok(!p1.msgs.some(m => m.op === 'upd' && (m.coll === 'plot' || m.coll === 'npcs')), 'gracz nie dostaje zmian notatek MG');
+  assert.ok(!JSON.stringify(p2.msgs).includes('zdrajca'), 'sekret NPC nie wyciekł');
 
   gm.send({ op: 'put', coll: 'world', id: 'w1', doc: { title: 'Sekret', vis: ['g2'], hist: [] } });
   gm.send({ op: 'put', coll: 'world', id: 'w2', doc: { title: 'Doki', vis: [], hist: [] } });

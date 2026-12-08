@@ -110,6 +110,16 @@ function client(cookie) {
   await p2.wait(() => p2.game && p2.cache.groups?.g2, 'gracz2 w drużynie 2');
   assert.ok(!p1.cache.groups.g2, 'gracz1 nie widzi drużyny 2');
   assert.ok(!p1.cache.chars.c2, 'gracz1 nie widzi postaci z drużyny 2');
+  // efekty ekranu: ustawia tylko MG, dostają je wszyscy przy stole
+  assert.strictEqual(p1.game.fx.scan, 45, 'domyślne efekty w snapie');
+  p1.send({ op: 'gameFx', game: gameId, fx: { glitch: false } });
+  await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /tylko MG/.test(m.msg)), 'gracz nie zmienia efektów');
+  gm.send({ op: 'gameFx', game: gameId, fx: { glitch: false, scan: 500, every: 3, hack: 1 } });
+  await p2.wait(() => p2.msgs.some(m => m.op === 'fx'), 'efekty dotarły do gracza');
+  const fxm = p2.msgs.find(m => m.op === 'fx').fx;
+  assert.ok(fxm.glitch === false && fxm.scan === 100 && fxm.every === 3 && !('hack' in fxm), 'efekty przycięte do zakresu');
+  gm.send({ op: 'glitchNow', game: gameId });
+  await p1.wait(() => p1.msgs.some(m => m.op === 'glitch'), 'zakłócenie na żądanie MG');
 
   gm.send({ op: 'put', coll: 'world', id: 'w1', doc: { title: 'Sekret', vis: ['g2'], hist: [] } });
   gm.send({ op: 'put', coll: 'world', id: 'w2', doc: { title: 'Doki', vis: [], hist: [] } });

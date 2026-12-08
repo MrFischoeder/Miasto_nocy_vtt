@@ -19,7 +19,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;
 background:radial-gradient(ellipse 80% 50% at 85% -10%,#ff2a6d33,transparent 60%),radial-gradient(ellipse 70% 50% at 0% 110%,#05d9e826,transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px);mix-blend-mode:multiply}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,#0000 0 2px,rgb(0 0 0/var(--scan,.22)) 2px 3px);mix-blend-mode:multiply}
 h1,h2,h3{font-family:"Orbitron","Chakra Petch",sans-serif;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.02em}
 h1{font-size:clamp(22px,3.4vw,36px);font-weight:900;color:#fff;text-shadow:2px 0 var(--acc),-2px 0 var(--acc2),0 0 18px #ff2a6d88}
 @media(prefers-reduced-motion:no-preference){h1{animation:gl 6s infinite steps(1)}@keyframes gl{0%,92%,100%{text-shadow:2px 0 var(--acc),-2px 0 var(--acc2),0 0 18px #ff2a6d88;transform:none}93%{text-shadow:-4px 0 var(--acc),4px 0 var(--acc2);transform:skewX(-8deg)}95%{text-shadow:5px 1px var(--acc),-3px -1px var(--acc2);transform:translateX(2px)}}}
@@ -115,6 +115,36 @@ fieldset label{font-size:15px}
 .authc{max-width:440px;margin:6vh auto 0}.aform{display:grid;gap:12px;margin-top:14px}.aform .hint{margin:-6px 0 0}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px;min-height:46px;background:#fff;color:#1f1f1f;font-weight:600;text-decoration:none;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .gbtn:hover{background:#e9f9ff}.gbtn .g{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);color:#fff;font:700 14px Arial,sans-serif}
+/* ---------- efekty ekranu (public/fx.js) ---------- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+#fx .spark{position:absolute;left:0;top:0;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;
+ box-shadow:0 0 4px #fff,0 0 10px #9ff7ff,0 0 18px var(--acc2),0 0 30px var(--acc2)}
+#fx .spark.tail{width:calc(6px - var(--k)*.6px);height:calc(6px - var(--k)*.6px);margin:calc(var(--k)*.3px - 3px) 0 0 calc(var(--k)*.3px - 3px);background:rgb(159 247 255/calc(1 - var(--k)*.11));box-shadow:0 0 6px var(--acc2),0 0 12px #05d9e866}
+#fx .zap{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+ background:radial-gradient(circle,#fff 0 12%,#9ff7ffaa 22%,#05d9e833 45%,transparent 70%);animation:zap .4s ease-out forwards}
+@keyframes zap{from{scale:.3;opacity:1}to{scale:1.8;opacity:0}}
+#fx .gl-box i{position:absolute;left:-5%;right:-5%;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 20%,transparent) 0 3px,transparent 3px 7px),
+ linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 14%,transparent) 30%,transparent);mix-blend-mode:screen;opacity:0;
+ animation:gband .5s steps(4) forwards;backdrop-filter:hue-rotate(90deg) saturate(1.6)}
+@keyframes gband{0%{opacity:0;transform:translateX(0)}20%{opacity:.85;transform:translateX(var(--dx))}50%{opacity:.5;transform:translateX(calc(var(--dx)*-.6))}80%{opacity:.8;transform:translateX(calc(var(--dx)*.3))}100%{opacity:0;transform:none}}
+#fx .gl-box b{position:absolute;font:16px "Share Tech Mono",monospace;color:var(--acc2);letter-spacing:.1em;text-shadow:2px 0 var(--acc);opacity:0;
+ animation:gtxt .45s steps(3) forwards}
+@keyframes gtxt{0%,100%{opacity:0}30%,70%{opacity:.85}}
+html.glitching body>:not(#fx):not(#toast):not(dialog){animation:gshake .6s steps(6)}
+@keyframes gshake{0%,100%{transform:none;filter:none}
+ 20%{transform:translateX(-3px) skewX(-1deg);filter:drop-shadow(3px 0 #ff2a6d99) drop-shadow(-3px 0 #05d9e899)}
+ 40%{transform:translateX(4px);filter:drop-shadow(-4px 0 #ff2a6d99) drop-shadow(4px 0 #05d9e899) hue-rotate(25deg)}
+ 60%{transform:translateX(-1px) skewX(1.5deg);filter:drop-shadow(2px 0 #ff2a6d77)}
+ 80%{transform:translateX(2px);filter:none}}
+#fx canvas.rain{position:absolute;pointer-events:none}
+.booting{animation:boot .6s steps(10) both}
+@keyframes boot{from{clip-path:inset(0 0 100% 0);filter:brightness(1.8) saturate(.4)}60%{filter:brightness(1.2)}to{clip-path:inset(0 0 0 0);filter:none}}
+html.crisp{--glow:0 0 0 transparent}html.crisp h1{animation:none!important;text-shadow:2px 0 var(--acc),-1px 0 var(--acc2)}
+.fxrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:10px 0}
+.fxrow label.ck{display:inline-flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
+.fxrow input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--acc)}
+.fxrow input[type=range]{width:220px;min-height:0;padding:0;border:0;background:none;accent-color:var(--acc2)}
+.fxrow output{font:15px "Share Tech Mono",monospace;color:var(--acc2);min-width:4ch}
 .or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--mut);font-size:13px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .aform .linkb{background:none;border:0;box-shadow:none;clip-path:none;color:var(--cy);padding:2px 0;justify-self:center;font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:0}.aform .linkb:hover{color:#fff;background:none}
 .atabs{display:flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line)}
@@ -428,6 +458,28 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     <p class="mut">Widzisz postacie graczy tej gry i swoje. Postać przydzielona do drużyny daje graczowi dostęp do jej mapy, dziennika i wpisów świata widocznych dla tej drużyny.</p>
     <div class="scroll"><table id="asgL"></table></div>
   </div>
+  <div class="card" style="margin-top:18px" id="fxCard">
+    <h2>Efekty ekranu</h2>
+    <div class="gmonly">
+      <p class="mut">Ustawienia MG obowiązują wszystkich przy stole tej gry.</p>
+      <div class="fxrow">
+        <label class="ck"><input type="checkbox" id="fxGlitch"> Zakłócenia cyfrowe</label>
+        <label class="ck">średnio co <input type="range" id="fxEvery" min="1" max="15" step="1" style="width:140px"> <output id="fxEveryO"></output> min</label>
+        <button type="button" class="sm" id="fxNow">Wyślij zakłócenie teraz</button>
+      </div>
+      <div class="fxrow">
+        <label class="ck" for="fxScan">Paski monitora CRT</label>
+        <input type="range" id="fxScan" min="0" max="100" step="5"> <output id="fxScanO"></output>
+        <span class="mut">0% = ostry, czysty obraz</span>
+      </div>
+      <div class="fxrow">
+        <label class="ck"><input type="checkbox" id="fxSpark"> Iskry na krawędziach okien</label>
+        <label class="ck"><input type="checkbox" id="fxMatrix"> Cyfrowe ładowanie przy zmianie widoku</label>
+      </div>
+    </div>
+    <p class="mut" id="fxInfo"></p>
+    <div class="fxrow"><label class="ck"><input type="checkbox" id="fxCalm"> Wyłącz animacje tylko u mnie (paski zostają wg MG)</label></div>
+  </div>
 </section>
 
 <section class="tab rules" id="t-rules">
@@ -458,6 +510,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 <div id="toast" role="status"></div>
 <dialog id="dlg"><form method="dialog" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB" style="margin:10px 0"></div><div class="tools"><button value="ok" class="pri">OK</button><button value="no">Anuluj</button></div></form></dialog>
 
+<script src="/fx.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

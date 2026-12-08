@@ -15,6 +15,11 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   i tylko raz, a po zmianie hasła wszystkie urządzenia zostają wylogowane. Zmiana e-maila w karcie „Konto” wchodzi
   w życie dopiero po kliknięciu linku wysłanego na nowy adres. Niepotwierdzone konta bez postaci i gier znikają po
   tygodniu. Bez SMTP konta działają od razu, a hasło resetuje administrator.
+- **Efekty ekranu.** Co kilka minut wszyscy przy stole widzą w tej samej chwili krótkie cyfrowe zakłócenie
+  (wysyła je serwer). Po krawędziach okien przebiegają iskry, a przy zmianie widoku pojawia się cyfrowe „ładowanie”.
+  MG w zakładce **Kampania → Efekty ekranu** włącza i wyłącza każdy efekt, ustawia, jak często pojawiają się
+  zakłócenia, i reguluje siłę pasków CRT (0% = ostry, czysty obraz). Może też wysłać zakłócenie od razu.
+  Każdy gracz może u siebie wyłączyć animacje, a przy systemowym „ogranicz ruch” są wyłączone automatycznie.
 - **Postacie należą do konta.** Gracz może mieć kilka postaci i edytuje je w lobby.
 - **Gry zakłada Mistrz Gry.** Kto założy grę, jest jej MG. MG dodaje graczy po e-mailu albo nazwie gracza.
 - **Drużyny (grupy).** Gra może mieć kilka drużyn. Każda ma własną mapę, tokeny, inicjatywę i dziennik rzutów.
@@ -178,6 +183,7 @@ Katalogi sprzętu, wszczepów i narkotyków gracze wpisują sami.
 server.js          serwer HTTP + WebSocket, konta, uprawnienia, zapis bazy
 public/index.html  układ i wygląd
 public/app.js      logika stołu w przeglądarce
+public/fx.js       efekty ekranu (zakłócenia, iskry, ładowanie widoku)
 test/smoke.js      test dymny (npm test)
 test/mail.js       test potwierdzania e-maila i resetu hasła
 tools/             reset hasła z konsoli

@@ -39,13 +39,15 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
 function onMsg(m){
  if(m.op==='snap'){ME=m.me;GAME=m.game;GM=!!GAME&&GAME.gm===ME.id;cache=m.colls||{};
   if(GAME){wantGame=GAME.id;try{history.replaceState(null,'','#gra-'+GAME.id)}catch(e){}showScreen('game')}else{wantGame=null;try{history.replaceState(null,'',location.pathname)}catch(e){}showScreen('lobby')}
-  roleUI();pickTeam();attach();if(!GAME)loadAccount();for(const k of new Set([...subs].map(s=>s.path)))emit(k);renderTeams();renderLobby();return}
+  FX.apply(GAME?GAME.fx:null);renderFx();roleUI();pickTeam();attach();if(!GAME)loadAccount();for(const k of new Set([...subs].map(s=>s.path)))emit(k);renderTeams();renderLobby();return}
  if(m.op==='upd'){const c=cache[m.coll]??={};if(m.doc)c[m.id]=m.doc;else delete c[m.id];emit(m.coll);if(m.coll==='chars')renderLobby();return}
  if(m.op==='rolled'){const p=pend[m.q];if(p){delete pend[m.q];p.ok({vals:m.vals,token:m.token})}return}
  if(m.op==='lobby'){games=m.games||[];renderLobby();return}
  if(m.op==='created'){wantGame=m.game;send({op:'open',game:m.game});return}
  if(m.op==='kick'){wantGame=null;if(m.msg)toast(m.msg);return}
- if(m.op==='err'){toast(m.msg);return}}
+ if(m.op==='err'){toast(m.msg);return}
+ if(m.op==='fx'){if(GAME){GAME.fx=m.fx;FX.apply(m.fx);renderFx()}return}
+ if(m.op==='glitch'){FX.glitch(m.seed,m.power);return}}
 let games=[];
 /* ---------- drużyny (grupy w grze) ---------- */
 let TEAM=null;
@@ -214,7 +216,7 @@ $('#map').addEventListener('pointerup',e=>{if(drag){const t=toks.find(t=>t.id===
   drag=null;if(t){const{id,...r}=t;S.put(tp('toks/')+id,{...r,x,y})}else renderMap()}
  if(paint){S.put(tp('table/map'),{...map,cells:paint.join('')});paint=null}});
 $('#map').addEventListener('dblclick',async e=>{const t=e.target.closest('.tok');if(!t)return;const k=toks.find(x=>x.id===t.dataset.id);if(!k)return;
- if(k.char){cur=k.char;$('#pick').value=cur;renderSheet();tab('sheet');return}
+ if(k.char){cur=k.char;$('#pick').value=cur;renderSheet();tab('sheet',1);return}
  const r=await form('Token NPC',[['name','Nazwa',k.name],['dmg','Rany',k.dmg||0],['max','Obrażenia maks.',k.max||3]],'Usuń token');
  if(r==='del')return S.del(tp('toks/')+k.id);if(r){const{id,...o}=k;S.put(tp('toks/')+id,{...o,...r,dmg:+r.dmg,max:+r.max})}});
 $$('[data-b]').forEach(b=>b.onclick=()=>{brush=b.dataset.b;$$('[data-b]').forEach(x=>x.classList.toggle('on',x===b))});
@@ -337,7 +339,7 @@ function renderChron(){const ft=$('#cT').value,fs=$('#cS').value;
   <span class="badge ${c.status==='oczekuje'?'warn':c.status==='zatwierdzona'?'on':''}">${esc(c.status)}</span>
   ${GM&&c.status==='oczekuje'?`<button class="sm pri" data-ok="${esc(c.id)}">Zatwierdź</button><button class="sm" data-no="${esc(c.id)}">Odrzuć</button>`:''}</li>`).join('')||'<li class="mut">Brak wpisów w kronice.</li>';
  const n=chron.filter(c=>c.status==='oczekuje').length;$('#pend').textContent=n+' do zatwierdzenia';$('#pend').classList.toggle('has',n>0)}
-$('#pend').onclick=()=>{$('#cS').value='oczekuje';renderChron();tab('chron')};
+$('#pend').onclick=()=>{$('#cS').value='oczekuje';renderChron();tab('chron',1)};
 $('#cL').addEventListener('click',async e=>{const t=e.target,c=chron.find(x=>x.id===(t.dataset.ok||t.dataset.no));if(!c||!GM)return;const{id,...o}=c;
  const r=await form(t.dataset.ok?'Zatwierdź zmianę':'Odrzuć zmianę',[['reply','Komentarz MG (opcjonalnie)','']]);if(!r||r==='del')return;
  if(t.dataset.no)return S.put('chron/'+id,{...o,status:'odrzucona',reply:r.reply});
@@ -358,13 +360,14 @@ $('#tAdd').onclick=async()=>{const r=await form('Nowa drużyna',[['name','Nazwa'
  if(r&&r!=='del'&&r.name.trim()){const id=rid();await S.put('groups/'+id,{name:r.name,day:r.day,color:COLORS[teamList().length%COLORS.length],note:'',created:Date.now()})}};
 
 /* ---------- zakładki ---------- */
-function tab(n){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
-$$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function tab(n,anim){if(anim&&!$('#t-'+n)?.classList.contains('on'))setTimeout(()=>FX.boot($('#t-'+n)));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
+$$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t,1));
 function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));$('#role').textContent=GM?'Mistrz Gry':'gracz';$('#role').className='badge'+(GM?' gm':'');
  $('#userN').textContent=ME?.login||''}
 
 /* ---------- ekrany: logowanie, lobby, gra ---------- */
-function showScreen(n){$('#auth').classList.toggle('hide',n!=='auth');$('#lobby').classList.toggle('hide',n!=='lobby');$('#game').classList.toggle('hide',n!=='game');
+let lastScreen='';
+function showScreen(n){if(n!==lastScreen){lastScreen=n;setTimeout(()=>FX.boot($('#'+n)))}$('#auth').classList.toggle('hide',n!=='auth');$('#lobby').classList.toggle('hide',n!=='lobby');$('#game').classList.toggle('hide',n!=='game');
  document.body.classList.toggle('lob',n!=='game');$('#userN').classList.toggle('hide',n==='auth');$('#logout').classList.toggle('hide',n==='auth');
  const sh=$('#t-sheet');if(n==='lobby'){$('#lobbySheet').append(sh);sh.classList.add('on')}else if(n==='game'&&sh.parentElement.id==='lobbySheet'){$('#t-init').before(sh);tab('sheet')}}
 let ACC=null;
@@ -383,7 +386,7 @@ function atab(n){$$('.atabs button').forEach(b=>{const on=b.dataset.a===n;b.clas
 function showSent(email,verify){sentTo=email;$('#sentT').innerHTML=verify?`Wysłaliśmy link aktywacyjny na <b>${esc(email)}</b>. Kliknij go, żeby potwierdzić adres – wtedy konto zacznie działać.`
  :`Jeśli konto z adresem <b>${esc(email)}</b> istnieje, wysłaliśmy na nie link do ustawienia nowego hasła. Link działa 30 minut.`;
  $('#resendB').dataset.k=verify?'verify':'forgot';atab('sent')}
-$$('.atabs button').forEach(b=>b.onclick=()=>atab(b.dataset.a));
+$$('.atabs button').forEach(b=>b.onclick=()=>{const was=b.classList.contains('on');atab(b.dataset.a);if(!was)FX.boot($(b.dataset.a==='login'?'#loginF':'#regF'))});
 async function showAuth(){showScreen('auth');$('#mode').textContent='niezalogowany';$('#mode').className='badge';
  const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(!j)return $('#authE').textContent='Serwer nie odpowiada.';
  if(j.user&&!resetT)return connect();
@@ -453,6 +456,19 @@ function renderAssign(){if(!GM||!GAME){$('#asgL').innerHTML='';return}const tl=t
 $('#asgL').addEventListener('change',e=>{const id=e.target.dataset.asg;if(id)send({op:'assign',game:GAME?.id,char:id,group:e.target.value})});
 $('#gName').addEventListener('change',()=>{const n=$('#gName').value.trim();if(n)send({op:'gameRename',game:GAME?.id,name:n})});
 $('#gDel').onclick=async()=>{if(await ask('Usunąć całą grę?',`„${esc(GAME?.name)}”: drużyny, mapy, świat i kronika znikną na zawsze. Postacie wrócą do graczy.`))send({op:'gameDelete',game:GAME?.id})};
+
+/* ---------- efekty ekranu (ustawia MG) ---------- */
+function renderFx(){const f={...FX.DEF,...(GAME?.fx||{})};
+ $('#fxGlitch').checked=f.glitch;$('#fxEvery').value=f.every;$('#fxEveryO').textContent=f.every;$('#fxEvery').disabled=!f.glitch;
+ $('#fxScan').value=f.scan;$('#fxScanO').textContent=f.scan+'%';$('#fxSpark').checked=f.spark;$('#fxMatrix').checked=f.matrix;$('#fxCalm').checked=FX.calm;
+ $('#fxInfo').textContent=GM?'':`MG ustawił: zakłócenia ${f.glitch?'co ok. '+f.every+' min':'wyłączone'}, paski CRT ${f.scan}%, iskry ${f.spark?'włączone':'wyłączone'}, ładowanie widoku ${f.matrix?'włączone':'wyłączone'}.`}
+const fxSend=fx=>{if(GM)send({op:'gameFx',game:GAME?.id,fx})};
+$('#fxGlitch').onchange=e=>fxSend({glitch:e.target.checked});
+$('#fxEvery').oninput=e=>{$('#fxEveryO').textContent=e.target.value};$('#fxEvery').onchange=e=>fxSend({every:+e.target.value});
+$('#fxScan').oninput=e=>{$('#fxScanO').textContent=e.target.value+'%';FX.apply({...GAME?.fx,scan:+e.target.value})};$('#fxScan').onchange=e=>fxSend({scan:+e.target.value});
+$('#fxSpark').onchange=e=>fxSend({spark:e.target.checked});$('#fxMatrix').onchange=e=>fxSend({matrix:e.target.checked});
+let fxNowT=0;$('#fxNow').onclick=()=>{if(Date.now()-fxNowT<3000)return;fxNowT=Date.now();send({op:'glitchNow',game:GAME?.id})};
+$('#fxCalm').onchange=e=>FX.setCalm(e.target.checked);
 
 /* ---------- start ---------- */
 fillSelects();attachGlobal();attach();

@@ -496,7 +496,7 @@ function snap(ws) {
   for (const id of Object.keys(db.chars)) if (charVisible(g, ws.uid, id, mg)) colls.chars[id] = charOut(id);
   colls.members = {};
   for (const m of [g.gm, ...g.members]) colls.members[m] = { login: db.users[m]?.login || '?', gm: m === g.gm };
-  send(ws, { op: 'snap', game: { id: g.id, name: g.name, gm: g.gm }, me, colls });
+  send(ws, { op: 'snap', game: { id: g.id, name: g.name, gm: g.gm, fx: fxOf(g) }, me, colls });
 }
 function sendLobby(ws) {
   const games = Object.values(db.games).filter(g => isMember(g, ws.uid)).map(g => ({
@@ -508,6 +508,33 @@ function sendLobby(ws) {
 function lobbyFor(uid) { for (const ws of clients) if (ws.uid === uid) { sendLobby(ws); if (!ws.game) snap(ws); } }
 function resnapGame(g) { for (const ws of clients) if (ws.game === g.id) snap(ws); }
 function kick(ws, msg) { ws.game = null; send(ws, { op: 'kick', msg }); sendLobby(ws); snap(ws); }
+
+/* efekty ekranu: ustawia MG, zakłócenia rozsyła serwer – wszyscy w grze widzą je w tej samej chwili */
+const FX_DEFAULT = { glitch: true, every: 4, scan: 45, spark: true, matrix: true };
+const fxOf = g => ({ ...FX_DEFAULT, ...(g.fx || {}) });
+function cleanFx(x) {
+  const o = {}, num = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v || 0)));
+  for (const k of ['glitch', 'spark', 'matrix']) if (k in x) o[k] = !!x[k];
+  if ('every' in x) o.every = num(x.every, 1, 30);
+  if ('scan' in x) o.scan = num(x.scan, 0, 100);
+  return o;
+}
+function toGame(g, m) { for (const ws of clients) if (ws.game === g.id) send(ws, m); }
+const nextGlitch = new Map();
+// co 5 s: gra z graczami przy stole i włączonymi zakłóceniami dostaje je średnio co `every` minut (losowo 50–150%)
+setInterval(() => {
+  const live = new Set([...clients].map(ws => ws.game).filter(Boolean));
+  for (const id of live) {
+    const g = db.games[id];
+    if (!g) continue;
+    const fx = fxOf(g), now = Date.now();
+    if (!fx.glitch) { nextGlitch.delete(id); continue; }
+    const at = nextGlitch.get(id);
+    if (at && now >= at) toGame(g, { op: 'glitch', seed: crypto.randomInt(1e9), power: 1 });
+    if (!at || now >= at) nextGlitch.set(id, now + fx.every * 60000 * (0.5 + Math.random()));
+  }
+  for (const id of nextGlitch.keys()) if (!live.has(id)) nextGlitch.delete(id);
+}, 5000).unref();
 
 function broadcastDoc(g, coll, id) {
   const d = g.colls[coll]?.[id];
@@ -683,6 +710,13 @@ function handle(ws, m) {
       resnapGame(g); [g.gm, ...g.members].forEach(lobbyFor);
       return;
     }
+    case 'gameFx': {
+      g.fx = { ...fxOf(g), ...cleanFx(m.fx || {}) }; save();
+      nextGlitch.delete(g.id);
+      return toGame(g, { op: 'fx', fx: g.fx });
+    }
+    case 'glitchNow':
+      return toGame(g, { op: 'glitch', seed: crypto.randomInt(1e9), power: 2 });
     case 'gameDelete': {
       const people = [g.gm, ...g.members];
       unassign(c => c.game === g.id);

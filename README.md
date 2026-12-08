@@ -5,7 +5,9 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
 
 ## Jak to działa
 
-- **Konta.** Każdy gracz zakłada własne konto (login + hasło). Hasła są haszowane (scrypt), sesja w ciasteczku HttpOnly.
+- **Konta.** Każdy gracz ma własne konto: login i hasło albo logowanie przez Google. Ekran wejścia ma osobne zakładki
+  „Logowanie” i „Nowe konto”. Hasła są haszowane (scrypt), sesja w ciasteczku HttpOnly.
+  Konto z hasłem można połączyć z Google (i odłączyć), a konto z Google może dostać hasło – w lobby, w karcie „Konto”.
 - **Postacie należą do konta.** Gracz może mieć kilka postaci i edytuje je w lobby.
 - **Gry zakłada Mistrz Gry.** Kto założy grę, jest jej MG. MG dodaje graczy po loginie.
 - **Drużyny (grupy).** Gra może mieć kilka drużyn. Każda ma własną mapę, tokeny, inicjatywę i dziennik rzutów.
@@ -26,7 +28,7 @@ Wymaga Node.js 18 lub nowszego.
 ```bash
 npm install
 npm start            # http://127.0.0.1:3000
-npm test             # test dymny serwera i uprawnień
+npm test             # test dymny: konta, Google (udawany), uprawnienia, rzuty
 ```
 
 ## Zmienne środowiskowe
@@ -39,6 +41,11 @@ npm test             # test dymny serwera i uprawnień
 | `REGISTER_CODE` | puste | Jeśli ustawione, założenie konta wymaga tego kodu |
 | `COOKIE_SECURE` | puste | `1` = ciasteczko tylko po HTTPS (ustaw na produkcji) |
 | `TRUST_PROXY` | puste | `1` = ufaj nagłówkowi `X-Forwarded-For` z nginx (limit prób logowania) |
+| `PUBLIC_URL` | puste | Publiczny adres strony, np. `https://twoja-domena.pl` (potrzebny do Google) |
+| `GOOGLE_CLIENT_ID` | puste | Identyfikator klienta OAuth z Google Cloud |
+| `GOOGLE_CLIENT_SECRET` | puste | Sekret klienta OAuth (trzymaj tylko na serwerze) |
+
+Przycisk „Zaloguj się przez Google” pojawia się dopiero, gdy ustawione są wszystkie trzy: `PUBLIC_URL`, `GOOGLE_CLIENT_ID` i `GOOGLE_CLIENT_SECRET`.
 
 ## Wdrożenie na VPS (Ubuntu/Debian, nginx, systemd)
 
@@ -68,6 +75,33 @@ sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx -d two
 ```
 
 Bez HTTPS (np. test po samym IP) usuń `COOKIE_SECURE=1` z pliku usługi, inaczej logowanie nie zadziała.
+
+### Logowanie przez Google
+
+1. Wejdź na https://console.cloud.google.com/ i utwórz projekt (np. „Miasto Nocy”).
+2. **APIs & Services → OAuth consent screen**: typ *External*, nazwa aplikacji, Twój e-mail; zakresy wystarczą domyślne
+   (`openid`, `email`, `profile`). Dopóki aplikacja jest w trybie *Testing*, dopisz e-maile graczy w *Test users*
+   (do 100 osób) – dla zamkniętej grupy to wystarczy i nie wymaga weryfikacji przez Google.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, typ *Web application*.
+   - *Authorized JavaScript origins*: `https://twoja-domena.pl`
+   - *Authorized redirect URIs*: `https://twoja-domena.pl/auth/google/callback`
+4. Skopiuj *Client ID* i *Client secret* do pliku usługi:
+   ```bash
+   sudo systemctl edit miasto-nocy
+   ```
+   ```ini
+   [Service]
+   Environment=PUBLIC_URL=https://twoja-domena.pl
+   Environment=GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+   Environment=GOOGLE_CLIENT_SECRET=xxxx
+   ```
+   ```bash
+   sudo systemctl restart miasto-nocy
+   ```
+
+Google wymaga HTTPS i domeny (nie działa na samym adresie IP). Przy pierwszym wejściu przez Google gracz wybiera login,
+po którym MG doda go do gry; jeśli ustawiono `REGISTER_CODE`, podaje też kod. Jedno konto Google może być połączone
+tylko z jednym kontem w grze.
 
 ### Aktualizacja
 

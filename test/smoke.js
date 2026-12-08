@@ -10,7 +10,34 @@ const WebSocket = require('ws');
 const PORT = 3900 + Math.floor(Math.random() * 90);
 const BASE = `http://127.0.0.1:${PORT}`;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-test-'));
-const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, DATA_DIR: DATA }, stdio: 'inherit' });
+const http = require('http');
+const FAKE = PORT + 100;
+// Udawany serwer Google: zwraca id_token z polem sub równym otrzymanemu kodowi.
+const fake = http.createServer((req, res) => {
+  let d = ''; req.on('data', c => d += c); req.on('end', () => {
+    const q = new URLSearchParams(d);
+    const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const idt = [b64({ alg: 'none' }), b64({ iss: 'test-issuer', aud: 'cid', sub: q.get('code'), email: q.get('code') + '@example.com',
+      email_verified: true, name: 'Test', exp: Math.floor(Date.now() / 1000) + 600 }), 'x'].join('.');
+    res.writeHead(q.get('code_verifier') ? 200 : 400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ id_token: idt }));
+  });
+}).listen(FAKE, '127.0.0.1');
+const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, DATA_DIR: DATA,
+  GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', PUBLIC_URL: BASE, GOOGLE_ISSUER: 'test-issuer',
+  GOOGLE_AUTH_URL: `http://127.0.0.1:${FAKE}/auth`, GOOGLE_TOKEN_URL: `http://127.0.0.1:${FAKE}/token` }, stdio: 'inherit' });
+const ck = r => (r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get('set-cookie')]).map(c => c.split(';')[0]).filter(c => !/=$/.test(c));
+async function googleFlow(code, cookie = '', mode = '') {
+  const a = await fetch(BASE + '/auth/google' + (mode ? '?mode=' + mode : ''), { redirect: 'manual', headers: { Cookie: cookie } });
+  assert.strictEqual(a.status, 302, 'przekierowanie do Google');
+  const loc = new URL(a.headers.get('location'));
+  assert.strictEqual(loc.searchParams.get('code_challenge_method'), 'S256', 'PKCE');
+  const oas = ck(a)[0];
+  const bad = await fetch(`${BASE}/auth/google/callback?code=${code}&state=zly`, { redirect: 'manual', headers: { Cookie: oas } });
+  assert.ok(bad.headers.get('location').includes('blad-google-stan'), 'zły state odrzucony');
+  const r = await fetch(`${BASE}/auth/google/callback?code=${code}&state=${loc.searchParams.get('state')}`, { redirect: 'manual', headers: { Cookie: [oas, cookie].filter(Boolean).join('; ') } });
+  return { loc: r.headers.get('location'), cookies: ck(r) };
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function account(login) {
@@ -119,7 +146,32 @@ function client(cookie) {
   gm.send({ op: 'memberDel', game: gameId, user: Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz2')[0] });
   await p2.wait(() => p2.msgs.some(m => m.op === 'kick'), 'wyrzucenie z gry');
 
+  // ---- logowanie przez Google ----
+  const g1r = await googleFlow('gsub1');
+  assert.strictEqual(g1r.loc, '/#nowe-konto', 'nowe konto Google wymaga wyboru loginu');
+  const pend = g1r.cookies.find(c => c.startsWith('pend='));
+  const me0 = await (await fetch(BASE + '/api/me', { headers: { Cookie: pend } })).json();
+  assert.ok(me0.pending && me0.pending.suggest, 'propozycja loginu');
+  const taken = await fetch(BASE + '/api/google/finish', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: pend }, body: JSON.stringify({ login: 'mistrz' }) });
+  assert.strictEqual(taken.status, 400, 'zajęty login odrzucony');
+  const fin = await fetch(BASE + '/api/google/finish', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: pend }, body: JSON.stringify({ login: 'gosia' }) });
+  assert.strictEqual(fin.status, 200, 'konto z Google utworzone');
+  const g2r = await googleFlow('gsub1');
+  assert.strictEqual(g2r.loc, '/', 'drugie logowanie od razu wpuszcza');
+  const me1 = await (await fetch(BASE + '/api/me', { headers: { Cookie: g2r.cookies.find(c => c.startsWith('sid=')) } })).json();
+  assert.strictEqual(me1.user.login, 'gosia', 'zalogowano właściwe konto');
+  assert.strictEqual(me1.user.hasPass, false, 'konto bez hasła');
+  const pw = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'gosia', pass: 'cokolwiek1' }) });
+  assert.strictEqual(pw.status, 401, 'konto Google nie loguje się hasłem');
+  const link = await googleFlow('gsub2', gmC, 'link');
+  assert.strictEqual(link.loc, '/#konto-polaczone', 'połączenie Google z istniejącym kontem');
+  const me2 = await (await fetch(BASE + '/api/me', { headers: { Cookie: gmC } })).json();
+  assert.ok(me2.user.google && me2.user.email === 'gsub2@example.com', 'konto MG ma Google');
+  const dup = await googleFlow('gsub1', p1C, 'link');
+  assert.ok(dup.loc.includes('blad-google-zajete'), 'jedno konto Google = jedno konto w grze');
+
   for (const c of [gm, p1, p2]) c.ws.close();
+  fake.close();
   srv.kill('SIGTERM');
   await sleep(300);
   const saved = JSON.parse(fs.readFileSync(path.join(DATA, 'db.json'), 'utf8'));
@@ -127,4 +179,4 @@ function client(cookie) {
   assert.strictEqual(saved.chars.c2.game, null, 'postać usuniętego gracza wróciła do niego');
   fs.rmSync(DATA, { recursive: true, force: true });
   console.log('OK – wszystkie sprawdzenia przeszły.');
-})().catch(e => { console.error('BŁĄD:', e.message); srv.kill(); process.exit(1); });
+})().catch(e => { console.error('BŁĄD:', e.message); srv.kill(); fake.close(); process.exit(1); });

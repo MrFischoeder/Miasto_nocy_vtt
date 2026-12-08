@@ -17,6 +17,10 @@ Environment=COOKIE_SECURE=1
 Environment=TRUST_PROXY=1
 # Opcjonalnie: kod potrzebny do założenia konta (zamknięta grupa)
 # Environment=REGISTER_CODE=zmien-mnie
+# Logowanie przez Google (instrukcja w README):
+# Environment=PUBLIC_URL=https://twoja-domena.pl
+# Environment=GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+# Environment=GOOGLE_CLIENT_SECRET=xxxx
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

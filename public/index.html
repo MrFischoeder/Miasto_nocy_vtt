@@ -112,7 +112,13 @@ dialog::backdrop{background:#07040fcc;backdrop-filter:blur(3px)}
 fieldset label{font-size:15px}
 .scroll{overflow-x:auto}#campL{min-width:640px}
 .screen{padding:24px max(3vw,14px) 48px}
-.authc{max-width:420px;margin:6vh auto 0}.authc form{display:grid;gap:12px;margin-top:14px}
+.authc{max-width:440px;margin:6vh auto 0}.aform{display:grid;gap:12px;margin-top:14px}.aform .hint{margin:-6px 0 0}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px;min-height:46px;background:#fff;color:#1f1f1f;font-weight:600;text-decoration:none;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.gbtn:hover{background:#e9f9ff}.gbtn .g{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);color:#fff;font:700 14px Arial,sans-serif}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--mut);font-size:13px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.atabs{display:flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line)}
+.atabs button{flex:1;border:0;clip-path:none;background:none;border-bottom:2px solid transparent;font:600 15px "Orbitron",sans-serif;color:var(--mut)}
+.atabs button.on{border-bottom-color:var(--acc);color:#fff;text-shadow:0 0 10px var(--acc)}
 .err{color:var(--acc);min-height:1.4em;margin:0}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-bottom:18px}
 .list{list-style:none;padding:0;margin:10px 0}.list li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -150,13 +156,35 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <div class="card authc">
     <h2>Wejście do Nocnego Miasta</h2>
     <p class="mut">Każdy gracz ma własne konto. Postacie należą do konta, a MG przydziela je do drużyn w swoich grach.</p>
-    <form id="authF">
-      <label>Login<input name="login" autocomplete="username" required maxlength="24"></label>
-      <label>Hasło (min. 8 znaków)<input name="pass" type="password" autocomplete="current-password" required minlength="8"></label>
-      <label id="codeL" class="hide">Kod zaproszenia (tylko przy zakładaniu konta)<input name="code" autocomplete="off"></label>
-      <div class="tools"><button class="pri" value="login">Zaloguj</button><button value="register">Załóż konto</button></div>
-      <p id="authE" class="err" role="alert"></p>
+    <div id="authMain">
+      <a id="gBtn" class="gbtn hide" href="/auth/google"><span class="g">G</span>Zaloguj się przez Google</a>
+      <div id="gOr" class="or hide"><span>albo loginem i hasłem</span></div>
+      <div class="atabs" role="tablist">
+        <button type="button" role="tab" data-a="login" class="on" aria-selected="true">Logowanie</button>
+        <button type="button" role="tab" data-a="register" aria-selected="false">Nowe konto</button>
+      </div>
+      <form id="loginF" class="aform">
+        <label>Login<input name="login" autocomplete="username" required maxlength="24"></label>
+        <label>Hasło<input name="pass" type="password" autocomplete="current-password" required></label>
+        <button class="pri">Zaloguj</button>
+      </form>
+      <form id="regF" class="aform hide">
+        <label>Login<input name="login" autocomplete="username" required maxlength="24" pattern="[\p{L}\d_.\-]{3,24}"></label>
+        <p class="mut hint">3–24 znaki. Tym loginem MG doda cię do swojej gry.</p>
+        <label>Hasło (min. 8 znaków)<input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label>Powtórz hasło<input name="pass2" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label class="codeL hide">Kod zaproszenia od MG<input name="code" autocomplete="off"></label>
+        <button class="pri">Załóż konto</button>
+      </form>
+    </div>
+    <form id="finF" class="aform hide">
+      <h3>Dokończ zakładanie konta</h3>
+      <p class="mut">Konto Google: <b id="finE"></b>. Wybierz login – po nim MG doda cię do gry. Później zalogujesz się już jednym kliknięciem.</p>
+      <label>Login<input name="login" required maxlength="24"></label>
+      <label class="codeL hide">Kod zaproszenia od MG<input name="code" autocomplete="off"></label>
+      <div class="tools"><button class="pri">Utwórz konto</button><button type="button" id="finX">Anuluj</button></div>
     </form>
+    <p id="authE" class="err" role="alert"></p>
   </div>
 </section>
 
@@ -172,14 +200,21 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     </div>
     <div class="card">
       <h2>Moje postacie</h2>
-      <p class="mut">Postać gra naraz w jednej grze. Przydziela ją MG – podaj mu swój login: <b id="myLogin"></b>.</p>
+      <p class="mut">Postać gra naraz w jednej grze. Przydziela ją MG.</p>
       <ul id="charsL" class="list"></ul>
-      <details style="margin-top:10px"><summary class="mut" style="cursor:pointer">Zmień hasło</summary>
-        <form id="pwF" class="row" style="margin-top:8px">
-          <div><label>Obecne hasło<input name="old" type="password" autocomplete="current-password" required></label></div>
-          <div><label>Nowe hasło<input name="pass" type="password" autocomplete="new-password" required minlength="8"></label></div>
-          <div class="f0"><button>Zmień</button></div>
-        </form></details>
+
+    </div>
+    <div class="card" id="acct">
+      <h2>Konto</h2>
+      <p>Twój login: <b id="myLogin"></b><br><span class="mut">Podaj go MG – po nim doda cię do gry.</span></p>
+      <div id="aG"></div>
+      <form id="pwF" class="aform" style="margin-top:12px">
+        <h3 id="pwT">Zmień hasło</h3>
+        <label id="pwOld">Obecne hasło<input name="old" type="password" autocomplete="current-password"></label>
+        <label>Nowe hasło (min. 8 znaków)<input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label>Powtórz nowe hasło<input name="pass2" type="password" autocomplete="new-password" required minlength="8"></label>
+        <button>Zapisz hasło</button>
+      </form>
     </div>
   </div>
   <div id="lobbySheet"></div>

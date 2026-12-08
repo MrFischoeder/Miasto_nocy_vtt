@@ -28,12 +28,12 @@ const SZ = { D: 6, C: 8, B: 10, A: 12 };
 
 /* ---------------- magazyn ---------------- */
 fs.mkdirSync(DATA_DIR, { recursive: true });
-const db = { users: {}, sessions: {}, chars: {}, games: {} };
+const db = { users: {}, sessions: {}, pending: {}, chars: {}, games: {} };
 if (fs.existsSync(DB_FILE)) {
   try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); }
   catch (e) { console.error('Nie mogę odczytać bazy', DB_FILE, e.message); process.exit(1); }
 }
-for (const [t, s] of Object.entries(db.sessions)) if (s.exp < Date.now()) delete db.sessions[t];
+for (const k of ['sessions', 'pending']) for (const [t, s] of Object.entries(db[k])) if (s.exp < Date.now()) delete db[k][t];
 
 let timer = null;
 function save() { if (!timer) timer = setTimeout(flush, 300); }
@@ -57,6 +57,8 @@ function checkPass(u, pass) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 const findUser = login => Object.entries(db.users).find(([, u]) => u.login.toLowerCase() === String(login).toLowerCase());
+// sprawdzenie hasła trwa tyle samo, gdy loginu nie ma – nie zdradza, które loginy istnieją
+const DUMMY = hashPass('x');
 
 function parseCookies(req) {
   const o = {};
@@ -121,10 +123,100 @@ function readBody(req) {
   });
 }
 
+/* ---------------- logowanie przez Google (OpenID Connect, kod + PKCE) ---------------- */
+const GOOGLE = {
+  id: process.env.GOOGLE_CLIENT_ID || '',
+  secret: process.env.GOOGLE_CLIENT_SECRET || '',
+  authUrl: process.env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth',
+  tokenUrl: process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token',
+  issuers: (process.env.GOOGLE_ISSUER || 'https://accounts.google.com,accounts.google.com').split(',')
+};
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+const googleOn = () => !!(GOOGLE.id && GOOGLE.secret && PUBLIC_URL);
+const LOGIN_RE = /^[\p{L}\d_.-]{3,24}$/u;
+const LOGIN_MSG = 'Login: 3–24 znaki – litery, cyfry, _ . -';
+
+function setCookie(name, val, maxAge) {
+  return `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${COOKIE_SECURE ? '; Secure' : ''}`;
+}
+function userInfo(id) {
+  const u = db.users[id];
+  return { id, login: u.login, email: u.email || '', google: !!u.google, hasPass: !!u.hash };
+}
+function pendingOf(req) {
+  const t = parseCookies(req).pend, p = t && db.pending[t];
+  if (!p || p.exp < Date.now()) return null;
+  return { ...p, token: t };
+}
+function suggestLogin(email, name) {
+  const base = (String(email).split('@')[0] || String(name)).normalize('NFKD').replace(/[^\w.-]/g, '').slice(0, 20) || 'gracz';
+  let l = base.length >= 3 ? base : base + 'gracz';
+  for (let i = 2; findUser(l); i++) l = base.slice(0, 20) + i;
+  return l;
+}
+function redirect(res, to, cookies = []) {
+  res.writeHead(302, { Location: to, 'Set-Cookie': cookies, 'Cache-Control': 'no-store' });
+  res.end();
+}
+
+async function googleRoute(req, res, p, q) {
+  if (!googleOn()) return redirect(res, '/#blad-google-wylaczone');
+  if (p === '/auth/google') {
+    const state = crypto.randomBytes(18).toString('base64url');
+    const verifier = crypto.randomBytes(32).toString('base64url');
+    const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+    const mode = q.get('mode') === 'link' ? 'link' : 'login';
+    const url = new URL(GOOGLE.authUrl);
+    url.search = new URLSearchParams({ client_id: GOOGLE.id, redirect_uri: PUBLIC_URL + '/auth/google/callback', response_type: 'code',
+      scope: 'openid email profile', state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' }).toString();
+    return redirect(res, url.toString(), [setCookie('oas', `${state}.${verifier}.${mode}`, 600)]);
+  }
+  // /auth/google/callback
+  const clear = setCookie('oas', '', 0);
+  const [state, verifier, mode] = String(parseCookies(req).oas || '').split('.');
+  if (q.get('error')) return redirect(res, '/#blad-google-anulowano', [clear]);
+  if (!state || q.get('state') !== state || !q.get('code')) return redirect(res, '/#blad-google-stan', [clear]);
+  if (limited(ipOf(req))) return redirect(res, '/#blad-za-duzo', [clear]);
+  let claims;
+  try {
+    const r = await fetch(GOOGLE.tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ code: q.get('code'), client_id: GOOGLE.id, client_secret: GOOGLE.secret,
+        redirect_uri: PUBLIC_URL + '/auth/google/callback', grant_type: 'authorization_code', code_verifier: verifier }) });
+    const tok = await r.json();
+    if (!r.ok || !tok.id_token) throw new Error('token: ' + r.status);
+    // id_token przyszedł bezpośrednio z serwera Google po TLS, więc wystarczy sprawdzić jego pola.
+    claims = JSON.parse(Buffer.from(String(tok.id_token).split('.')[1], 'base64url').toString('utf8'));
+    if (claims.aud !== GOOGLE.id || !GOOGLE.issuers.includes(claims.iss) || claims.exp * 1000 < Date.now() || !claims.sub) throw new Error('claims');
+  } catch (e) { console.error('Google:', e.message); return redirect(res, '/#blad-google-blad', [clear]); }
+  if (!claims.email_verified) return redirect(res, '/#blad-google-email', [clear]);
+
+  const sub = String(claims.sub), email = str(claims.email, 200), name = str(claims.name, 80);
+  const owner = Object.entries(db.users).find(([, u]) => u.google === sub);
+  const me = sessionUser(req);
+  if (mode === 'link') {
+    if (!me) return redirect(res, '/#blad-google-stan', [clear]);
+    if (owner && owner[0] !== me.id) return redirect(res, '/#blad-google-zajete', [clear]);
+    Object.assign(db.users[me.id], { google: sub, email });
+    save();
+    return redirect(res, '/#konto-polaczone', [clear]);
+  }
+  if (owner) {
+    db.users[owner[0]].email = email; save();
+    return redirect(res, '/', [clear, cookie(newSession(owner[0]), SESSION_DAYS * 86400), setCookie('pend', '', 0)]);
+  }
+  const t = crypto.randomBytes(24).toString('base64url');
+  db.pending[t] = { sub, email, name, exp: Date.now() + 15 * 60000 };
+  save();
+  return redirect(res, '/#nowe-konto', [clear, setCookie('pend', t, 900)]);
+}
+
 async function api(req, res, p) {
   if (req.method === 'GET' && p === '/api/me') {
     const u = sessionUser(req);
-    return json(req, res, 200, u ? { user: { id: u.id, login: u.login } } : { user: null, needCode: !!REGISTER_CODE });
+    if (u) return json(req, res, 200, { user: userInfo(u.id), googleOn: googleOn() });
+    const pend = pendingOf(req);
+    return json(req, res, 200, { user: null, needCode: !!REGISTER_CODE, googleOn: googleOn(),
+      pending: pend ? { email: pend.email, name: pend.name, suggest: suggestLogin(pend.email, pend.name) } : null });
   }
   if (req.method !== 'POST') return json(req, res, 405, { error: 'Zła metoda' });
   if (!String(req.headers['content-type'] || '').startsWith('application/json')) return json(req, res, 415, { error: 'Oczekuję JSON' });
@@ -134,35 +226,62 @@ async function api(req, res, p) {
   if (p === '/api/logout') {
     const u = sessionUser(req);
     if (u) { delete db.sessions[u.token]; save(); }
-    return json(req, res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) });
+    return json(req, res, 200, { ok: true }, { 'Set-Cookie': [cookie('', 0), setCookie('pend', '', 0)] });
+  }
+  if (p === '/api/google/cancel') {
+    const pend = pendingOf(req);
+    if (pend) { delete db.pending[pend.token]; save(); }
+    return json(req, res, 200, { ok: true }, { 'Set-Cookie': setCookie('pend', '', 0) });
   }
   if (limited(ipOf(req))) return json(req, res, 429, { error: 'Za dużo prób. Odczekaj kilka minut.' });
   const login = str(b.login, 40), pass = String(b.pass || '');
+  const passErr = pw => pw.length < 8 || pw.length > 200 ? 'Hasło musi mieć co najmniej 8 znaków.' : '';
+  const loginErr = l => !LOGIN_RE.test(l) ? LOGIN_MSG : findUser(l) ? 'Ten login jest zajęty.' : '';
+  const codeErr = () => REGISTER_CODE && String(b.code || '') !== REGISTER_CODE ? 'Zły kod zaproszenia.' : '';
+  const signIn = (id, extra = []) => json(req, res, 200, { user: userInfo(id) }, { 'Set-Cookie': [cookie(newSession(id), SESSION_DAYS * 86400), ...extra] });
 
   if (p === '/api/register') {
-    if (REGISTER_CODE && String(b.code || '') !== REGISTER_CODE) return json(req, res, 403, { error: 'Zły kod zaproszenia.' });
-    if (!/^[\p{L}\d_.-]{3,24}$/u.test(login)) return json(req, res, 400, { error: 'Login: 3–24 znaki – litery, cyfry, _ . -' });
-    if (pass.length < 8 || pass.length > 200) return json(req, res, 400, { error: 'Hasło musi mieć co najmniej 8 znaków.' });
-    if (findUser(login)) return json(req, res, 409, { error: 'Ten login jest zajęty.' });
+    const e = codeErr() || loginErr(login) || passErr(pass) || (b.pass2 !== undefined && b.pass2 !== pass ? 'Hasła się różnią.' : '');
+    if (e) return json(req, res, 400, { error: e });
     const id = rid();
     db.users[id] = { login, ...hashPass(pass), created: Date.now() };
-    return json(req, res, 200, { id, login }, { 'Set-Cookie': cookie(newSession(id), SESSION_DAYS * 86400) });
+    return signIn(id);
   }
   if (p === '/api/login') {
     const f = findUser(login);
-    if (!f || !checkPass(f[1], pass)) return json(req, res, 401, { error: 'Zły login lub hasło.' });
-    return json(req, res, 200, { id: f[0], login: f[1].login }, { 'Set-Cookie': cookie(newSession(f[0]), SESSION_DAYS * 86400) });
+    if (f && !f[1].hash) return json(req, res, 401, { error: 'To konto loguje się przez Google.' });
+    if (!f) { checkPass(DUMMY, pass); return json(req, res, 401, { error: 'Zły login lub hasło.' }); }
+    if (!checkPass(f[1], pass)) return json(req, res, 401, { error: 'Zły login lub hasło.' });
+    return signIn(f[0]);
   }
+  if (p === '/api/google/finish') {
+    const pend = pendingOf(req);
+    if (!pend) return json(req, res, 400, { error: 'Logowanie przez Google wygasło. Spróbuj jeszcze raz.' });
+    if (Object.values(db.users).some(u => u.google === pend.sub)) return json(req, res, 409, { error: 'To konto Google ma już konto w grze.' });
+    const e = codeErr() || loginErr(login);
+    if (e) return json(req, res, 400, { error: e });
+    const id = rid();
+    db.users[id] = { login, google: pend.sub, email: pend.email, created: Date.now() };
+    delete db.pending[pend.token];
+    return signIn(id, [setCookie('pend', '', 0)]);
+  }
+
+  const u = sessionUser(req);
+  if (!u) return json(req, res, 401, { error: 'Niezalogowany' });
+  const rec = db.users[u.id];
   if (p === '/api/password') {
-    const u = sessionUser(req);
-    if (!u) return json(req, res, 401, { error: 'Niezalogowany' });
-    const rec = db.users[u.id];
-    if (!checkPass(rec, String(b.old || ''))) return json(req, res, 403, { error: 'Złe obecne hasło.' });
-    if (pass.length < 8 || pass.length > 200) return json(req, res, 400, { error: 'Nowe hasło musi mieć co najmniej 8 znaków.' });
+    if (rec.hash && !checkPass(rec, String(b.old || ''))) return json(req, res, 403, { error: 'Złe obecne hasło.' });
+    const e = passErr(pass);
+    if (e) return json(req, res, 400, { error: e });
     Object.assign(rec, hashPass(pass));
     for (const [t, s] of Object.entries(db.sessions)) if (s.uid === u.id && t !== u.token) delete db.sessions[t];
     save();
-    return json(req, res, 200, { ok: true });
+    return json(req, res, 200, { ok: true, user: userInfo(u.id) });
+  }
+  if (p === '/api/google/unlink') {
+    if (!rec.hash) return json(req, res, 400, { error: 'Najpierw ustaw hasło – inaczej nie będzie jak się zalogować.' });
+    delete rec.google; save();
+    return json(req, res, 200, { ok: true, user: userInfo(u.id) });
   }
   return json(req, res, 404, { error: 'Nie ma takiego adresu' });
 }
@@ -179,9 +298,11 @@ function serveStatic(req, res, p) {
 }
 
 const server = http.createServer((req, res) => {
-  let p;
-  try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400); return res.end(); }
+  let p, q;
+  try { const u = new URL(req.url, 'http://x'); p = decodeURIComponent(u.pathname); q = u.searchParams; } catch (e) { res.writeHead(400); return res.end(); }
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (req.method === 'GET' && (p === '/auth/google' || p === '/auth/google/callback'))
+    return googleRoute(req, res, p, q).catch(e => { console.error(e); redirect(res, '/#blad-google-blad'); });
   if (p.startsWith('/api/')) return api(req, res, p).catch(e => { console.error(e); json(req, res, 500, { error: 'Błąd serwera' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   serveStatic(req, res, p);

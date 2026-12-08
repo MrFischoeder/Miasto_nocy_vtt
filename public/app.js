@@ -39,7 +39,7 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
 function onMsg(m){
  if(m.op==='snap'){ME=m.me;GAME=m.game;GM=!!GAME&&GAME.gm===ME.id;cache=m.colls||{};
   if(GAME){wantGame=GAME.id;try{history.replaceState(null,'','#gra-'+GAME.id)}catch(e){}showScreen('game')}else{wantGame=null;try{history.replaceState(null,'',location.pathname)}catch(e){}showScreen('lobby')}
-  roleUI();pickTeam();attach();for(const k of new Set([...subs].map(s=>s.path)))emit(k);renderTeams();renderLobby();return}
+  roleUI();pickTeam();attach();if(!GAME)loadAccount();for(const k of new Set([...subs].map(s=>s.path)))emit(k);renderTeams();renderLobby();return}
  if(m.op==='upd'){const c=cache[m.coll]??={};if(m.doc)c[m.id]=m.doc;else delete c[m.id];emit(m.coll);if(m.coll==='chars')renderLobby();return}
  if(m.op==='rolled'){const p=pend[m.q];if(p){delete pend[m.q];p.ok({vals:m.vals,token:m.token})}return}
  if(m.op==='lobby'){games=m.games||[];renderLobby();return}
@@ -367,14 +367,40 @@ function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));$('#r
 function showScreen(n){$('#auth').classList.toggle('hide',n!=='auth');$('#lobby').classList.toggle('hide',n!=='lobby');$('#game').classList.toggle('hide',n!=='game');
  document.body.classList.toggle('lob',n!=='game');$('#userN').classList.toggle('hide',n==='auth');$('#logout').classList.toggle('hide',n==='auth');
  const sh=$('#t-sheet');if(n==='lobby'){$('#lobbySheet').append(sh);sh.classList.add('on')}else if(n==='game'&&sh.parentElement.id==='lobbySheet'){$('#t-init').before(sh);tab('sheet')}}
-function showAuth(){showScreen('auth');$('#mode').textContent='niezalogowany';$('#mode').className='badge';fetch('/api/me').then(r=>r.json()).then(j=>$('#codeL').classList.toggle('hide',!j.needCode)).catch(()=>{})}
-$('#authF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,mode=e.submitter?.value||'login';$('#authE').textContent='';
- try{const r=await fetch('/api/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:f.login.value,pass:f.pass.value,code:f.code.value})});
-  const j=await r.json();if(!r.ok)return $('#authE').textContent=j.error||'Błąd';f.pass.value='';connect()}catch(err){$('#authE').textContent='Serwer nie odpowiada.'}});
-$('#logout').onclick=async()=>{await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});wantGame=null;if(ws){ws.onclose=null;ws.close()}cache={};showAuth()};
-$('#pwF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
- const r=await fetch('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old:f.old.value,pass:f.pass.value})}).catch(()=>null);
- const j=r?await r.json().catch(()=>({})):{};toast(r&&r.ok?'Hasło zmienione.':(j.error||'Nie udało się zmienić hasła.'));if(r&&r.ok)f.reset()});
+let ACC=null;
+const MSG={'blad-google-anulowano':'Logowanie przez Google zostało przerwane.','blad-google-stan':'Sesja logowania wygasła – spróbuj jeszcze raz.',
+ 'blad-google-blad':'Google nie potwierdził logowania. Spróbuj ponownie.','blad-google-email':'Adres e-mail konta Google nie jest potwierdzony.',
+ 'blad-google-zajete':'To konto Google jest już połączone z innym kontem w grze.','blad-google-wylaczone':'Logowanie przez Google nie jest włączone na tym serwerze.',
+ 'blad-za-duzo':'Za dużo prób. Odczekaj kilka minut.','konto-polaczone':'Konto Google zostało połączone.'};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(async r=>({ok:r.ok,j:await r.json().catch(()=>({}))}));
+function atab(n){$$('.atabs button').forEach(b=>{const on=b.dataset.a===n;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+ $('#loginF').classList.toggle('hide',n!=='login');$('#regF').classList.toggle('hide',n!=='register');$('#authE').textContent=''}
+$$('.atabs button').forEach(b=>b.onclick=()=>atab(b.dataset.a));
+async function showAuth(){showScreen('auth');$('#mode').textContent='niezalogowany';$('#mode').className='badge';
+ const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(!j)return $('#authE').textContent='Serwer nie odpowiada.';
+ if(j.user)return connect();
+ $$('.codeL').forEach(e=>e.classList.toggle('hide',!j.needCode));$('#gBtn').classList.toggle('hide',!j.googleOn);$('#gOr').classList.toggle('hide',!j.googleOn);
+ const pend=j.pending;$('#authMain').classList.toggle('hide',!!pend);$('#finF').classList.toggle('hide',!pend);
+ if(pend){$('#finE').textContent=pend.email;if(!$('#finF').login.value)$('#finF').login.value=pend.suggest}}
+async function authSubmit(f,url,body){$('#authE').textContent='';const btn=f.querySelector('button.pri');btn.disabled=true;
+ try{const r=await post(url,body);if(!r.ok)return $('#authE').textContent=r.j.error||'Błąd';f.reset();ACC=r.j.user;connect()}
+ catch(err){$('#authE').textContent='Serwer nie odpowiada.'}finally{btn.disabled=false}}
+$('#loginF').addEventListener('submit',e=>{e.preventDefault();const f=e.target;authSubmit(f,'/api/login',{login:f.login.value,pass:f.pass.value})});
+$('#regF').addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.pass.value!==f.pass2.value)return $('#authE').textContent='Hasła się różnią.';
+ authSubmit(f,'/api/register',{login:f.login.value,pass:f.pass.value,pass2:f.pass2.value,code:f.code.value})});
+$('#finF').addEventListener('submit',e=>{e.preventDefault();const f=e.target;authSubmit(f,'/api/google/finish',{login:f.login.value,code:f.code.value})});
+$('#finX').onclick=async()=>{await post('/api/google/cancel').catch(()=>{});$('#finF').reset();showAuth()};
+$('#logout').onclick=async()=>{await post('/api/logout').catch(()=>{});wantGame=null;ACC=null;if(ws){ws.onclose=null;ws.close()}cache={};atab('login');showAuth()};
+async function loadAccount(){const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(j?.user){ACC=j.user;ACC.googleOn=j.googleOn}renderAccount()}
+function renderAccount(){if(!ACC)return;$('#myLogin').textContent=ACC.login;
+ $('#aG').innerHTML=ACC.google?`<p>Połączone z Google: <b>${esc(ACC.email)}</b></p>${ACC.hasPass?'<button class="sm" id="gUn">Odłącz Google</button>':'<p class="mut">Logujesz się tylko przez Google. Ustaw hasło, jeśli chcesz mieć też logowanie loginem.</p>'}`
+  :ACC.googleOn?'<a class="gbtn" href="/auth/google?mode=link"><span class="g">G</span>Połącz z kontem Google</a><p class="mut">Potem zalogujesz się jednym kliknięciem.</p>':'';
+ $('#pwT').textContent=ACC.hasPass?'Zmień hasło':'Ustaw hasło';$('#pwOld').classList.toggle('hide',!ACC.hasPass);$('#pwF').old.required=ACC.hasPass}
+$('#aG').addEventListener('click',async e=>{if(e.target.id!=='gUn')return;if(!await ask('Odłączyć Google?','Będziesz logować się tylko loginem i hasłem.'))return;
+ const r=await post('/api/google/unlink');toast(r.ok?'Google odłączone.':(r.j.error||'Nie udało się.'));if(r.ok){ACC={...ACC,...r.j.user};renderAccount()}});
+$('#pwF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(f.pass.value!==f.pass2.value)return toast('Nowe hasła się różnią.');
+ const r=await post('/api/password',{old:f.old.value,pass:f.pass.value}).catch(()=>null);
+ toast(r?.ok?'Hasło zapisane.':(r?.j.error||'Nie udało się zapisać hasła.'));if(r?.ok){f.reset();ACC={...ACC,...r.j.user};renderAccount()}});
 $('#toLobby').onclick=()=>{wantGame=null;send({op:'lobby'})};
 $('#newG').addEventListener('submit',e=>{e.preventDefault();const n=$('#newGn').value.trim();if(n&&send({op:'gameCreate',name:n}))$('#newGn').value=''});
 function renderLobby(){if(GAME)return;
@@ -399,6 +425,8 @@ $('#gDel').onclick=async()=>{if(await ask('Usunąć całą grę?',`„${esc(GAME
 
 /* ---------- start ---------- */
 fillSelects();attachGlobal();attach();
-{const m=location.hash.match(/^#gra-([\w-]+)$/);if(m)wantGame=m[1]}
-fetch('/api/me').then(r=>r.json()).then(j=>{if(j.user)connect();else showAuth()}).catch(()=>{showAuth();$('#authE').textContent='Serwer nie odpowiada.'});
+{const h=location.hash.slice(1),m=h.match(/^gra-([\w-]+)$/);if(m)wantGame=m[1];
+ else if(MSG[h]){setTimeout(()=>{if(h.startsWith('blad'))$('#authE').textContent=MSG[h];toast(MSG[h])},50);try{history.replaceState(null,'',location.pathname)}catch(e){}}
+ else if(h==='nowe-konto'){try{history.replaceState(null,'',location.pathname)}catch(e){}}}
+showAuth();
 }

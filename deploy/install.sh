@@ -112,7 +112,9 @@ say "nginx dla $DOMAIN"
 sed "s/twoja-domena.pl/$DOMAIN/g" "$APP/deploy/nginx.conf" > /etc/nginx/sites-available/miasto-nocy
 ln -sf /etc/nginx/sites-available/miasto-nocy /etc/nginx/sites-enabled/miasto-nocy
 rm -f /etc/nginx/sites-enabled/default
-nginx -t -q && systemctl reload nginx
+nginx -t -q
+systemctl enable -q nginx
+systemctl restart nginx
 
 say "Zapora: SSH, HTTP, HTTPS"
 ufw allow OpenSSH >/dev/null; ufw allow 'Nginx Full' >/dev/null; ufw --force enable >/dev/null

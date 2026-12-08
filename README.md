@@ -9,7 +9,12 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   osobne zakładki „Logowanie” i „Nowe konto”. Przy zakładaniu gracz wybiera też „nazwę gracza” widoczną przy stole.
   Hasła są haszowane (scrypt), sesja w ciasteczku HttpOnly. W lobby, w karcie „Konto”, można zmienić nazwę, e-mail
   i hasło, połączyć konto z Google (i odłączyć) albo dodać hasło do konta założonego przez Google.
-  Serwer nie wysyła e-maili: adres nie jest weryfikowany, a zapomniane hasło resetuje administrator (niżej).
+  Potwierdzanie adresu i reset hasła e-mailem działają, gdy ustawisz SMTP (niżej).
+- **Potwierdzanie adresu i reset hasła (gdy ustawisz SMTP).** Nowe konto zaczyna działać po kliknięciu linku
+  z listu (ważny 48 h). Pod logowaniem jest „Nie pamiętasz hasła?” – link do ustawienia nowego hasła działa 30 minut
+  i tylko raz, a po zmianie hasła wszystkie urządzenia zostają wylogowane. Zmiana e-maila w karcie „Konto” wchodzi
+  w życie dopiero po kliknięciu linku wysłanego na nowy adres. Niepotwierdzone konta bez postaci i gier znikają po
+  tygodniu. Bez SMTP konta działają od razu, a hasło resetuje administrator.
 - **Postacie należą do konta.** Gracz może mieć kilka postaci i edytuje je w lobby.
 - **Gry zakłada Mistrz Gry.** Kto założy grę, jest jej MG. MG dodaje graczy po e-mailu albo nazwie gracza.
 - **Drużyny (grupy).** Gra może mieć kilka drużyn. Każda ma własną mapę, tokeny, inicjatywę i dziennik rzutów.
@@ -25,7 +30,7 @@ Uprawnienia pilnuje serwer, nie tylko interfejs: gracz nie zapisze świata, cudz
 
 ## Uruchomienie lokalne
 
-Wymaga Node.js 18 lub nowszego.
+Wymaga Node.js 20 lub nowszego (zalecane 22 LTS).
 
 ```bash
 npm install
@@ -46,15 +51,20 @@ npm test             # test dymny: konta, Google (udawany), uprawnienia, rzuty
 | `PUBLIC_URL` | puste | Publiczny adres strony, np. `https://twoja-domena.pl` (potrzebny do Google) |
 | `GOOGLE_CLIENT_ID` | puste | Identyfikator klienta OAuth z Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | puste | Sekret klienta OAuth (trzymaj tylko na serwerze) |
+| `SMTP_HOST` | puste | Serwer poczty wychodzącej; włącza potwierdzanie e-maila i reset hasła |
+| `SMTP_PORT` | `587` | `587` (STARTTLS) albo `465` (SSL) |
+| `SMTP_USER`, `SMTP_PASS` | puste | Login i hasło do skrzynki nadawczej (trzymaj tylko na serwerze) |
+| `MAIL_FROM` | puste | Nadawca, np. `Miasto Nocy <noreply@twoja-domena.pl>` |
+| `RATE_LIMIT` | `20` | Ile prób logowania, rejestracji i próśb o link z jednego IP na 10 minut |
 
 Przycisk „Zaloguj się przez Google” pojawia się dopiero, gdy ustawione są wszystkie trzy: `PUBLIC_URL`, `GOOGLE_CLIENT_ID` i `GOOGLE_CLIENT_SECRET`.
 
 ## Wdrożenie na VPS (Ubuntu/Debian, nginx, systemd)
 
 ```bash
-# 1. Node.js (np. 20 LTS) i nginx
+# 1. Node.js (22 LTS) i nginx
 sudo apt update && sudo apt install -y nginx
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt install -y nodejs
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
 
 # 2. Użytkownik systemowy i kod
 sudo useradd --system --home /opt/miasto-nocy --shell /usr/sbin/nologin miasto
@@ -106,9 +116,26 @@ gracza; jeśli ustawiono `REGISTER_CODE`, podaje też kod. Jedno konto Google mo
 w grze. Jeśli ktoś ma już konto założone e-mailem na ten sam adres, Google go nie przejmie – trzeba zalogować się
 hasłem i połączyć Google w karcie „Konto”.
 
-### Reset zapomnianego hasła
+### Poczta (SMTP)
 
-Serwer nie wysyła e-maili, więc hasło resetuje administrator na VPS (zatrzymaj serwer, bo zapisuje bazę):
+Dopisz w `/etc/systemd/system/miasto-nocy.service` (albo w pliku `EnvironmentFile`) i zrestartuj usługę:
+
+```ini
+Environment=PUBLIC_URL=https://twoja-domena.pl
+Environment=SMTP_HOST=smtp.twoj-dostawca.pl
+Environment=SMTP_PORT=587
+Environment=SMTP_USER=noreply@twoja-domena.pl
+Environment=SMTP_PASS=haslo-skrzynki
+Environment="MAIL_FROM=Miasto Nocy <noreply@twoja-domena.pl>"
+```
+
+W dzienniku (`journalctl -u miasto-nocy`) zobaczysz „SMTP: połączenie działa” albo powód błędu. Żeby listy nie
+trafiały do spamu, domena nadawcy powinna mieć rekordy SPF i DKIM od dostawcy poczty. Linki w listach zawsze
+prowadzą na `PUBLIC_URL`, nigdy na adres z nagłówka zapytania.
+
+### Reset hasła przez administratora
+
+Bez SMTP (albo gdy gracz nie ma dostępu do skrzynki) hasło resetuje administrator na VPS (zatrzymaj serwer, bo zapisuje bazę):
 
 ```bash
 sudo systemctl stop miasto-nocy
@@ -152,6 +179,7 @@ server.js          serwer HTTP + WebSocket, konta, uprawnienia, zapis bazy
 public/index.html  układ i wygląd
 public/app.js      logika stołu w przeglądarce
 test/smoke.js      test dymny (npm test)
+test/mail.js       test potwierdzania e-maila i resetu hasła
 tools/             reset hasła z konsoli
 deploy/            przykładowa usługa systemd i konfiguracja nginx
 ```

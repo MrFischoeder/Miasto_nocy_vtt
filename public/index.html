@@ -116,6 +116,7 @@ fieldset label{font-size:15px}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px;min-height:46px;background:#fff;color:#1f1f1f;font-weight:600;text-decoration:none;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .gbtn:hover{background:#e9f9ff}.gbtn .g{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);color:#fff;font:700 14px Arial,sans-serif}
 .or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--mut);font-size:13px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.aform .linkb{background:none;border:0;box-shadow:none;clip-path:none;color:var(--cy);padding:2px 0;justify-self:center;font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:0}.aform .linkb:hover{color:#fff;background:none}
 .atabs{display:flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line)}
 .atabs button{flex:1;border:0;clip-path:none;background:none;border-bottom:2px solid transparent;font:600 15px "Orbitron",sans-serif;color:var(--mut)}
 .atabs button.on{border-bottom-color:var(--acc);color:#fff;text-shadow:0 0 10px var(--acc)}
@@ -167,6 +168,13 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <label>E-mail<input name="email" type="email" autocomplete="email username" required maxlength="254"></label>
         <label>Hasło<input name="pass" type="password" autocomplete="current-password" required></label>
         <button class="pri">Zaloguj</button>
+        <button type="button" class="linkb hide" id="forgotB">Nie pamiętasz hasła?</button>
+      </form>
+      <form id="forgotF" class="aform hide">
+        <h3>Nowe hasło</h3>
+        <p class="mut">Podaj e-mail konta – wyślemy link do ustawienia nowego hasła.</p>
+        <label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <div class="tools"><button class="pri">Wyślij link</button><button type="button" class="back">Wróć</button></div>
       </form>
       <form id="regF" class="aform hide">
         <label>E-mail<input name="email" type="email" autocomplete="email username" required maxlength="254"></label>
@@ -178,6 +186,18 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <button class="pri">Załóż konto</button>
       </form>
     </div>
+    <div id="sentBox" class="hide">
+      <h3>Sprawdź skrzynkę</h3>
+      <p id="sentT"></p>
+      <p class="mut">Nie widzisz listu? Zajrzyj do spamu albo wyślij go ponownie za minutę.</p>
+      <div class="tools"><button type="button" id="resendB">Wyślij ponownie</button><button type="button" class="back">Wróć do logowania</button></div>
+    </div>
+    <form id="resetF" class="aform hide">
+      <h3>Ustaw nowe hasło</h3>
+      <label>Nowe hasło (min. 8 znaków)<input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
+      <label>Powtórz nowe hasło<input name="pass2" type="password" autocomplete="new-password" required minlength="8"></label>
+      <div class="tools"><button class="pri">Zapisz i zaloguj</button><button type="button" class="back">Anuluj</button></div>
+    </form>
     <form id="finF" class="aform hide">
       <h3>Dokończ zakładanie konta</h3>
       <p class="mut">Konto Google: <b id="finE"></b>. Wybierz nazwę gracza – tę nazwę widzą inni przy stole. Później zalogujesz się jednym kliknięciem.</p>
@@ -214,6 +234,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <label id="profOld">Obecne hasło – tylko przy zmianie e-maila<input name="old" type="password" autocomplete="current-password"></label>
         <button>Zapisz dane konta</button>
       </form>
+      <p id="newEm" class="mut hide"></p>
       <div id="aG" style="margin-top:14px"></div>
       <form id="pwF" class="aform" style="margin-top:12px">
         <h3 id="pwT">Zmień hasło</h3>

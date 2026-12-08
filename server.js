@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const nodemailer = require('nodemailer');
 
 const PORT = +(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -28,12 +29,12 @@ const SZ = { D: 6, C: 8, B: 10, A: 12 };
 
 /* ---------------- magazyn ---------------- */
 fs.mkdirSync(DATA_DIR, { recursive: true });
-const db = { users: {}, sessions: {}, pending: {}, chars: {}, games: {} };
+const db = { users: {}, sessions: {}, pending: {}, tokens: {}, chars: {}, games: {} };
 if (fs.existsSync(DB_FILE)) {
   try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); }
   catch (e) { console.error('Nie mogę odczytać bazy', DB_FILE, e.message); process.exit(1); }
 }
-for (const k of ['sessions', 'pending']) for (const [t, s] of Object.entries(db[k])) if (s.exp < Date.now()) delete db[k][t];
+for (const k of ['sessions', 'pending', 'tokens']) for (const [t, s] of Object.entries(db[k])) if (s.exp < Date.now()) delete db[k][t];
 
 let timer = null;
 function save() { if (!timer) timer = setTimeout(flush, 300); }
@@ -84,14 +85,15 @@ function sessionUser(req) {
   if (!s) return null;
   if (s.exp < Date.now()) { delete db.sessions[t]; save(); return null; }
   const u = db.users[s.uid];
-  return u ? { id: s.uid, login: u.login, token: t } : null;
+  return u && u.ev !== false ? { id: s.uid, login: u.login, token: t } : null;
 }
 
+const RATE_LIMIT = +(process.env.RATE_LIMIT || 20); // prób logowania itp. z jednego IP na 10 minut
 const hits = new Map();
 function limited(ip) {
   const now = Date.now(), h = (hits.get(ip) || []).filter(t => now - t < 600000);
   h.push(now); hits.set(ip, h);
-  return h.length > 20;
+  return h.length > RATE_LIMIT;
 }
 setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (h.every(t => now - t > 600000)) hits.delete(k); }, 600000).unref();
 const ipOf = req => (TRUST_PROXY && req.headers['x-forwarded-for'])
@@ -144,7 +146,8 @@ function setCookie(name, val, maxAge) {
 }
 function userInfo(id) {
   const u = db.users[id];
-  return { id, login: u.login, email: u.email || '', googleEmail: u.google ? (u.googleEmail || u.email || '') : '', google: !!u.google, hasPass: !!u.hash };
+  return { id, login: u.login, email: u.email || '', newEmail: u.newEmail || '',
+    googleEmail: u.google ? (u.googleEmail || u.email || '') : '', google: !!u.google, hasPass: !!u.hash };
 }
 function pendingOf(req) {
   const t = parseCookies(req).pend, p = t && db.pending[t];
@@ -161,6 +164,58 @@ function redirect(res, to, cookies = []) {
   res.writeHead(302, { Location: to, 'Set-Cookie': cookies, 'Cache-Control': 'no-store' });
   res.end();
 }
+
+/* ---------------- poczta: potwierdzanie adresu i reset hasła ---------------- */
+const MAIL = {
+  host: process.env.SMTP_HOST || '', port: +(process.env.SMTP_PORT || 587),
+  user: process.env.SMTP_USER || '', pass: process.env.SMTP_PASS || '',
+  from: process.env.MAIL_FROM || '', outbox: process.env.MAIL_OUTBOX || '' // MAIL_OUTBOX: tylko do testów – listy trafiają do pliku
+};
+if ((MAIL.host || MAIL.outbox) && (!PUBLIC_URL || !MAIL.from)) {
+  console.error('Poczta wymaga PUBLIC_URL (adres strony do linków) i MAIL_FROM (nadawca).'); process.exit(1);
+}
+const mailOn = () => !!((MAIL.host || MAIL.outbox) && PUBLIC_URL && MAIL.from);
+const mailer = MAIL.outbox ? nodemailer.createTransport({ jsonTransport: true })
+  : MAIL.host ? nodemailer.createTransport({ host: MAIL.host, port: MAIL.port, secure: MAIL.port === 465, requireTLS: MAIL.port !== 465 && MAIL.port !== 25,
+    auth: MAIL.user ? { user: MAIL.user, pass: MAIL.pass } : undefined, disableFileAccess: true, disableUrlAccess: true }) : null;
+if (MAIL.host) mailer.verify().then(() => console.log('SMTP: połączenie działa'), e => console.error('SMTP: nie mogę się połączyć –', e.message));
+
+const MAIL_TXT = {
+  verify: ['Potwierdź adres e-mail', 'Ktoś (pewnie ty) założył konto „{login}” w Miasto Nocy.\nKliknij, żeby potwierdzić adres i się zalogować:\n\n{link}\n\nLink działa 48 godzin. Jeśli to nie ty – zignoruj tę wiadomość.', 'potwierdz', 48 * 60],
+  email: ['Potwierdź nowy adres e-mail', 'Konto „{login}” w Miasto Nocy ma dostać ten adres e-mail.\nKliknij, żeby potwierdzić zmianę:\n\n{link}\n\nLink działa 48 godzin. Jeśli to nie ty – zignoruj tę wiadomość.', 'potwierdz', 48 * 60],
+  reset: ['Ustaw nowe hasło', 'Ktoś poprosił o nowe hasło do konta „{login}” w Miasto Nocy.\nKliknij, żeby ustawić nowe hasło:\n\n{link}\n\nLink działa 30 minut i tylko raz. Jeśli to nie ty – zignoruj tę wiadomość, hasło się nie zmieni.', 'reset', 30]
+};
+const sha = t => crypto.createHash('sha256').update(String(t)).digest('base64url');
+const mailedAt = new Map();
+// Wysyła link (bez czekania na wynik). Jeden list danego rodzaju na konto na minutę.
+function mailLink(uid, kind, to) {
+  const key = uid + kind;
+  if (Date.now() - (mailedAt.get(key) || 0) < 60000) return;
+  mailedAt.set(key, Date.now());
+  const [subject, body, route, mins] = MAIL_TXT[kind];
+  for (const [h, x] of Object.entries(db.tokens)) if (x.uid === uid && x.kind === kind) delete db.tokens[h];
+  const t = crypto.randomBytes(32).toString('base64url');
+  db.tokens[sha(t)] = { uid, kind, email: to, exp: Date.now() + mins * 60000 };
+  save();
+  // token w części # adresu – nie trafia do logów serwera ani nagłówka Referer
+  const text = body.replace('{login}', db.users[uid].login).replace('{link}', `${PUBLIC_URL}/#${route}=${t}`);
+  mailer.sendMail({ from: MAIL.from, to, subject: 'Miasto Nocy – ' + subject, text })
+    .then(r => { if (MAIL.outbox) fs.appendFileSync(MAIL.outbox, r.message + '\n'); })
+    .catch(e => console.error('Poczta do', to, 'nie wyszła:', e.message));
+}
+function takeToken(t, kinds) {
+  const h = sha(t), x = db.tokens[h];
+  if (!x || !kinds.includes(x.kind)) return null;
+  delete db.tokens[h]; save();
+  return x.exp > Date.now() && db.users[x.uid] ? x : null;
+}
+// niepotwierdzone konta bez postaci i gier znikają po tygodniu – nie blokują adresu na zawsze
+function purgeUnverified() {
+  const busy = new Set([...Object.values(db.chars).map(c => c.owner), ...Object.values(db.games).flatMap(g => [g.gm, ...g.members])]);
+  for (const [id, u] of Object.entries(db.users)) if (u.ev === false && !busy.has(id) && Date.now() - (u.created || 0) > 7 * 864e5) { delete db.users[id]; save(); }
+}
+purgeUnverified();
+setInterval(purgeUnverified, 3600000).unref();
 
 async function googleRoute(req, res, p, q) {
   if (!googleOn()) return redirect(res, '/#blad-google-wylaczone');
@@ -201,12 +256,17 @@ async function googleRoute(req, res, p, q) {
     if (owner && owner[0] !== me.id) return redirect(res, '/#blad-google-zajete', [clear]);
     const rec = db.users[me.id];
     Object.assign(rec, { google: sub, googleEmail: email });
+    if (rec.ev === false && rec.email && rec.email.toLowerCase() === email.toLowerCase()) delete rec.ev;
     if (!rec.email && !findEmail(email)) rec.email = email;
     save();
     return redirect(res, '/#konto-polaczone', [clear]);
   }
   if (owner) {
-    db.users[owner[0]].googleEmail = email; save();
+    const rec = db.users[owner[0]];
+    rec.googleEmail = email;
+    if (rec.ev === false && rec.email && rec.email.toLowerCase() === email.toLowerCase()) delete rec.ev;
+    save();
+    if (rec.ev === false) return redirect(res, '/#blad-niepotwierdzone', [clear]);
     return redirect(res, '/', [clear, cookie(newSession(owner[0]), SESSION_DAYS * 86400), setCookie('pend', '', 0)]);
   }
   if (findEmail(email)) return redirect(res, '/#blad-google-email-zajety', [clear]);
@@ -219,9 +279,9 @@ async function googleRoute(req, res, p, q) {
 async function api(req, res, p) {
   if (req.method === 'GET' && p === '/api/me') {
     const u = sessionUser(req);
-    if (u) return json(req, res, 200, { user: userInfo(u.id), googleOn: googleOn() });
+    if (u) return json(req, res, 200, { user: userInfo(u.id), googleOn: googleOn(), mailOn: mailOn() });
     const pend = pendingOf(req);
-    return json(req, res, 200, { user: null, needCode: !!REGISTER_CODE, googleOn: googleOn(),
+    return json(req, res, 200, { user: null, needCode: !!REGISTER_CODE, googleOn: googleOn(), mailOn: mailOn(),
       pending: pend ? { email: pend.email, name: pend.name, suggest: suggestLogin(pend.email, pend.name) } : null });
   }
   if (req.method !== 'POST') return json(req, res, 405, { error: 'Zła metoda' });
@@ -244,7 +304,9 @@ async function api(req, res, p) {
   const passErr = pw => pw.length < 8 || pw.length > 200 ? 'Hasło musi mieć co najmniej 8 znaków.' : '';
   const loginErr = l => !LOGIN_RE.test(l) ? LOGIN_MSG : findUser(l) ? 'Ta nazwa gracza jest zajęta.' : '';
   const email = str(b.email, 254);
-  const emailErr = e => !EMAIL_RE.test(e) ? 'Podaj poprawny adres e-mail.' : findEmail(e) ? 'Konto z tym adresem e-mail już istnieje – zaloguj się.' : '';
+  const emailErr = e => !EMAIL_RE.test(e) ? 'Podaj poprawny adres e-mail.'
+    : findEmail(e) ? 'Konto z tym adresem e-mail już istnieje – zaloguj się' + (mailOn() ? ' albo użyj „Nie pamiętasz hasła?”.' : '.') : '';
+  const SENT = 'Jeśli konto z tym adresem istnieje, wysłaliśmy na niego link. Sprawdź skrzynkę (także spam).';
   const codeErr = () => REGISTER_CODE && String(b.code || '') !== REGISTER_CODE ? 'Zły kod zaproszenia.' : '';
   const signIn = (id, extra = []) => json(req, res, 200, { user: userInfo(id) }, { 'Set-Cookie': [cookie(newSession(id), SESSION_DAYS * 86400), ...extra] });
 
@@ -253,14 +315,53 @@ async function api(req, res, p) {
     if (e) return json(req, res, 400, { error: e });
     const id = rid();
     db.users[id] = { login, email, ...hashPass(pass), created: Date.now() };
-    return signIn(id);
+    if (!mailOn()) return signIn(id);
+    db.users[id].ev = false; save();
+    mailLink(id, 'verify', email);
+    return json(req, res, 200, { verify: true, email });
   }
   if (p === '/api/login') {
     const f = findAccount(email || login);
     if (f && !f[1].hash) return json(req, res, 401, { error: 'To konto loguje się przez Google – użyj przycisku Google.' });
     if (!f) { checkPass(DUMMY, pass); return json(req, res, 401, { error: 'Zły e-mail lub hasło.' }); }
     if (!checkPass(f[1], pass)) return json(req, res, 401, { error: 'Zły e-mail lub hasło.' });
+    if (f[1].ev === false) return json(req, res, 403, { unverified: true, error: `Najpierw potwierdź adres – kliknij link, który wysłaliśmy na ${f[1].email}.` });
     return signIn(f[0]);
+  }
+  if (p === '/api/verify/resend' || p === '/api/forgot') {
+    if (!mailOn()) return json(req, res, 400, { error: 'Wysyłanie e-maili nie jest włączone na tym serwerze. Poproś MG o reset hasła.' });
+    if (!EMAIL_RE.test(email)) return json(req, res, 400, { error: 'Podaj poprawny adres e-mail.' });
+    const f = findEmail(email);
+    if (f && p === '/api/forgot') mailLink(f[0], 'reset', f[1].email);
+    if (f && p === '/api/verify/resend' && f[1].ev === false) mailLink(f[0], 'verify', f[1].email);
+    return json(req, res, 200, { ok: true, msg: SENT });
+  }
+  if (p === '/api/verify') {
+    const x = takeToken(b.t, ['verify', 'email']);
+    if (!x) return json(req, res, 400, { error: 'Link jest nieważny albo wygasł. Wyślij nowy.' });
+    const rec = db.users[x.uid];
+    if (x.kind === 'email') {
+      if (rec.newEmail !== x.email) return json(req, res, 400, { error: 'Ten link dotyczy starszej zmiany adresu.' });
+      const other = findEmail(x.email);
+      if (other && other[0] !== x.uid) return json(req, res, 409, { error: 'Ten adres ma już inne konto.' });
+      rec.email = x.email; delete rec.newEmail;
+    } else if ((rec.email || '').toLowerCase() !== x.email.toLowerCase()) return json(req, res, 400, { error: 'Ten link dotyczy innego adresu.' });
+    delete rec.ev; save();
+    for (const g of Object.values(db.games)) if (isMember(g, x.uid)) resnapGame(g);
+    return signIn(x.uid);
+  }
+  if (p === '/api/reset') {
+    const e = passErr(pass) || (b.pass2 !== undefined && b.pass2 !== pass ? 'Hasła się różnią.' : '');
+    if (e) return json(req, res, 400, { error: e });
+    const x = takeToken(b.t, ['reset']);
+    if (!x) return json(req, res, 400, { error: 'Link jest nieważny albo wygasł. Poproś o nowy.' });
+    const rec = db.users[x.uid];
+    if ((rec.email || '').toLowerCase() !== x.email.toLowerCase()) return json(req, res, 400, { error: 'Ten link dotyczy innego adresu.' });
+    Object.assign(rec, hashPass(pass)); delete rec.ev; // kliknięcie linku potwierdza też adres
+    for (const [t, s] of Object.entries(db.sessions)) if (s.uid === x.uid) delete db.sessions[t];
+    for (const ws of clients) if (ws.uid === x.uid) ws.close(4001, 'haslo');
+    save();
+    return signIn(x.uid);
   }
   if (p === '/api/google/finish') {
     const pend = pendingOf(req);
@@ -295,7 +396,8 @@ async function api(req, res, p) {
       if (rec.hash && !checkPass(rec, String(b.old || ''))) return json(req, res, 403, { error: 'Do zmiany e-maila podaj obecne hasło.' });
       const e = emailErr(email);
       if (e) return json(req, res, 400, { error: e });
-      rec.email = email;
+      if (mailOn()) { rec.newEmail = email; mailedAt.delete(u.id + 'email'); mailLink(u.id, 'email', email); }
+      else rec.email = email;
     }
     if (login) rec.login = login;
     save();

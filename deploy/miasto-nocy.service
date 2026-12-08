@@ -21,6 +21,12 @@ Environment=TRUST_PROXY=1
 # Environment=PUBLIC_URL=https://twoja-domena.pl
 # Environment=GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
 # Environment=GOOGLE_CLIENT_SECRET=xxxx
+# Poczta – potwierdzanie e-maila i reset hasła (wymaga też PUBLIC_URL):
+# Environment=SMTP_HOST=smtp.twoj-dostawca.pl
+# Environment=SMTP_PORT=587
+# Environment=SMTP_USER=noreply@twoja-domena.pl
+# Environment=SMTP_PASS=xxxx
+# Environment="MAIL_FROM=Miasto Nocy <noreply@twoja-domena.pl>"
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

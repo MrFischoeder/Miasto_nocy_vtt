@@ -306,6 +306,27 @@ function client(cookie) {
   await p1.wait(() => p1.cache.nprop?.np3, 'odrzucona propozycja u gracza');
   p1.send({ op: 'put', coll: 'nprop', id: 'np3', doc: { char: 'c1', name: 'Wąż 2' } });
   await gm.wait(() => gm.cache.nprop.np3.status === 'oczekuje' && gm.cache.nprop.np3.name === 'Wąż 2', 'poprawiona wraca do MG');
+  // mapa miasta: zmienia tylko MG, ukryte lokacje i znaczniki drużyn tylko dla właściwych graczy
+  e0 = p1.msgs.filter(m => m.op === 'err').length;
+  p1.send({ op: 'put', coll: 'city', id: 'z0', doc: { k: 'pin', name: 'moja', x: .5, y: .5 } });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'gracz nie zmienia mapy miasta');
+  const f3 = await (await up(gmC, png)).json();
+  assert.strictEqual(await get(p1C, f3), 404, 'plik przed podpięciem jako mapa miasta niewidoczny');
+  gm.send({ op: 'put', coll: 'city', id: 'cfg', doc: { bg: f3.id, ar: 1.5, name: 'Miasto' } });
+  gm.send({ op: 'put', coll: 'city', id: 'z1', doc: { k: 'zone', name: 'Doki', pts: [[0, 0], [2, 0], [.5, .5]], vis: ['obca'] } });
+  gm.send({ op: 'put', coll: 'city', id: 'c1', doc: { k: 'pin', name: 'Kryjówka', x: .2, y: .3, vis: ['g2'] } });
+  gm.send({ op: 'put', coll: 'city', id: 't1', doc: { k: 'team', team: g1, x: .1, y: .1 } });
+  gm.send({ op: 'put', coll: 'city', id: 't2', doc: { k: 'team', team: 'g2', x: .9, y: .9 } });
+  await p2.wait(() => p2.cache.city?.t2 && p2.cache.city?.c1 && p2.cache.city?.z1, 'gracz2 widzi swoje na mapie miasta');
+  await p1.wait(() => p1.cache.city?.t1 && p1.cache.city?.z1 && p1.cache.city?.cfg, 'gracz1 widzi mapę miasta');
+  assert.deepStrictEqual(gm.cache.city.z1.pts[1], [1, 0], 'punkty w granicach mapy');
+  assert.deepStrictEqual(gm.cache.city.z1.vis, [], 'nieznane drużyny odrzucone');
+  assert.ok(!p1.cache.city.c1 && !p1.cache.city.t2, 'gracz1 nie widzi ukrytej lokacji ani cudzej drużyny');
+  assert.ok(!p2.cache.city.t1, 'gracz2 nie widzi drużyny 1');
+  assert.strictEqual(await get(p1C, f3), 200, 'obrazek mapy miasta widzą gracze tej gry');
+  e0 = gm.msgs.filter(m => m.op === 'err').length;
+  gm.send({ op: 'put', coll: 'city', id: 'z2', doc: { k: 'zone', name: 'za mało', pts: [[0, 0], [1, 1]] } });
+  await gm.wait(() => gm.msgs.filter(m => m.op === 'err').length > e0, 'dzielnica wymaga 3 punktów');
   // ping: tylko do drużyny
   p1.send({ op: 'cast', team: g1, k: 'ping', x: 3.5, y: 2 });
   await gm.wait(() => gm.msgs.some(m => m.op === 'cast' && m.k === 'ping' && m.name === 'gracz1'), 'MG dostaje ping');

@@ -460,6 +460,7 @@ function fileVisible(g, uid, id) {
   const mg = myGroups(g, uid);
   for (const [hid, h] of Object.entries(g.colls.hand || {})) if (h.img === id && docVisible(g, uid, 'hand', { ...h, id: hid }, mg)) return true;
   for (const grp of mg) if (g.colls[`g/${grp}/table`]?.map?.bg === id) return true;
+  if (g.colls.city?.cfg?.bg === id && isMember(g, uid)) return true;
   return false;
 }
 const toGm = (g, m) => { for (const c of clients) if (c.game === g.id && c.uid === g.gm) send(c, m); };
@@ -545,6 +546,22 @@ function fogOpen(g, grp, x, y) {
   x = Math.round(+x || 0); y = Math.round(+y || 0);
   return x >= 0 && y >= 0 && x < w && y < h && s[y * w + x] === '1';
 }
+// mapa miasta: tło wgrywa MG (plik zostaje na jego serwerze), na nim dzielnice, lokacje i znaczniki drużyn.
+// Współrzędne są względne (0–1), więc pasują do obrazka w każdej rozdzielczości.
+const CITY_CAP = 2000;
+const c01 = v => Math.round(Math.min(1, Math.max(0, +v || 0)) * 100000) / 100000;
+function cleanCity(g, id, d) {
+  const vis = Array.isArray(d.vis) ? [...new Set(d.vis.map(String))].filter(x => g.colls.groups[x]).slice(0, 50) : [];
+  if (id === 'cfg') return { bg: FILE_ID.test(d.bg || '') && g.files?.[d.bg] ? d.bg : '', bgx: FILE_ID.test(d.bg || '') && g.files?.[d.bg]?.ext || '', ar: Math.min(10, Math.max(0.1, +d.ar || 1)), name: str(d.name, 80) };
+  const k = ['zone', 'pin', 'team'].includes(d.k) ? d.k : null;
+  if (!k) return null;
+  if (k === 'team') return g.colls.groups[d.team] ? { k, team: d.team, x: c01(d.x), y: c01(d.y), note: str(d.note, 200), t: Date.now() } : null;
+  const base = { k, name: str(d.name, 80), desc: str(d.desc, 3000), vis, world: str(d.world, 40), t: Date.now() };
+  if (k === 'pin') return { ...base, x: c01(d.x), y: c01(d.y), icon: str(d.icon, 4), color: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#f9f002' };
+  const pts = Array.isArray(d.pts) ? d.pts.slice(0, 300).filter(p => Array.isArray(p)).map(p => [c01(p[0]), c01(p[1])]) : [];
+  if (pts.length < 3) return null;
+  return { ...base, pts, color: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#05d9e8', faction: str(d.faction, 120), danger: Math.max(0, Math.min(3, Math.round(+d.danger || 0))) };
+}
 // propozycja NPC od gracza: znajomy z przeszłości jego postaci; MG przyjmuje ją do kartoteki albo odrzuca
 const NPROP_ST = ['oczekuje', 'przyjęty', 'odrzucony'];
 function cleanNprop(d) {
@@ -591,6 +608,7 @@ function docVisible(g, uid, coll, doc, mg) {
   if (coll === 'world') return !(doc.vis || []).length || doc.vis.some(x => mg.has(x));
   if (coll === 'cat') return !doc.hid;
   if (coll === 'nprop') return doc.uid === uid;
+  if (coll === 'city') return doc.id === 'cfg' || (doc.k === 'team' ? mg.has(doc.team) : !(doc.vis || []).length || doc.vis.some(x => mg.has(x)));
   if (coll === 'hand') return !!doc.sent && (doc.to === 'all' || (doc.to || []).includes(uid));
   if (coll === 'chron') {
     if (mg.has(doc.team)) return true;
@@ -825,6 +843,11 @@ function handle(ws, m) {
       const store = g.colls.hand ??= {};
       if (doc && !store[id] && Object.keys(store).length >= 1000) return fail(ws, 'Osiągnięto limit handoutów (1000).');
       if (doc) doc = cleanHand(g, doc);
+    } else if (coll === 'city') {
+      if (!gm) return denied('Mapę miasta zmienia MG.');
+      const store = g.colls.city ??= {};
+      if (doc && !store[id] && Object.keys(store).length >= CITY_CAP) return fail(ws, 'Za dużo elementów na mapie miasta.');
+      if (doc) { doc = cleanCity(g, id, doc); if (!doc) return fail(ws, 'Złe dane mapy miasta (dzielnica potrzebuje co najmniej 3 punktów).'); }
     } else if (coll === 'nprop') {
       const store = g.colls.nprop ??= {}, old = store[id];
       if (!gm) {

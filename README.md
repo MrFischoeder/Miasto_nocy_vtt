@@ -89,6 +89,12 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   w metrach, jeśli MG poda „metry na pole” w „tło i siatka”, i ostrzega o ścianie na linii. Każda drużyna ma czat
   („💬 Czat” w górnym pasku): wiadomości do wszystkich, szepty (lista adresatów albo `/w nick`, `/mg`) i akcje `/me`.
   Szept widzi tylko nadawca i adresat, także MG nie czyta cudzych szeptów.
+  **Mapa miasta** (zakładka „Miasto”). MG wgrywa obrazek mapy przyciskiem „🖼 mapa miasta” (np. mapę z podręcznika,
+  który posiada). Plik zostaje tylko na serwerze gry i dostają go wyłącznie gracze tej gry; w repozytorium nie ma
+  żadnej mapy ani obrysów dzielnic z cudzych materiałów. Na obrazku MG rysuje dzielnice (klikanie punktów, zamknięcie
+  kliknięciem w pierwszy punkt albo Enter; kolor, frakcja, poziom zagrożenia, opis), stawia lokacje-pinezki i znacznik
+  każdej drużyny. Dzielnice i lokacje mogą być widoczne dla wszystkich albo tylko dla wybranych drużyn, mogą też łączyć się
+  z wpisem w „Świecie”. Gracz widzi tylko znacznik swojej drużyny i napis „Jesteście: <dzielnica>”.
   **Szablony handoutów** (`public/handouts.js`, wygląd w `public/handout.css`): MG wpisuje tylko tekst i kilka pól,
   a szablon nadaje oprawę. Jest 12 szablonów: e-mail korporacyjny, prywatna wiadomość z komunikatora, wiadomość
   hakera, portal informacyjny, brukowiec, podziemny zin, raport policyjny, dokument wojskowy, zlecenie od fixera,

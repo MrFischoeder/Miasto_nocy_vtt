@@ -184,6 +184,29 @@ dialog::backdrop{background:#07040fcc;backdrop-filter:blur(3px)}
 ::selection{background:var(--acc);color:#fff}
 .chip{display:inline-block;border:1px solid var(--c);color:var(--c);padding:0 7px;font:12px "Share Tech Mono",monospace;white-space:nowrap;text-shadow:0 0 6px color-mix(in srgb,var(--c) 60%,transparent)}
 .badge.warn{border-color:var(--warn);color:var(--warn)}
+/* mapa miasta */
+.citygrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px}
+@media (max-width:900px){.citygrid{grid-template-columns:1fr}}
+.cityview{position:relative;height:72vh;min-height:360px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#0d2a3a,#05030b 75%);border:1px solid #05d9e855;touch-action:none;cursor:grab;user-select:none}
+.cityview:active{cursor:grabbing}
+#cityS{position:absolute;left:0;top:0;transform-origin:0 0;background:repeating-linear-gradient(0deg,#05d9e80d 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,#05d9e80d 0 1px,transparent 1px 50px)}
+#cityImg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cityO{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#cityO .cz{cursor:pointer}#cityO .cz text{fill:#fff;text-anchor:middle;dominant-baseline:middle;font-family:'Chakra Petch',sans-serif;font-weight:700;paint-order:stroke;stroke:#000c;pointer-events:none;letter-spacing:.03em}
+#cityO .cv{fill:#07040f;stroke:#f9f002;cursor:move}#cityO .cv.first{stroke:#39ff88}
+#cityO .cdraft{fill:none;stroke:#f9f002;stroke-dasharray:6 4}
+#cityO .cp{cursor:pointer}#cityO .cp circle{stroke-width:2}#cityO .cp.sel circle{stroke-width:4}
+#cityO .cp .ci{font-size:12px;text-anchor:middle}#cityO .cp .cl{fill:#fff;font:600 12px 'Chakra Petch',sans-serif;paint-order:stroke;stroke:#000;stroke-width:4px}
+#cityO .ct circle{fill:var(--c);stroke:#fff;stroke-width:2}#cityO .ct .pulse{fill:none;stroke:var(--c);stroke-width:3;animation:ctp 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+#cityO .ct text{fill:var(--c);font:700 13px 'Chakra Petch',sans-serif;text-anchor:middle;paint-order:stroke;stroke:#000;stroke-width:4px}
+#cityO .ct{cursor:pointer}
+@keyframes ctp{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.cempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--mut);pointer-events:none}
+.cwhere{flex:1;display:flex;flex-wrap:wrap;gap:8px}
+.cw{border:1px solid var(--c);padding:3px 10px;box-shadow:0 0 10px color-mix(in srgb,var(--c) 40%,transparent)}.cw b{color:var(--c)}
+.cityside{max-height:72vh;overflow:auto;margin:0}.cityside h3{margin:6px 0}
+.cli{padding:4px 6px;cursor:pointer;border-bottom:1px solid var(--line)}.cli:hover{background:#05d9e814}.cli i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:middle}
+.cwl{border-left:3px solid var(--acc2);padding:4px 8px;margin:8px 0;background:#05d9e80d}
 #npend{border-color:var(--warn);color:var(--warn);box-shadow:0 0 12px #f9f00255}
 .npprops{border:1px dashed #f9f00266;padding:10px 12px;margin-bottom:14px;background:#f9f0020a}
 .npprops>h3{margin:0 0 8px}.npprops details>summary{cursor:pointer;color:var(--mut);margin:6px 0}
@@ -505,6 +528,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <button data-t="tools">Testy specjalne</button>
   <button data-t="cat">Katalog</button>
   <button data-t="hand">Teczka</button>
+  <button data-t="city">Miasto</button>
   <button data-t="world">Świat</button>
   <button data-t="chron">Kronika zmian</button>
   <button data-t="camp">Kampania</button>
@@ -680,6 +704,25 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <p class="mut">Kliknij handout, żeby otworzyć go w oknie. Okno możesz przesuwać za pasek, zmieniać jego rozmiar za róg, otworzyć kilka naraz albo wyciągnąć przyciskiem „↗ osobne okno”, np. na drugi monitor. Wszystko, co dostałeś, zostaje w teczce.</p><div id="hList"></div></div>
 </section>
 
+<section class="tab" id="t-city">
+  <div class="row" style="align-items:center;margin-bottom:8px">
+    <h2 id="cityT" class="f0" style="margin:0">Mapa miasta</h2>
+    <div id="cityWhere" class="cwhere"></div>
+    <span class="f0 tools" style="margin:0"><label class="f0" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cZones" checked> dzielnice</label>
+      <button class="sm" id="czOut" aria-label="Oddal">−</button><button class="sm" id="czFit">dopasuj</button><button class="sm" id="czIn" aria-label="Przybliż">+</button></span>
+  </div>
+  <div class="tools gmonly" style="margin:0 0 8px">
+    <button class="sm" data-cm="view">✋ przeglądaj</button><button class="sm" data-cm="pin">📍 lokacja</button><button class="sm" data-cm="zone">⬡ dzielnica</button>
+    <button class="sm" data-cm="team">🚩 drużyna</button><select id="cTeam" class="f0" style="width:auto"></select>
+    <button class="sm" id="cBg">🖼 mapa miasta</button>
+  </div>
+  <p class="mut gmonly" id="cHint" style="margin:0 0 8px"></p>
+  <div class="citygrid">
+    <div class="cityview" id="cityV"><div id="cityS"><img id="cityImg" class="hide" alt="Mapa miasta" draggable="false"><svg id="cityO" xmlns="http://www.w3.org/2000/svg"></svg></div><div class="cempty" id="cityE"></div></div>
+    <aside class="card cityside" id="cityP"></aside>
+  </div>
+</section>
+
 <section class="tab" id="t-world">
   <div class="row" style="align-items:end;margin-bottom:14px">
     <div><label for="wQ">Szukaj</label><input id="wQ" placeholder="nazwa lub opis"></div>
@@ -851,6 +894,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <li>Ping: dwuklik w puste pole (na telefonie przytrzymaj palec). MG z Shiftem przyciąga widok wszystkich do tego miejsca. „📏 linijka” mierzy pola (jak zasięg broni), pokazuje metry, jeśli MG ustawił je w „tło i siatka”, i ostrzega o ścianie na linii.</li>
   <li>„💬 Czat”: wiadomości dla drużyny i MG. Szept: wybierz adresata z listy albo wpisz /w nick tekst, /mg tekst. /me tekst – akcja postaci. Szept widzi tylko nadawca i adresat (MG też nie czyta cudzych szeptów).</li>
   <li>Propozycje NPC: gracz na karcie postaci („Znajomi z przeszłości”) opisuje kogoś z historii postaci. MG dostaje licznik „propozycji NPC” w górnym pasku i w Przygoda → NPC przyjmuje go do kartoteki albo odrzuca z komentarzem.</li>
+  <li>Zakładka „Miasto”: „🖼 mapa miasta” wgrywa obrazek miasta (zostaje tylko w tej grze). „⬡ dzielnica” – klikasz kolejne punkty, zamykasz kliknięciem w pierwszy albo Enterem (Backspace cofa punkt, Esc anuluje). „📍 lokacja” stawia pinezkę, „🚩 drużyna” ustawia znacznik wybranej drużyny. W trybie „przeglądaj” przeciągasz pinezki, znaczniki i punkty wybranej dzielnicy; dwuklik otwiera edycję. Gracze widzą tylko swój znacznik i to, co jest dla nich widoczne.</li>
   <li>Gracz: „📁 Teczka” w górnym pasku. Okno handoutu przesuwasz za pasek, powiększasz za róg, „↗ osobne okno” przenosi je do osobnego okna przeglądarki.</li></ul>
   <h3>Dragi i leki</h3>
   <ul><li>Zażywasz przyciskiem „zażyj” w Ekwipunku. Efekt trafia do karty i sam dolicza się do rzutów (tacka, walka, CUF, inicjatywa); na tokenie pojawia się ⚗ (zielony – działa, fioletowy – zjazd).</li>

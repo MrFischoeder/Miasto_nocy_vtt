@@ -980,9 +980,9 @@ function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
  S.col('chars',a=>{chars=a.map(c=>({...c,attr:{...blank().attr,...(c.attr||{})}})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv()}),
  S.col('members',a=>{members=a;renderMembers();renderAssign();renderNotes();renderHand();renderChat()}),
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
- S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv()}),
+ S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv();renderCity()}),
  S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),
- S.col('cat',a=>{catl=a;renderCat()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('nprop',a=>{nprop=a;renderNprop()}),S.col('pnotes',a=>{pnotes=a;renderNotes()}),
+ S.col('cat',a=>{catl=a;renderCat()}),S.col('plot',a=>{plot=a;renderAdv()}),S.col('npcs',a=>{npcs=a;renderAdv()}),S.col('nprop',a=>{nprop=a;renderNprop()}),S.col('city',a=>{city=a;renderCity()}),S.col('pnotes',a=>{pnotes=a;renderNotes()}),
  S.col('hand',a=>{handl=a;renderHand();popHand()}),S.col('files',a=>{files=a;renderHand()}),S.col('maps',a=>{mapsLib=a.sort((x,y)=>(x.name||'').localeCompare(y.name||'','pl'))})]}
 function setTeam(id){TEAM=id;bookEdit=null;bookPend=null;try{localStorage.setItem(lsKey(),id)}catch(e){}
  toks=[];logs=[];lastRoll=null;$('#push').disabled=true;$('#last').innerHTML='';attach();renderTeams();renderChars()}
@@ -1058,7 +1058,114 @@ $('#tAdd').onclick=async()=>{const r=await form('Nowa drużyna',[['name','Nazwa'
 
 /* ---------- zakładki ---------- */
 function tab(n,anim){if(anim&&!$('#t-'+n)?.classList.contains('on'))setTimeout(()=>FX.boot($('#t-'+n)));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
-$$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t,1));
+$$('#tabs button').forEach(b=>b.onclick=()=>{tab(b.dataset.t,1);if(b.dataset.t==='city')requestAnimationFrame(renderCity)});
+/* ---------- mapa miasta ----------
+   Tło (np. mapę z podręcznika) wgrywa MG – plik trafia tylko do graczy tej gry. Na nim: dzielnice (wielokąty),
+   lokacje (pinezki) i znaczniki drużyn. Współrzędne względne 0–1. Gracz widzi znacznik swojej drużyny
+   i tylko te dzielnice i lokacje, które MG mu pokazał (pilnuje serwer). */
+var city=[];let cityMode='view',cZ=1,cX=0,cY=0,cSel=null,cDraft=null,cFitted=false,cDrag=null,cPan=null,cRaf=0;
+const CW=1000,cAr=()=>+city.find(x=>x.id==='cfg')?.ar||1.5,cH=()=>CW/cAr(),cCfg=()=>city.find(x=>x.id==='cfg')||{};
+const CDANGER=['spokojna','niespokojna','niebezpieczna','strefa wojny'],CDCOL=['#05d9e8','#f9f002','#ff8a2a','#ff2a6d'];
+const CCOLORS=[['#05d9e8','błękit'],['#ff2a6d','róż neonu'],['#f9f002','żółć'],['#39ff88','zieleń'],['#b14cff','fiolet'],['#ff8a2a','pomarańcz'],['#e7f6ff','biel'],['#8f88b3','szarość']];
+const CICONS=['📍','🍸','🏢','💊','🔫','🏥','🚓','⚠️','🏠','🛒','⚙️','💀','🔌','🚇'];
+function inPoly(x,y,pts){let o=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[xi,yi]=pts[i],[xj,yj]=pts[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o}
+const polyArea=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y},0))/2;
+const centroid=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];
+const zonesAt=(x,y)=>city.filter(z=>z.k==='zone'&&inPoly(x,y,z.pts)).sort((a,b)=>polyArea(a.pts)-polyArea(b.pts));
+function cityApply(){const s=$('#cityS');s.style.width=CW+'px';s.style.height=cH()+'px';s.style.transform=`translate(${cX}px,${cY}px) scale(${cZ})`;cityOverlay()}
+function cityFit(){const v=$('#cityV');if(!v.clientWidth)return;cZ=Math.min(v.clientWidth/CW,v.clientHeight/cH());cX=(v.clientWidth-CW*cZ)/2;cY=(v.clientHeight-cH()*cZ)/2;cFitted=true;cityApply()}
+function cityZoom(f,cx,cy){const v=$('#cityV');cx??=v.clientWidth/2;cy??=v.clientHeight/2;const nz=Math.max(.15,Math.min(12,cZ*f));cX=cx-(cx-cX)*nz/cZ;cY=cy-(cy-cY)*nz/cZ;cZ=nz;cityApply()}
+function cityOverlay(){cancelAnimationFrame(cRaf);cRaf=requestAnimationFrame(cityDraw)}
+function cityDraw(){const o=$('#cityO');if(!o)return;const H=cH(),s=1/cZ,P=(x,y)=>`${(x*CW).toFixed(1)},${(y*H).toFixed(1)}`;o.setAttribute('viewBox',`0 0 ${CW} ${H}`);
+ const showZ=$('#cZones').checked,zones=city.filter(x=>x.k==='zone'),pins=city.filter(x=>x.k==='pin'),tms=city.filter(x=>x.k==='team');
+ let h='';
+ if(showZ)h+=zones.map(z=>{const sel=cSel===z.id,[cx,cy]=centroid(z.pts);return`<g class="cz${sel?' sel':''}" data-cs="${esc(z.id)}"><polygon points="${z.pts.map(p=>P(...p)).join(' ')}" style="fill:${z.color}${sel?'44':'22'};stroke:${z.color};stroke-width:${(sel?3:1.6)*s}"/>
+  <text x="${cx*CW}" y="${cy*H}" style="font-size:${13*s}px;stroke-width:${4*s}px">${esc(z.name)}</text></g>`}).join('');
+ if(GM&&cSel&&cityMode==='view'){const z=zones.find(x=>x.id===cSel);if(z&&showZ)h+=z.pts.map((p,i)=>`<circle class="cv" data-cv="${i}" cx="${p[0]*CW}" cy="${p[1]*H}" r="${6*s}" style="stroke-width:${2*s}"/>`).join('')}
+ if(cDraft?.length)h+=`<polyline class="cdraft" points="${cDraft.map(p=>P(...p)).join(' ')}" style="stroke-width:${2*s}"/>`+cDraft.map((p,i)=>`<circle class="cv${i?'':' first'}" cx="${p[0]*CW}" cy="${p[1]*H}" r="${(i?5:8)*s}" style="stroke-width:${2*s}"/>`).join('');
+ h+=pins.map(p=>`<g class="cp${cSel===p.id?' sel':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H}) scale(${s})"><circle r="11" style="fill:#07040fdd;stroke:${p.color}"/><text class="ci" y="5">${esc(p.icon||'📍')}</text><text class="cl" x="15" y="5">${esc(p.name)}</text></g>`).join('');
+ h+=tms.map(m=>{const t=team(m.team);return`<g class="ct${m.team===TEAM?' mine':''}${cSel===m.id?' sel':''}" data-cs="${esc(m.id)}" transform="translate(${m.x*CW},${m.y*H}) scale(${s})" style="--c:${col(t.color)}"><circle class="pulse" r="14"/><circle r="9"/><text x="0" y="-18">${esc(m.team===TEAM&&!GM?'Tu jesteście':t.name)}</text></g>`}).join('');
+ o.innerHTML=h}
+function renderCity(){if(!$('#t-city'))return;const cfg=cCfg(),url=cfg.bg?upUrl(cfg.bg,cfg.bgx):'';
+ const im=$('#cityImg');if(im.dataset.u!==url){im.dataset.u=url;if(url)im.src=url;else im.removeAttribute('src')}im.classList.toggle('hide',!url);
+ $('#cityE').classList.toggle('hide',!!url||city.some(x=>x.k));$('#cityE').innerHTML=GM?'<b>Wgraj mapę miasta</b> przyciskiem „🖼 mapa miasta”, np. stronę z mapą z waszego podręcznika. Obrazek trafi tylko do graczy tej gry.':'MG nie wgrał jeszcze mapy miasta.';
+ $('#cityT').textContent=cfg.name||'Mapa miasta';
+ // gdzie jesteśmy
+ const tl=GM?city.filter(x=>x.k==='team'):city.filter(x=>x.k==='team'&&x.team===TEAM);
+ $('#cityWhere').innerHTML=tl.length?tl.map(m=>{const zs=zonesAt(m.x,m.y);return`<span class="cw" style="--c:${col(team(m.team).color)}"><b>${esc(GM?team(m.team).name:'Jesteście')}:</b> ${zs.length?zs.map(z=>esc(z.name)).join(' · '):'poza oznaczonymi dzielnicami'}${m.note?` <span class="mut">– ${esc(m.note)}</span>`:''}</span>`}).join(''):`<span class="mut">${GM?'Żadna drużyna nie ma jeszcze znacznika – użyj „🚩 drużyna”.':'MG nie zaznaczył jeszcze, gdzie jest wasza drużyna.'}</span>`;
+ if(GM){const v=$('#cTeam').value;$('#cTeam').innerHTML=teamList().map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');if(teamList().some(t=>t.id===v))$('#cTeam').value=v;else if(TEAM)$('#cTeam').value=TEAM}
+ $$('[data-cm]').forEach(b=>b.classList.toggle('on',b.dataset.cm===cityMode));
+ $('#cHint').textContent={view:'Przeciągnij, żeby przesunąć; kółko myszy – przybliżenie. Kliknij dzielnicę lub lokację. Wybraną dzielnicę zmieniasz, przeciągając jej punkty.',pin:'Kliknij miejsce nowej lokacji.',zone:'Klikaj kolejne rogi dzielnicy. Kliknij pierwszy punkt albo Enter, żeby zamknąć; Esc anuluje.',team:'Kliknij, gdzie jest wybrana drużyna.'}[cityMode];
+ cityPanel();if($('#t-city').classList.contains('on')&&!cFitted)cityFit();else cityApply()}
+function cityPanel(){const x=city.find(c=>c.id===cSel),box=$('#cityP');
+ const legend=()=>{const zs=city.filter(c=>c.k==='zone').sort((a,b)=>(a.name||'').localeCompare(b.name||'')),ps=city.filter(c=>c.k==='pin').sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  return`<h3>Dzielnice</h3>${zs.map(z=>`<div class="cli" data-cs="${esc(z.id)}"><i style="background:${z.color}"></i>${esc(z.name)}${z.danger?` <span style="color:${CDCOL[z.danger]}">· ${CDANGER[z.danger]}</span>`:''}</div>`).join('')||'<p class="mut">Brak.</p>'}
+  <h3>Lokacje</h3>${ps.map(p=>`<div class="cli" data-cs="${esc(p.id)}">${esc(p.icon||'📍')} ${esc(p.name)}</div>`).join('')||'<p class="mut">Brak.</p>'}`};
+ if(!x){box.innerHTML=legend();return}
+ const w=x.world&&world.find(e=>e.id===x.world),vis=GM&&(x.vis||[]).length?`<p class="mut">Widzą: ${x.vis.map(t=>esc(team(t).name)).join(', ')}</p>`:GM&&x.k!=='team'?'<p class="mut">Widzą wszystkie drużyny.</p>':'';
+ let h=`<button class="sm" data-cback style="float:right">× lista</button>`;
+ if(x.k==='team'){const zs=zonesAt(x.x,x.y);h+=`<h3>${esc(team(x.team).name)}</h3><p>${zs.length?'W dzielnicy: <b>'+zs.map(z=>esc(z.name)).join(' · ')+'</b>':'Poza oznaczonymi dzielnicami.'}</p>${x.note?`<p>${esc(x.note)}</p>`:''}`}
+ else{h+=`<h3>${x.k==='pin'?esc(x.icon||'📍')+' ':''}${esc(x.name)}</h3>`;
+  if(x.k==='zone')h+=`<p>${x.faction?`Kontroluje: <b>${esc(x.faction)}</b><br>`:''}Stan: <b style="color:${CDCOL[x.danger||0]}">${CDANGER[x.danger||0]}</b></p>`;
+  if(x.k==='pin'){const zs=zonesAt(x.x,x.y);if(zs.length)h+=`<p class="mut">${zs.map(z=>esc(z.name)).join(' · ')}</p>`}
+  if(x.desc)h+=`<p style="white-space:pre-wrap">${esc(x.desc)}</p>`;
+  if(w)h+=`<div class="cwl"><b>Ze Świata: ${esc(w.title)}</b>${w.status?` <span class="mut">(${esc(w.status)})</span>`:''}<p style="white-space:pre-wrap">${esc((w.text||'').slice(0,600))}</p></div>`;
+  h+=vis}
+ if(GM)h+=`<div class="tools"><button class="sm" data-ced>Edytuj</button><button class="sm" data-cdl>Usuń</button></div>`;
+ box.innerHTML=h}
+const wOpts=()=>[['','— brak —'],...world.map(e=>[e.id,e.title])];
+async function cityEdit(x,pos){const tl=teamList(),isZ=(x?.k||pos.k)==='zone',isP=(x?.k||pos.k)==='pin';
+ if((x?.k||pos.k)==='team'){const r=await form(`Znacznik: ${team(x.team).name}`,[['note','Notatka (np. „w kryjówce pod mostem”)',x.note||'']],'Usuń znacznik');if(!r)return;if(r==='del')return S.del('city/'+x.id);return S.put('city/'+x.id,{...x,note:r.note})}
+ const f=[['name','Nazwa',x?.name||''],...(isP?[['icon','Ikona',x?.icon||'📍','select',CICONS.map(i=>[i,i])]]:[]),['color','Kolor',x?.color||(isZ?'#05d9e8':'#f9f002'),'select',CCOLORS],
+  ...(isZ?[['faction','Kto kontroluje (gang, korporacja…)',x?.faction||''],['danger','Stan dzielnicy',String(x?.danger||0),'select',CDANGER.map((d,i)=>[String(i),d])]]:[]),
+  ['desc','Opis',x?.desc||'','area'],['world','Powiąż z wpisem Świata',x?.world||'','select',wOpts()],
+  ['vis','Widoczne tylko dla (nic nie zaznaczone = wszystkie drużyny)',x?.vis||[],'checks',tl.map(t=>[t.id,t.name])]];
+ const r=await form(x?(isZ?'Edytuj dzielnicę':'Edytuj lokację'):(isZ?'Nowa dzielnica':'Nowa lokacja'),f,x?(isZ?'Usuń dzielnicę':'Usuń lokację'):null);
+ if(!r)return false;if(r==='del'){if(await ask('Usunąć?',`„${esc(x.name)}” zniknie z mapy.`)){S.del('city/'+x.id);cSel=null}return}
+ if(!r.name.trim())return info('Brak nazwy','Podaj nazwę.'),false;
+ const id=x?.id||rid();await S.put('city/'+id,{...(x||pos),...r,name:r.name.trim(),danger:+r.danger||0});cSel=id;renderCity();return true}
+async function cityBgDlg(){const cfg=cCfg();$('#dlgT').textContent='Mapa miasta';
+ $('#dlgB').innerHTML=`<div class="wiz"><p class="mut">Wgraj obrazek mapy miasta (PNG, JPG, WEBP do 10 MB; duże pliki przeglądarka zmniejszy do 4096 px). Obrazek leży na serwerze tej gry i dostają go tylko jej gracze – nie trafia do repozytorium programu. Używaj map, do których macie prawo, np. z własnego podręcznika.</p>
+ <label>Nazwa miasta (nagłówek zakładki)<input id="cbN" value="${esc(cfg.name||'')}" maxlength="80"></label>
+ <label>Nowy obrazek<input type="file" id="cbF" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+ <label>Albo wybierz z plików MG<select id="cbS">${fileOpts(cfg.bg)}</select></label><div id="cbP" class="mdprev"></div></div>`;
+ const prev=()=>{const f=fileOf($('#cbS').value);$('#cbP').innerHTML=f?`<img src="${esc(upUrl(f.id,f.ext))}" alt="">`:''};prev();$('#cbS').onchange=prev;
+ $('#cbF').onchange=async()=>{const j=await uploadImg($('#cbF').files[0]);if(!j)return;files=[...files.filter(f=>f.id!==j.id),{id:j.id,ext:j.ext,size:j.size,name:$('#cbF').files[0].name,t:Date.now()}];$('#cbS').innerHTML=fileOpts(j.id);prev()};
+ dlg.returnValue='';dlg.showModal();dlg.onclose=async()=>{if(dlg.returnValue!=='ok')return;const f=fileOf($('#cbS').value);let ar=cfg.ar||1.5;
+  if(f){try{const im=new Image();im.src=upUrl(f.id,f.ext);await im.decode();ar=im.naturalWidth/im.naturalHeight}catch(e){}}
+  await S.put('city/cfg',{bg:f?.id||'',bgx:f?.ext||'',ar,name:$('#cbN').value.trim()});cFitted=false;renderCity()}}
+function cPos(e){const r=$('#cityS').getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]}
+function cityFinish(){const pts=cDraft;cDraft=null;cityOverlay();if(!pts||pts.length<3)return toast('Dzielnica potrzebuje co najmniej 3 punktów.');cityEdit(null,{k:'zone',pts})}
+$('#cityV').addEventListener('wheel',e=>{e.preventDefault();const r=$('#cityV').getBoundingClientRect();cityZoom(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('#cityV').addEventListener('pointerdown',e=>{if(e.button>0)return;const v=$('#cityV');
+ const cv=e.target.closest('[data-cv]'),g=e.target.closest('[data-cs]'),it=g&&city.find(x=>x.id===g.dataset.cs);
+ if(GM&&cityMode==='view'&&cv){cDrag={k:'v',i:+cv.dataset.cv,z:city.find(x=>x.id===cSel)};v.setPointerCapture(e.pointerId);return}
+ if(GM&&cityMode==='view'&&it&&it.k!=='zone'){cDrag={k:'p',it,x0:e.clientX,y0:e.clientY,moved:false};v.setPointerCapture(e.pointerId);return}
+ cPan={x0:e.clientX,y0:e.clientY,cx:cX,cy:cY,moved:false,g};v.setPointerCapture(e.pointerId)});
+$('#cityV').addEventListener('pointermove',e=>{
+ if(cDrag?.k==='v'){const[x,y]=cPos(e);cDrag.z.pts[cDrag.i]=[x,y];cityOverlay();return}
+ if(cDrag?.k==='p'){if(Math.hypot(e.clientX-cDrag.x0,e.clientY-cDrag.y0)>4)cDrag.moved=true;if(cDrag.moved){const[x,y]=cPos(e);cDrag.it.x=x;cDrag.it.y=y;cityOverlay()}return}
+ if(cPan){const dx=e.clientX-cPan.x0,dy=e.clientY-cPan.y0;if(Math.hypot(dx,dy)>4)cPan.moved=true;if(cPan.moved){cX=cPan.cx+dx;cY=cPan.cy+dy;cityApply()}}});
+$('#cityV').addEventListener('pointerup',e=>{
+ if(cDrag?.k==='v'){const z=cDrag.z;cDrag=null;S.put('city/'+z.id,z);return}
+ if(cDrag?.k==='p'){const d=cDrag;cDrag=null;if(d.moved)return S.put('city/'+d.it.id,d.it);cSel=d.it.id;return renderCity()}
+ const p=cPan;cPan=null;if(!p||p.moved)return;
+ const [x,y]=cPos(e);
+ if(GM&&cityMode==='pin')return cityEdit(null,{k:'pin',x,y}).then(ok=>{if(ok)cityMode='view',renderCity()});
+ if(GM&&cityMode==='team'){const t=$('#cTeam').value;if(!t)return toast('Najpierw dodaj drużynę.');const ex=city.find(m=>m.k==='team'&&m.team===t);S.put('city/'+(ex?.id||'tm-'+t),{...(ex||{}),k:'team',team:t,x,y});toast(`Przesunięto znacznik: ${team(t).name}.`);return}
+ if(GM&&cityMode==='zone'){if(cDraft?.length>2){const r=$('#cityS').getBoundingClientRect(),f=cDraft[0];if(Math.hypot((f[0]-x)*r.width,(f[1]-y)*r.height)<12)return cityFinish()}(cDraft??=[]).push([x,y]);return cityOverlay()}
+ cSel=p.g?.dataset.cs||null;renderCity()});
+$('#cityV').addEventListener('dblclick',e=>{const g=e.target.closest('[data-cs]');if(GM&&g&&cityMode==='view')cityEdit(city.find(x=>x.id===g.dataset.cs))});
+document.addEventListener('keydown',e=>{if(!$('#t-city')?.classList.contains('on')||!cDraft||dlg.open||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;if(e.key==='Enter'){e.preventDefault();setTimeout(cityFinish)}if(e.key==='Escape'){cDraft=null;cityOverlay()}if(e.key==='Backspace'){cDraft.pop();cityOverlay()}});
+$$('[data-cm]').forEach(b=>b.onclick=()=>{cityMode=b.dataset.cm;if(cityMode!=='zone')cDraft=null;renderCity()});
+$('#cBg').onclick=cityBgDlg;$('#cZones').onchange=cityOverlay;$('#czIn').onclick=()=>cityZoom(1.3);$('#czOut').onclick=()=>cityZoom(1/1.3);$('#czFit').onclick=cityFit;
+$('#cityP').addEventListener('click',e=>{const c=e.target.closest('[data-cs]');if(c){cSel=c.dataset.cs;const x=city.find(q=>q.id===cSel);
+  if(x){const[cx,cy]=x.k==='zone'?centroid(x.pts):[x.x,x.y],v=$('#cityV');cX=v.clientWidth/2-cx*CW*cZ;cY=v.clientHeight/2-cy*cH()*cZ}return renderCity()}
+ if(e.target.closest('[data-cback]')){cSel=null;return renderCity()}
+ const x=city.find(q=>q.id===cSel);if(!x)return;if(e.target.closest('[data-ced]'))cityEdit(x);
+ if(e.target.closest('[data-cdl]'))ask('Usunąć z mapy?',`„${esc(x.name||team(x.team).name)}” zniknie z mapy miasta.`).then(o=>{if(o){S.del('city/'+x.id);cSel=null;renderCity()}})});
+new ResizeObserver(()=>{if($('#t-city').classList.contains('on')){if(!cFitted)cityFit();else cityApply()}}).observe($('#cityV'));
+
 function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));if(!GM&&$('#t-adv').classList.contains('on'))tab('sheet');$('#role').textContent=GM?'Mistrz Gry':'gracz';$('#role').className='badge'+(GM?' gm':'');
  $('#userN').textContent=ME?.login||''}
 

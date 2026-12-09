@@ -389,6 +389,23 @@ function client(cookie, q = '') {
   p1.send({ op: 'put', coll: 'stash', id: 'v1', doc: { ...p1.cache.stash.v1, share: 'team', team: g1 } });
   await p2.wait(() => !p2.cache.stash?.v1, 'baza drużyny niewidoczna dla innej drużyny');
 
+  // ---- MG przygotowuje postać i oddaje ją graczowi ----
+  const p1uid = Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz1')[0];
+  gm.send({ op: 'put', coll: 'chars', id: 'cmg', doc: { name: 'Nowa od MG', attr: { Cialo: 'B', Refleks: 'B', Umysl: 'B', Psyche: 'B' } } });
+  await gm.wait(() => gm.cache.chars?.cmg, 'postać MG');
+  let n0 = p1.msgs.filter(m => m.op === 'err').length;
+  p1.send({ op: 'charOwner', game: gameId, char: 'cmg', user: p1uid });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > n0, 'gracz nie przejmie postaci sam');
+  gm.send({ op: 'assign', game: gameId, char: 'cmg', group: g1 });
+  gm.send({ op: 'charOwner', game: gameId, char: 'cmg', user: p1uid });
+  await p1.wait(() => p1.cache.chars?.cmg?.owner === p1uid, 'gracz dostał postać od MG');
+  assert.strictEqual(p1.cache.chars.cmg.group, g1, 'przekazana postać zostaje w drużynie');
+  p1.send({ op: 'put', coll: 'chars', id: 'cmg', doc: { ...p1.cache.chars.cmg, name: 'Moja od MG' } });
+  await gm.wait(() => gm.cache.chars?.cmg?.name === 'Moja od MG', 'nowy właściciel edytuje kartę');
+  n0 = gm.msgs.filter(m => m.op === 'err').length;
+  gm.send({ op: 'charOwner', game: gameId, char: 'cmg', user: 'obcy' });
+  await gm.wait(() => gm.msgs.filter(m => m.op === 'err').length > n0, 'nie można oddać postaci komuś spoza gry');
+
   // ---- pokaz strzelaniny (demo) ----
   const dr = await post('/api/demo', {});
   assert.strictEqual(dr.status, 200, 'demo się tworzy');

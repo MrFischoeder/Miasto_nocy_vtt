@@ -18,12 +18,22 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.game) throw new Error(j.error || 'Nie udało się uruchomić pokazu.');
       put({ game: j.game, toks: j.toks, as: 'gm', step: -1, run: 0, cap: '', auto: false });
-      location.href = '/';
-    } catch (e) { alert(e.message); b.forEach(x => { x.disabled = false; }); }
+      location.href = LINK ? '/demo' : '/';
+    } catch (e) { alert(e.message); if (LINK) location.href = '/'; b.forEach(x => { x.disabled = false; }); }
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-demo]'); if (b) { e.preventDefault(); start(); } });
 
+  // link do wysłania znajomym: /demo od razu zakłada pokaz – bez logowania i bez klikania
+  const LINK = location.pathname === '/demo';
   const D = get();
+  if (LINK && !D?.toks?.[D?.as]) {
+    const w = document.createElement('div');
+    w.className = 'demoWait';
+    w.innerHTML = '<h2>Miasto Nocy</h2><p>Przygotowuję pokaz strzelaniny…</p>';
+    document.body.append(w);
+    start();
+    return;
+  }
   if (!D || !D.toks?.[D.as]) return;
   const WHO = { gm: 'Mistrz Gry', p1: 'Ola – gra Kirą', p2: 'Bartek – gra Vexem' };
 

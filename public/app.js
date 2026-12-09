@@ -1575,10 +1575,13 @@ $('#invQ').addEventListener('input',renderInv);$('#invR').onclick=()=>GAME&&send
 $('#invL').addEventListener('click',e=>{const d=e.target.dataset;if(d.invu)send({op:'invite',game:GAME?.id,user:d.invu});if(d.uninv)send({op:'inviteDel',game:GAME?.id,user:d.uninv})});
 $('#memL').addEventListener('click',async e=>{const u=e.target.dataset.rm;if(u&&await ask('Usunąć gracza z gry?','Jego postacie wrócą do niego jako nieprzydzielone.'))send({op:'memberDel',game:GAME?.id,user:u})});
 function renderAssign(){if(!GM||!GAME){$('#asgL').innerHTML='';return}const tl=teamList();
- $('#asgL').innerHTML='<tr><th>Postać</th><th>Gracz</th><th>Rola</th><th>Drużyna</th></tr>'+chars.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.ownerLogin)}</td><td>${esc(c.role)}</td>
+ $('#asgL').innerHTML='<tr><th>Postać</th><th>Gracz</th><th>Rola</th><th>Drużyna</th></tr>'+chars.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${c.game&&c.game!==GAME.id?esc(c.ownerLogin):`<select data-own="${esc(c.id)}" title="Kto gra tą postacią – właściciel może ją edytować">${(members.some(m=>m.id===c.owner)?members:[...members,{id:c.owner,login:c.ownerLogin}]).map(m=>`<option value="${esc(m.id)}" ${m.id===c.owner?'selected':''}>${esc(m.login)}${m.gm?' (MG)':''}</option>`).join('')}</select>`}</td><td>${esc(c.role)}</td>
   <td>${c.game&&c.game!==GAME.id?`<span class="mut">w innej grze („${esc(c.gameName)}”)</span>`:`<select data-asg="${esc(c.id)}"><option value="">— nieprzydzielona —</option>${tl.map(t=>`<option value="${esc(t.id)}" ${c.game===GAME.id&&c.group===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`}</td></tr>`).join('')
   +(chars.length?'':'<tr><td colspan="4" class="mut">Brak postaci. Zaproś graczy – ich postacie pojawią się tutaj.</td></tr>')}
-$('#asgL').addEventListener('change',e=>{const id=e.target.dataset.asg;if(id)send({op:'assign',game:GAME?.id,char:id,group:e.target.value})});
+$('#asgL').addEventListener('change',async e=>{const d=e.target.dataset;if(d.asg)send({op:'assign',game:GAME?.id,char:d.asg,group:e.target.value});
+ if(d.own){const c=chars.find(x=>x.id===d.own),m=members.find(x=>x.id===e.target.value);if(!c||!m)return;
+  if(!await ask('Przekazać postać?',`<b>${esc(c.name)}</b> dostaje <b>${esc(m.login)}</b>${m.gm?'':' – od teraz to ten gracz edytuje kartę (MG dalej może ją zmieniać w swojej grze)'}.`)){renderAssign();return}
+  send({op:'charOwner',game:GAME?.id,char:c.id,user:m.id})}});
 $('#gName').addEventListener('change',()=>{const n=$('#gName').value.trim();if(n)send({op:'gameRename',game:GAME?.id,name:n})});
 $('#gDel').onclick=async()=>{if(await ask('Usunąć całą grę?',`„${esc(GAME?.name)}”: drużyny, mapy, świat i kronika znikną na zawsze. Postacie wrócą do graczy.`))send({op:'gameDelete',game:GAME?.id})};
 
@@ -2026,7 +2029,7 @@ let verT='';
  else if(tk){try{history.replaceState(null,'',location.pathname)}catch(e){}if(tk[1]==='reset')resetT=tk[2];else verT=tk[2]}
  else if(MSG[h]){setTimeout(()=>{if(h.startsWith('blad'))$('#authE').textContent=MSG[h];toast(MSG[h])},50);try{history.replaceState(null,'',location.pathname)}catch(e){}}
  else if(h==='nowe-konto'){try{history.replaceState(null,'',location.pathname)}catch(e){}}}
-if(DEMO){wantGame=DEMO.game;document.documentElement.dataset.pokaz='1';connect()}else if(verT)verifyLink(verT);else showAuth();
+if(DEMO){wantGame=DEMO.game;document.documentElement.dataset.pokaz='1';connect()}else if(location.pathname==='/demo'){/* demo.js zakłada pokaz */}else if(verT)verifyLink(verT);else showAuth();
 // link z listu otwarty w karcie, w której gra już działa – zmienia się tylko #, więc przeładuj
 addEventListener('hashchange',()=>{if(/^#(potwierdz|reset)=/.test(location.hash))location.reload()});
 /* ---------- pojazdy i miejscówki: wytrzymałość, pancerz, bagażniki i schowki ----------

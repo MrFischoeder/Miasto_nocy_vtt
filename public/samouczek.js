@@ -12,6 +12,10 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-09-postacie-mg', date: '2026-12-09', who: 'mg', t: 'MG tworzy postacie i oddaje je graczom', show: { tab: 'camp', sel: '#asgL' },
+      h: `<p>W <b>Kampania → Przydział postaci do drużyn</b> jest nowa kolumna <b>Gracz</b>. MG może przygotować postać sam (+ nowa postać), przydzielić ją do drużyny i wybrać, który gracz nią gra. Gracz od razu dostaje kartę i może ją edytować.</p>` },
+    { id: '2026-12-09-demo-link', date: '2026-12-09', who: 'all', t: 'Link do pokazu: /demo',
+      h: `<p>Pokaz strzelaniny ma stały adres: <b>https://miastonocy.terminalzero.uk/demo</b>. Wyślij go znajomym – pokaz włącza się od razu, bez logowania i zakładania konta.</p>` },
     { id: '2026-12-09-pokaz', date: '2026-12-09', who: 'all', t: 'Pokaz strzelaniny oczami MG i graczy', show: { sel: '[data-demo]' },
       h: `<p>Nowy przycisk <b>▶ Pokaz strzelaniny</b> (na ekranie logowania, w lobby i w menu ☰) uruchamia pokazową walkę – bez zakładania konta.</p>
         <ul><li>Program sam rozgrywa zasadzkę w dokach: Kira i Vex kontra trzej Szczurzy gangsterzy i snajper ukryty we mgle. Każdy krok ma krótki opis, co się dzieje i dlaczego.</li>
@@ -152,6 +156,11 @@
         <ul><li><b>+ drużyna</b> dodaje drużynę, „Dzień kampanii” trzyma oś czasu.</li>
         <li>W „Przydział postaci do drużyn” wybierasz drużynę każdej postaci – gracz widzi tylko swoją drużynę.</li>
         <li>Drużynę, którą oglądasz, zmieniasz w górnym pasku 👥.</li></ul>` },
+      { t: 'Postacie przygotowane przez MG', img: 'kampania', show: { tab: 'camp', sel: '#asgL' }, h: `<p>Możesz sam przygotować postacie dla graczy – na przykład gotową drużynę na jednostrzał albo postać dla kogoś, kto dopiero dołącza.</p>
+        <ol><li>W zakładce <b>Karta postaci</b> kliknij <b>+ nowa postać</b> i wypełnij kartę (kreator albo pusta karta).</li>
+        <li>W <b>Kampania → Przydział postaci do drużyn</b> wybierz jej <b>drużynę</b>.</li>
+        <li>W kolumnie <b>Gracz</b> wybierz, kto nią gra, i potwierdź. Od tej chwili gracz widzi ją u siebie i sam edytuje kartę – ty jako MG dalej możesz ją zmieniać w swojej grze.</li></ol>
+        <p>Tak samo przeniesiesz postać z tej gry na innego gracza, np. gdy ktoś przejmuje postać kolegi.</p>` },
       { t: 'Mapa sceny', img: 'mapa-mg', show: { tab: 'scene', open: 'details.mgtools', sel: '#mapBg' }, h: `<p>Narzędzia MG są pod mapą, w „🛠 Narzędzia MG”.</p>
         <ul><li><b>🖼 tło i siatka</b> – własny obrazek (do 10 MB), liczba pól, metry na pole.</li>
         <li>Pędzle: <b>osłona częściowa</b>, <b>pełna</b>, <b>ściana</b>, <b>zagrożenie</b> – walka sama liczy z nich osłonę i linię strzału.</li>

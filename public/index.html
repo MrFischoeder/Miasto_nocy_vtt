@@ -557,6 +557,7 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
 :root[data-theme=prosty] label.tgl span{border-radius:6px;background:#fff;color:var(--ink)}
 :root[data-theme=prosty] label.tgl input:checked+span{background:#dde8f7;border-color:var(--acc)}
 /* pokaz strzelaniny (demo.js) */
+.demoWait{position:fixed;inset:0;display:grid;place-content:center;text-align:center;z-index:950;background:var(--bg,#05030b);color:var(--ink,#eee)}
 button.tutbig.demob{margin-top:8px}
 #demoBar{position:fixed;left:50%;bottom:var(--dbB,10px);transform:translateX(-50%);z-index:900;width:min(760px,calc(100vw - 20px));background:var(--pan,#111);color:var(--ink,#eee);border:1px solid var(--acc,#ff2a6d);box-shadow:0 0 18px rgba(0,0,0,.6);padding:8px 10px;border-radius:8px;font-size:14px}
 #demoBar .dbh,#demoBar .dbb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -1061,7 +1062,8 @@ button.tutbig.demob{margin-top:8px}
   </div>
   <div class="card gmonly" style="margin-top:18px">
     <h2>Przydział postaci do drużyn</h2>
-    <p class="mut">Widzisz postacie graczy tej gry i swoje. Postać przydzielona do drużyny daje graczowi dostęp do jej mapy, dziennika i wpisów świata widocznych dla tej drużyny.</p>
+    <p class="mut">Widzisz postacie graczy tej gry i swoje. Postać przydzielona do drużyny daje graczowi dostęp do jej mapy, dziennika i wpisów świata widocznych dla tej drużyny.
+      Postać możesz też przygotować sam (Karta postaci → + nowa postać) i w kolumnie <b>Gracz</b> oddać ją wybranemu graczowi – od tej chwili to on ją prowadzi.</p>
     <div class="scroll"><table id="asgL"></table></div>
   </div>
   <div class="card" style="margin-top:18px" id="fxCard">

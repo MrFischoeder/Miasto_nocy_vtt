@@ -420,7 +420,7 @@ async function api(req, res, p) {
 }
 
 function serveStatic(req, res, p) {
-  if (p === '/') p = '/index.html';
+  if (p === '/' || p === '/demo') p = '/index.html'; // /demo: link do pokazu strzelaniny bez logowania
   const file = path.join(PUBLIC, path.normalize(p).replace(/^[/\\]+/, ''));
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(404); return res.end(); }
   fs.readFile(file, (e, buf) => {
@@ -1162,7 +1162,7 @@ function handle(ws, m) {
   const g = db.games[m.game || ws.game];
   if (!g) return fail(ws, 'Nie ma takiej gry.');
   if (g.gm !== uid) return fail(ws, 'To może zrobić tylko MG tej gry.');
-  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'catBulk'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
+  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
   switch (m.op) {
     case 'gameRename': {
       const name = str(m.name, 60);
@@ -1242,6 +1242,20 @@ function handle(ws, m) {
       save();
       for (const c of clients) if (c.game === g.id && c.uid === u) kick(c, 'MG usunął cię z gry.');
       resnapGame(g); lobbyFor(u); usersToGm(g);
+      return;
+    }
+    case 'charOwner': {
+      // MG oddaje postać graczowi (np. przygotował ją sam) albo przenosi postać tej gry na innego gracza
+      const cid = String(m.char || ''), c = db.chars[cid], to = String(m.user || '');
+      if (!c) return fail(ws, 'Nie ma takiej postaci.');
+      if (c.game ? c.game !== g.id : c.owner !== uid) return fail(ws, 'Możesz przekazać tylko swoją postać albo postać z tej gry.');
+      if (!isMember(g, to)) return fail(ws, 'Ten gracz nie gra w tej grze.');
+      if (c.owner === to) return;
+      if (Object.values(db.chars).filter(x => x.owner === to).length >= MAX_CHARS) return fail(ws, 'Ten gracz ma już limit postaci.');
+      const was = c.owner;
+      c.owner = to; save();
+      broadcastChar(cid); resnapGame(g); lobbyFor(was); lobbyFor(to);
+      for (const x of clients) if (x.uid === to && to !== uid) send(x, { op: 'note', msg: `MG przekazał ci postać: ${c.data?.name || 'bez imienia'}.` });
       return;
     }
     case 'assign': {

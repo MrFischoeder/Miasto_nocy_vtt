@@ -19,7 +19,9 @@
     "mag": 8,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 0.6
    },
    "eff": "bardzo łatwy do ukrycia (+1 przy ukrywaniu broni)",
    "desc": "Lekka broń krótka – łatwo ją ukryć pod kurtką, nie zwraca uwagi ochrony w lepszych dzielnicach. Podstawa ulicznego arsenału."
@@ -40,7 +42,9 @@
     "mag": 15,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 5,
+    "wt": 0.9
    },
    "eff": "standard ochrony i taksówkarzy",
    "desc": "Lekka broń krótka – łatwo ją ukryć pod kurtką, nie zwraca uwagi ochrony w lepszych dzielnicach. Podstawa ulicznego arsenału."
@@ -61,7 +65,9 @@
     "mag": 20,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 1.1
    },
    "eff": "tryb serii",
    "desc": "Lekka broń krótka – łatwo ją ukryć pod kurtką, nie zwraca uwagi ochrony w lepszych dzielnicach. Podstawa ulicznego arsenału."
@@ -82,7 +88,9 @@
     "mag": 6,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 6,
+    "wt": 1.3
    },
    "eff": "nie zacina się; przeładowanie trwa dłużej (cała akcja)",
    "desc": "Duży kaliber w jednej ręce. Głośne, z mocnym odrzutem, ale jeden celny strzał potrafi zakończyć rozmowę."
@@ -103,7 +111,9 @@
     "mag": 10,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 1.2
    },
    "desc": "Duży kaliber w jednej ręce. Głośne, z mocnym odrzutem, ale jeden celny strzał potrafi zakończyć rozmowę."
   },
@@ -123,7 +133,9 @@
     "mag": 7,
     "am": -1,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 2
    },
    "eff": "przebija lekkie osłony; odrzut – bez Atletyki 2 nie strzelasz dwa razy w rundzie",
    "desc": "Duży kaliber w jednej ręce. Głośne, z mocnym odrzutem, ale jeden celny strzał potrafi zakończyć rozmowę."
@@ -144,7 +156,9 @@
     "mag": 30,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 2.6
    },
    "desc": "Krótka broń samoczynna do walki w budynkach i z samochodu. Dużo ołowiu na krótkim dystansie."
   },
@@ -164,7 +178,9 @@
     "mag": 40,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 2.2
    },
    "eff": "magazynek kończy się błyskawicznie",
    "desc": "Krótka broń samoczynna do walki w budynkach i z samochodu. Dużo ołowiu na krótkim dystansie."
@@ -185,7 +201,9 @@
     "mag": 30,
     "am": -1,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 2.8
    },
    "eff": "amunicja przeciwpancerna w standardzie",
    "desc": "Krótka broń samoczynna do walki w budynkach i z samochodu. Dużo ołowiu na krótkim dystansie."
@@ -206,7 +224,9 @@
     "mag": 6,
     "am": 0,
     "light": 0,
-    "sg": 1
+    "sg": 1,
+    "rel": 5,
+    "wt": 3.4
    },
    "eff": "śrut",
    "desc": "Śrut albo ciężki pocisk. Na bliski dystans nic nie robi większego wrażenia; zasięg nie daje kar przy śrucie."
@@ -227,7 +247,9 @@
     "mag": 10,
     "am": 0,
     "light": 0,
-    "sg": 1
+    "sg": 1,
+    "rel": 3,
+    "wt": 5.5
    },
    "eff": "śrut; magazynek bębnowy",
    "desc": "Śrut albo ciężki pocisk. Na bliski dystans nic nie robi większego wrażenia; zasięg nie daje kar przy śrucie."
@@ -248,7 +270,9 @@
     "mag": 2,
     "am": 0,
     "light": 1,
-    "sg": 1
+    "sg": 1,
+    "rel": 5,
+    "wt": 2.2
    },
    "eff": "da się ukryć pod płaszczem; dwa strzały i przeładowanie",
    "desc": "Śrut albo ciężki pocisk. Na bliski dystans nic nie robi większego wrażenia; zasięg nie daje kar przy śrucie."
@@ -269,7 +293,9 @@
     "mag": 30,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 3
    },
    "eff": "krótka lufa – dobry w budynkach",
    "desc": "Broń wojskowa i ochrony korporacyjnej. Celna na średni dystans, z ogniem ciągłym."
@@ -290,7 +316,9 @@
     "mag": 30,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 3.6
    },
    "desc": "Broń wojskowa i ochrony korporacyjnej. Celna na średni dystans, z ogniem ciągłym."
   },
@@ -310,7 +338,9 @@
     "mag": 20,
     "am": -1,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 4.4
    },
    "eff": "cięższy nabój, przebija lekkie osłony",
    "desc": "Broń wojskowa i ochrony korporacyjnej. Celna na średni dystans, z ogniem ciągłym."
@@ -331,7 +361,9 @@
     "mag": 5,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 6.5
    },
    "eff": "z lunetą",
    "desc": "Broń dalekiego zasięgu z optyką. Wymaga przygotowania stanowiska; w ciasnych pomieszczeniach bezużyteczna."
@@ -352,7 +384,9 @@
     "mag": 10,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 5.5
    },
    "eff": "półautomat z lunetą",
    "desc": "Broń dalekiego zasięgu z optyką. Wymaga przygotowania stanowiska; w ciasnych pomieszczeniach bezużyteczna."
@@ -373,7 +407,9 @@
     "mag": 5,
     "am": -2,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 13
    },
    "eff": "przebija ściany i karoserie; tylko z dwójnogu albo podparcia",
    "desc": "Broń dalekiego zasięgu z optyką. Wymaga przygotowania stanowiska; w ciasnych pomieszczeniach bezużyteczna."
@@ -394,7 +430,9 @@
     "mag": 100,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 8
    },
    "eff": "ciężki, zwykle z dwójnogiem",
    "desc": "Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny."
@@ -415,7 +453,9 @@
     "mag": 6,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 4,
+    "wt": 6
    },
    "eff": "pocisk wybucha w polu trafienia i na sąsiednich (obr. −1 obok)",
    "desc": "Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny."
@@ -436,7 +476,9 @@
     "mag": 10,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 2,
+    "wt": 18
    },
    "eff": "podpala: cel płonie (obr. 1 co rundę, aż ugasi akcją); zbiornik może wybuchnąć przy trafieniu krytycznym w plecy",
    "desc": "Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny."
@@ -457,10 +499,104 @@
     "mag": 1,
     "am": -2,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 7
    },
    "eff": "wybuch na polu trafienia i sąsiednich; skuteczna przeciw pojazdom",
    "desc": "Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny."
+  },
+  {
+   "n": "Kolos KMO – karabin maszynowy",
+   "cat": "Broń",
+   "fam": "Broń ciężka",
+   "kind": "weapon",
+   "price": 12000,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 15,
+    "rof": 6,
+    "mag": 100,
+    "am": -1,
+    "light": 0,
+    "sg": 0,
+    "rel": 4,
+    "wt": 11
+   },
+   "eff": "karabin maszynowy ogólnego przeznaczenia; z dwójnogu albo podstawy, inaczej −2",
+   "desc": "Broń z wojskowych magazynów – ciężka i pewna. Na ulicy rzadkość, w strefach walk korporacji codzienność."
+  },
+  {
+   "n": "Szerszeń – granatnik podwieszany",
+   "cat": "Broń",
+   "fam": "Broń ciężka",
+   "kind": "weapon",
+   "price": 2500,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 8,
+    "rof": 1,
+    "mag": 1,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 4,
+    "wt": 1.5
+   },
+   "eff": "montowany pod lufą karabinu; wybuch na polu trafienia i sąsiednich (obr. −1 obok)",
+   "desc": "Broń z wojskowych magazynów – ciężka i pewna. Na ulicy rzadkość, w strefach walk korporacji codzienność."
+  },
+  {
+   "n": "Żubr M – karabin myśliwski",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 1500,
+   "where": "sklep",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 2,
+    "r": 15,
+    "rof": 1,
+    "mag": 5,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 3.8
+   },
+   "eff": "legalny z licencją; powtarzalny – jeden strzał na rundę",
+   "desc": "Broń wojskowa i ochrony korporacyjnej. Celna na średni dystans, z ogniem ciągłym."
+  },
+  {
+   "n": "Tarcza SR – karabin samopowtarzalny",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 3200,
+   "where": "czarny rynek",
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 14,
+    "rof": 2,
+    "mag": 20,
+    "am": -1,
+    "light": 0,
+    "sg": 0,
+    "rel": 4,
+    "wt": 4.8
+   },
+   "eff": "nabój pełnej mocy – celny i ciężki",
+   "desc": "Broń z wojskowych magazynów – ciężka i pewna. Na ulicy rzadkość, w strefach walk korporacji codzienność."
   },
   {
    "n": "Iskra SP – pistolet smart",
@@ -478,7 +614,10 @@
     "mag": 16,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 1.1,
+    "smart": 1
    },
    "eff": "z sprzęgiem broni smart pociski omijają osłony częściowe (cel nie ma premii z osłony)",
    "desc": "Broń z modułem naprowadzania. Pełny efekt tylko z sprzęgiem broni smart (wszczep) albo rękawicą sterującą."
@@ -499,7 +638,10 @@
     "mag": 40,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 3,
+    "smart": 1
    },
    "eff": "z sprzęgiem broni smart pociski omijają osłony częściowe",
    "desc": "Broń z modułem naprowadzania. Pełny efekt tylko z sprzęgiem broni smart (wszczep) albo rękawicą sterującą."
@@ -520,7 +662,10 @@
     "mag": 20,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 3,
+    "wt": 4.5,
+    "smart": 1
    },
    "eff": "z sprzęgiem broni smart pociski omijają osłony częściowe; namierza cel przez dym",
    "desc": "Broń z modułem naprowadzania. Pełny efekt tylko z sprzęgiem broni smart (wszczep) albo rękawicą sterującą."
@@ -541,7 +686,9 @@
     "mag": 0,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.3
    },
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
   },
@@ -561,7 +708,9 @@
     "mag": 0,
     "am": 0,
     "light": 1,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.6
    },
    "eff": "składa się do kieszeni",
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
@@ -582,7 +731,9 @@
     "mag": 0,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.8
    },
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
   },
@@ -602,7 +753,9 @@
     "mag": 0,
     "am": 1,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 1.2
    },
    "eff": "obuch",
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
@@ -623,7 +776,9 @@
     "mag": 0,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 1.1
    },
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
   },
@@ -643,7 +798,9 @@
     "mag": 0,
     "am": -2,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.5
    },
    "eff": "krawędź o grubości cząsteczki – tnie pancerz",
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
@@ -664,7 +821,9 @@
     "mag": 0,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.7
    },
    "eff": "trafienie: cel testuje Wytrzymałość albo traci następną akcję",
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
@@ -685,7 +844,9 @@
     "mag": 0,
     "am": 1,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 6
    },
    "eff": "ciężki – wymaga Impetu 2",
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
@@ -706,7 +867,9 @@
     "mag": 3,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.6
    },
    "desc": "Broń miotana i ładunki. Rzut testuje Sprawność, zasięg zależy od siły ramienia."
   },
@@ -726,7 +889,9 @@
     "mag": 1,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.4
    },
    "eff": "wybuch na polu trafienia i sąsiednich (obr. −1 obok)",
    "desc": "Broń miotana i ładunki. Rzut testuje Sprawność, zasięg zależy od siły ramienia."
@@ -747,7 +912,9 @@
     "mag": 1,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.4
    },
    "eff": "oślepia i ogłusza: cele w polu i obok tracą następną akcję (test Wytrzymałości, by tego uniknąć)",
    "desc": "Broń miotana i ładunki. Rzut testuje Sprawność, zasięg zależy od siły ramienia."
@@ -768,7 +935,9 @@
     "mag": 1,
     "am": 0,
     "light": 0,
-    "sg": 0
+    "sg": 0,
+    "rel": 0,
+    "wt": 0.5
    },
    "eff": "wyłącza elektronikę na 1 rundę; wszczepy celów w zasięgu – test Techniki albo nie działają przez rundę",
    "desc": "Broń miotana i ładunki. Rzut testuje Sprawność, zasięg zależy od siły ramienia."

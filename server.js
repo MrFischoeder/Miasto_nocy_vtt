@@ -524,7 +524,18 @@ function cleanCat(d, g) {
     desc: str(d.desc, 6000), kind: CAT_KINDS.includes(d.kind) ? d.kind : 'item', hid: !!d.hid, t: +d.t || Date.now(),
     img: FILE_ID.test(d.img || '') && g?.files?.[d.img] ? d.img : '', ix: g?.files?.[d.img]?.ext || '' };
   if (d.w && typeof d.w === 'object') o.w = { k: ['gun', 'melee', 'throw'].includes(d.w.k) ? d.w.k : 'melee', d: n(d.w.d, 0, 20), c: n(d.w.c, 0, 20), r: n(d.w.r, 0, 200),
-    rof: n(d.w.rof, 0, 20), mag: n(d.w.mag, 0, 500), am: n(d.w.am, -5, 5), light: d.w.light ? 1 : 0, sg: d.w.sg ? 1 : 0 };
+    rof: n(d.w.rof, 0, 20), mag: n(d.w.mag, 0, 500), am: n(d.w.am, -5, 5), light: d.w.light ? 1 : 0, sg: d.w.sg ? 1 : 0,
+    rel: n(d.w.rel, 0, 10), wt: Math.max(0, Math.min(200, Math.round((+d.w.wt || 0) * 10) / 10)), smart: d.w.smart ? 1 : 0 };
+  // wszczep w walce: premie do ataku (gun – broń palna, smart – tylko broń smart, snipe – daleki strzał, melee, light – zdejmuje karę
+  // za ciemność) i trwałe przesunięcia cech (attr); liczone automatycznie przy rzutach
+  if (d.cm && typeof d.cm === 'object') {
+    const c = { gun: n(d.cm.gun, 0, 3), smart: n(d.cm.smart, 0, 3), snipe: n(d.cm.snipe, 0, 3), melee: n(d.cm.melee, 0, 3), light: n(d.cm.light, 0, 2) };
+    const at = Object.fromEntries(Object.entries(d.cm.attr && typeof d.cm.attr === 'object' ? d.cm.attr : {})
+      .filter(([k]) => ['Cialo', 'Refleks', 'Umysl', 'Psyche'].includes(k)).map(([k, v]) => [k, n(v, -2, 2)]).filter(([, v]) => v));
+    if (Object.keys(at).length) c.attr = at;
+    for (const k of Object.keys(c)) if (!c[k]) delete c[k];
+    if (Object.keys(c).length) o.cm = c;
+  }
   if (d.ar && typeof d.ar === 'object') o.ar = { h: n(d.ar.h, 0, 10), t: n(d.ar.t, 0, 10), a: n(d.ar.a, 0, 10), l: n(d.ar.l, 0, 10) };
   if (d.fx && typeof d.fx === 'object') {
     // działanie dragów i leków: czasy w sekundach gry, modyfikatory w poziomach kości
@@ -586,7 +597,7 @@ function catalogPacks() {
     for (const n of names) {
       try {
         const j = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'));
-        if (Array.isArray(j.items)) out.push({ key: tag + n, dir, items: j.items });
+        if (Array.isArray(j.items)) out.push({ key: tag + n, dir, items: j.items, ver: crypto.createHash('sha1').update(JSON.stringify(j.items)).digest('hex').slice(0, 12) });
       } catch (e) { console.error('Pakiet katalogu', n, e.message); }
     }
   };
@@ -597,9 +608,23 @@ function catalogPacks() {
 function seedCatalog(g, packs = catalogPacks()) {
   const done = g.catPacks ??= {}, store = g.colls.cat ??= {}, files = g.files ??= {};
   let added = 0;
+  let upd = 0;
   for (const pk of packs) {
-    if (done[pk.key]) continue;
-    const have = new Set(Object.values(store).map(e => (e.cat || '') + '|' + e.n)), up = {};
+    if (done[pk.key] === pk.ver) continue;
+    const byName = new Map(Object.values(store).map(e => [(e.cat || '') + '|' + e.n, e]));
+    const have = new Set(byName.keys()), up = {};
+    // nowa wersja pakietu, który gra już ma: uzupełnij istniejące pozycje o NOWE pola (np. niezawodność, waga broni,
+    // premie wszczepów), nie ruszając tego, co MG zmienił; brakujące pozycje dopisz niżej jak zwykle
+    if (done[pk.key]) for (const it of pk.items) {
+      const e = it && byName.get((it.cat || 'Inne') + '|' + (it.n || 'Pozycja')); if (!e) continue;
+      const clean = cleanCat({ ...it, img: '' }, g); let ch = false;
+      for (const k of ['w', 'ar', 'cm']) {
+        if (!clean[k]) continue;
+        if (!e[k]) { if (k === 'cm') { e[k] = clean[k]; ch = true; } continue; }
+        for (const [kk, vv] of Object.entries(clean[k])) if (e[k][kk] === undefined) { e[k][kk] = vv; ch = true; }
+      }
+      if (ch) upd++;
+    }
     pk.items.forEach((it, i) => {
       if (!it || typeof it !== 'object' || Object.keys(store).length >= CAT_CAP) return;
       const d = { ...it, t: Date.now() + i };
@@ -623,9 +648,9 @@ function seedCatalog(g, packs = catalogPacks()) {
       } else delete d.img;
       store[rid()] = cleanCat(d, g); added++;
     });
-    done[pk.key] = true;
+    done[pk.key] = pk.ver;
   }
-  if (added) console.log(`Gra „${g.name}”: dopisano do katalogu ${added} pozycji z pakietów.`);
+  if (added || upd) console.log(`Gra „${g.name}”: katalog z pakietów – nowe pozycje ${added}, uzupełnione ${upd}.`);
   save();
   return added;
 }

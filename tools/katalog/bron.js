@@ -1,5 +1,6 @@
 // Pakiet „Broń i pancerze” – własne, fikcyjne modele (marki wymyślone dla Miasta Nocy), statystyki w skali zasad grupy:
-// obr. 1–4, próg krytyczny (niżej = łatwiej o krytyk), zasięg w polach, szybkostrzelność, magazynek, mod. pancerza.
+// obr. 1–4, próg krytyczny (niżej = łatwiej o krytyk), zasięg w polach, szybkostrzelność, magazynek, mod. pancerza,
+// niezawodność (rel – jak w Twilight 2000: każda „1” po forsowaniu ataku obniża ją o 1, przy 0 broń jest uszkodzona) i waga w kg.
 // Wynik: public/katalog/bron-i-pancerze.katalog.json. Uruchom: node tools/katalog/bron.js
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -17,6 +18,7 @@ const D = {
   strz: 'Śrut albo ciężki pocisk. Na bliski dystans nic nie robi większego wrażenia; zasięg nie daje kar przy śrucie.',
   kar: 'Broń wojskowa i ochrony korporacyjnej. Celna na średni dystans, z ogniem ciągłym.',
   wyb: 'Broń dalekiego zasięgu z optyką. Wymaga przygotowania stanowiska; w ciasnych pomieszczeniach bezużyteczna.',
+  wojsk: 'Broń z wojskowych magazynów – ciężka i pewna. Na ulicy rzadkość, w strefach walk korporacji codzienność.',
   ciezka: 'Sprzęt, za który w większości dzielnic przyjeżdża NCPD w pancernych wozach. Ciężki, głośny, nielegalny.',
   smart: 'Broń z modułem naprowadzania. Pełny efekt tylko z sprzęgiem broni smart (wszczep) albo rękawicą sterującą.',
   bial: 'Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu.',
@@ -51,6 +53,11 @@ W('Broń ciężka', 'Młot LKM – lekki karabin maszynowy', 8000, 'czarny rynek
 W('Broń ciężka', 'Grad GL – granatnik', 6000, 'czarny rynek', { d: 3, c: 3, r: 10, rof: 1, mag: 6 }, 'pocisk wybucha w polu trafienia i na sąsiednich (obr. −1 obok)', D.ciezka);
 W('Broń ciężka', 'Pochodnia – miotacz ognia', 5500, 'czarny rynek', { d: 2, c: 2, r: 2, rof: 1, mag: 10 }, 'podpala: cel płonie (obr. 1 co rundę, aż ugasi akcją); zbiornik może wybuchnąć przy trafieniu krytycznym w plecy', D.ciezka);
 W('Broń ciężka', 'Bazylika RPG – wyrzutnia rakiet', 15000, 'czarny rynek', { d: 4, c: 2, r: 15, rof: 1, mag: 1, am: -2 }, 'wybuch na polu trafienia i sąsiednich; skuteczna przeciw pojazdom', D.ciezka);
+W('Broń ciężka', 'Kolos KMO – karabin maszynowy', 12000, 'czarny rynek', { d: 3, c: 3, r: 15, rof: 6, mag: 100, am: -1 }, 'karabin maszynowy ogólnego przeznaczenia; z dwójnogu albo podstawy, inaczej −2', D.wojsk);
+W('Broń ciężka', 'Szerszeń – granatnik podwieszany', 2500, 'czarny rynek', { d: 3, c: 3, r: 8, rof: 1, mag: 1 }, 'montowany pod lufą karabinu; wybuch na polu trafienia i sąsiednich (obr. −1 obok)', D.wojsk);
+// ---- karabiny wojskowe i myśliwskie
+W('Karabiny', 'Żubr M – karabin myśliwski', 1500, 'sklep', { d: 3, c: 2, r: 15, rof: 1, mag: 5 }, 'legalny z licencją; powtarzalny – jeden strzał na rundę', D.kar);
+W('Karabiny', 'Tarcza SR – karabin samopowtarzalny', 3200, 'czarny rynek', { d: 3, c: 3, r: 14, rof: 2, mag: 20, am: -1 }, 'nabój pełnej mocy – celny i ciężki', D.wojsk);
 // ---- broń smart
 W('Broń smart', 'Iskra SP – pistolet smart', 1600, 'czarny rynek', { d: 1, c: 3, r: 5, rof: 2, mag: 16, light: 1 }, 'z sprzęgiem broni smart pociski omijają osłony częściowe (cel nie ma premii z osłony)', D.smart);
 W('Broń smart', 'Rój-S – pistolet maszynowy smart', 3200, 'czarny rynek', { d: 1, c: 3, r: 6, rof: 5, mag: 40, light: 1 }, 'z sprzęgiem broni smart pociski omijają osłony częściowe', D.smart);
@@ -90,8 +97,27 @@ A('Pancerze ciężkie', 'Ciężki pancerz', 6000, 'czarny rynek', { h: 2, t: 3, 
 A('Pancerze ciężkie', 'Pancerz szturmowy z serwami', 18000, 'czarny rynek', { h: 3, t: 4, a: 3, l: 3 }, 'serwomotory: bez kar do ruchu, ale wymaga zasilania (8 h); bez zasilania −2 do Atletyki i Szybkości', P);
 I('Pancerz', 'Tarcze', 'Tarcza balistyczna', 1500, 'czarny rynek', 'zajmuje rękę; daje osłonę częściową od przodu', { kind: 'item' });
 
+// niezawodność i waga (kg) – nazwa → [rel, waga]; broń biała i miotana nie zużywa się jak palna (rel 0)
+const RW = {
+  'Vesta P9': [4, 0.6], 'Kordon 10': [5, 0.9], 'Sarna Twin': [3, 1.1], 'Grom .44': [6, 1.3], 'Ferrum H12': [4, 1.2], 'Kowadło .50': [3, 2],
+  'Osa M5': [4, 2.6], 'Rój SMG-40': [3, 2.2], 'Wilk PDW': [4, 2.8], 'Taran 12': [5, 3.4], 'Burza AS-12': [3, 5.5], 'Obrzyn': [5, 2.2],
+  'Stal K-5': [4, 3], 'Bastion AR-7': [4, 3.6], 'Huragan BR': [4, 4.4], 'Żubr M': [5, 3.8], 'Tarcza SR': [4, 4.8],
+  'Sokół L-308': [4, 6.5], 'Kruk DMR': [4, 5.5], 'Igła .50': [3, 13],
+  'Młot LKM': [3, 8], 'Kolos KMO': [4, 11], 'Grad GL': [4, 6], 'Szerszeń': [4, 1.5], 'Pochodnia': [2, 18], 'Bazylika RPG': [3, 7],
+  'Iskra SP': [3, 1.1], 'Rój-S': [3, 3], 'Sowa SR': [3, 4.5],
+  'Nóż bojowy': [0, 0.3], 'Pałka teleskopowa': [0, 0.6], 'Maczeta': [0, 0.8], 'Kij bejsbolowy / łom': [0, 1.2], 'Katana z kompozytu': [0, 1.1],
+  'Monoostrze': [0, 0.5], 'Pałka paraliżująca': [0, 0.7], 'Młot udarowy': [0, 6], 'Noże do rzucania (3 szt.)': [0, 0.6],
+  'Granat odłamkowy': [0, 0.4], 'Granat błyskowo-hukowy': [0, 0.4], 'Granat EMP': [0, 0.5],
+};
+for (const it of items) if (it.w) {
+  const k = Object.keys(RW).find(x => it.n === x || it.n.startsWith(x + ' '));
+  if (!k) throw new Error('brak niezawodności i wagi dla: ' + it.n);
+  [it.w.rel, it.w.wt] = RW[k];
+  if (it.fam === 'Broń smart') it.w.smart = 1;
+}
+
 fs.writeFileSync(OUT, JSON.stringify({ format: 'miasto-nocy-katalog', v: 1, name: 'Broń i pancerze', items }, null, 1));
 const idx = path.join(path.dirname(OUT), 'index.json'), list = JSON.parse(fs.readFileSync(idx, 'utf8')).filter(x => x.file !== path.basename(OUT));
-list.unshift({ file: path.basename(OUT), name: 'Broń i pancerze (własne modele, statystyki na zasady grupy)', n: items.length });
+list.unshift({ file: path.basename(OUT), name: 'Broń i pancerze (własne modele, statystyki na zasady grupy, niezawodność jak w Twilight 2000)', n: items.length });
 fs.writeFileSync(idx, '[\n' + list.map(x => ' ' + JSON.stringify(x)).join(',\n') + '\n]\n');
 console.log(`${items.length} pozycji → ${OUT}`);

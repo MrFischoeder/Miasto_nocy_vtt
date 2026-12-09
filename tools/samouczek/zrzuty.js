@@ -25,7 +25,11 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
   const kw = await conn(ks), vw = await conn(vs);
   kw.s({ op: 'put', coll: 'chars', id: 'kira', doc: { name: 'Kira „Brzytwa”', role: 'Solo', color: '#ff2a6d', attr: { Cialo: 'B', Refleks: 'A', Umysl: 'C', Psyche: 'B' },
     skills: { Strzelanie: 'A', 'Walka Wręcz': 'B', Atletyka: 'C', Szybkość: 'C', Percepcja: 'C', Opanowanie: 'C', Wytrzymałość: 'D' }, talents: [{ name: 'Zimna krew', lvl: 1, skill: 'Opanowanie' }],
-    cyber: [{ name: 'Cyberoko z celownikiem', p: 2 }, { name: 'Wzmocnione odruchy', p: 3 }], items: [], dmg: 1, stress: 1, cash: 4200, rep: 2, xp: 14, cufPen: 0, gear: '', notes: '' } });
+    cyber: [{ name: 'Smart Weapon Interface – sprzęg broni smart', p: 2 }, { name: 'NightVision – wzmacniacz światła', p: 1 }], items: [], dmg: 1,
+    cb: { sel: 0, ar: { h: 0, t: 2, a: 1, l: 0 }, w: [
+      { n: 'Sowa SR – karabin smart', k: 'gun', d: 2, c: 3, r: 14, rof: 3, mag: 20, a: 14, mags: 2, am: 0, light: 0, sg: 0, rel: 2, relM: 3, wt: 4.5, smart: 1 },
+      { n: 'Ferrum H12 – ciężki pistolet', k: 'gun', d: 2, c: 3, r: 4, rof: 2, mag: 10, a: 10, mags: 1, am: 0, light: 1, sg: 0, rel: 4, relM: 4, wt: 1.2 },
+      { n: 'Katana z kompozytu', k: 'melee', d: 2, c: 2, r: 0, rof: 0, mag: 0, a: 0, mags: 0, am: 0, light: 0, sg: 0, wt: 1.1 }] }, stress: 1, cash: 4200, rep: 2, xp: 14, cufPen: 0, gear: '', notes: '' } });
   vw.s({ op: 'put', coll: 'chars', id: 'vex', doc: { name: 'Vex', role: 'Netrunner', color: '#05d9e8', attr: { Cialo: 'C', Refleks: 'B', Umysl: 'A', Psyche: 'B' },
     skills: { Technika: 'A', Wiedza: 'B', Sprawność: 'C', Charyzma: 'C', Percepcja: 'B', Strzelanie: 'D' }, talents: [{ name: 'Włamywacz', lvl: 2, skill: 'Technika' }],
     cyber: [{ name: 'Neuroport', p: 1 }, { name: 'Cyberdeck wszczepiony', p: 2 }], items: [], dmg: 0, stress: 2, cash: 2600, rep: 1, xp: 8, cufPen: 0, gear: '', notes: '' } });
@@ -142,7 +146,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await G.click('#fGo', { timeout: 3000 }); await sl(700);
     await G.locator('#t-fight').screenshot({ path: O + 'walka.png' });
     await go(G, 'scene'); await G.$eval('#map', e => e.scrollIntoView()); await G.locator('.mapwrap').screenshot({ path: O + 'walka-mapa.png' }); await go(G, 'fight');
-    await G.click('#fApply'); await sl(800); });
+    await G.click('#fApply'); await sl(1500); await G.locator('.ftally').screenshot({ path: O + 'bilans.png' }); });
   // tacka z kośćmi i dziennik
   await step('kosci', async () => {
     await go(P, 'scene'); await P.$eval('#who', s => { s.value = 'kira'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await P.click('#trayB'); await sl(300);
@@ -153,6 +157,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     const i = await P.$$eval('#sheet [data-it$="|n"]', l => l.findIndex(x => x.value === 'Nitro'));
     if (i >= 0) { await P.$eval(`#sheet [data-take="${i}"]`, b => b.click()); await sl(1300); if (await P.$('#dlg[open]')) await ok(P); }
     await sl(5000); await go(P, 'sheet'); await P.locator('#t-sheet').screenshot({ path: O + 'karta.png' }); });
+  await step('bron', async () => { await go(P, 'sheet'); await sl(300); await P.$eval('#sheet details.wtile', d => d.open = true); await sl(300); await P.locator('#sheet .wcard').screenshot({ path: O + 'bron.png' }); });
   // testy specjalne
   await step('testy', async () => { await P.click('#tabs [data-t=tools]'); await sl(300); await P.locator('#t-tools').screenshot({ path: O + 'testy.png' }); });
   // handouty

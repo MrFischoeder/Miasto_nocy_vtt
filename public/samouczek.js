@@ -12,6 +12,12 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-09-bron', date: '2026-12-09', who: 'all', t: 'Broń w karcie, niezawodność, wszczepy i bilans walki', show: { tab: 'sheet', sel: '#sheet' },
+      h: `<ul><li>Karta postaci ma tabelę <b>Broń</b>: obrażenia, próg krytyczny, zasięg, szybkostrzelność, amunicja, <b>niezawodność</b> i waga – oraz ile dźwigasz. Kliknij broń, żeby zobaczyć pulę ataku i przyciski: weź do ręki, ⚔ atakuj, przeładuj, napraw.</li>
+        <li>Jak w Twilight 2000: każda <b>jedynka po forsowaniu</b> strzału zabiera broni punkt niezawodności, przy 0 broń nie strzela do naprawy (Umysł + Technika). Dwie jedynki – zacięcie.</li>
+        <li><b>Wszczepy liczą się same</b> – celowniki, sprzęg broni smart, oczy na ciemność, podniesione cechy. Wyłączony wszczep odznaczasz w karcie.</li>
+        <li>W zakładce Walka jest <b>📊 Bilans walki</b>: trafienia, zadane i przyjęte obrażenia, amunicja. Po „Zakończ walkę” podsumowanie trafia do dziennika.</li>
+        <li>Katalog ma nowe modele broni wojskowej, a każda broń – niezawodność i wagę.</li></ul>` },
     { id: '2026-12-09-adres', date: '2026-12-09', who: 'all', t: 'Nowy adres: miastonocy.terminalzero.uk',
       h: `<p>Gra ma nowy adres: <b>https://miastonocy.terminalzero.uk</b>. Stary adres przekierowuje na nowy, ale zapisz sobie nowy w zakładkach. Po zmianie adresu trzeba zalogować się raz jeszcze.</p>` },
     { id: '2026-12-09-nowosci', date: '2026-12-09', who: 'all', t: 'Samouczek i „Co nowego”', show: { sel: '#tabs [data-tut]' },
@@ -65,6 +71,11 @@
         <li><b>CUF</b> (opanowanie pod ostrzałem) spada po przygwożdżeniu; przyciski −1 / +1 / odnów.</li>
         <li><b>Cybernetyka</b> sumuje punkty cyberpsychozy, <b>Dragi i leki</b> pokazują, co teraz działa na rzuty – program dolicza to sam.</li>
         <li><b>Znajomi z przeszłości</b>: zaproponuj MG postać z twojej historii (siostra, dawny wspólnik, ripperdoc).</li></ul>` },
+      { t: 'Broń, którą nosisz', img: 'bron', show: { tab: 'sheet', sel: '#sheet' }, h: `<p>Tabela <b>Broń</b> pokazuje wszystko, co postać ma przy sobie, i ile to waży („dźwigasz…”). Broń kupiona w Księdze trafia tu sama.</p>
+        <ul><li>Kolumny: <b>obr.</b> (obrażenia), <b>kryt.</b> (próg rany krytycznej), zasięg w polach, szybkostrzelność (ile kości amunicji), amunicja w magazynku i zapasowe magazynki, <b>niezawodność</b> (kwadraciki) i waga.</li>
+        <li>Kliknij wiersz: zobaczysz <b>pulę ataku</b> z premiami wszczepów, opis broni i przyciski <b>✋ weź do ręki</b>, <b>⚔ atakuj</b> (przełącza do Walki z tą bronią), <b>↻ przeładuj</b>, <b>🔧 napraw</b>, <b>✏ zmień</b>.</li>
+        <li><b>Niezawodność</b> (broń palna): każda jedynka po forsowaniu strzału zabiera punkt. Przy 0 broń jest uszkodzona i nie strzela – naprawa to rzut Umysł + Technika, każdy sukces oddaje punkt. Dwie jedynki po forsowaniu zacinają broń; zacięcie usuwa wolna akcja (Refleks + Strzelanie).</li>
+        <li><b>Wszczepy</b> w tabeli Cybernetyka pokazują, co dają w walce (np. „+1 strzelanie bronią smart”, „usuwa karę za półmrok”). Program dolicza to sam; odznacz wszczep, który jest wyłączony albo uszkodzony.</li></ul>` },
     ] },
     { id: 'stol', ico: '🎲', title: 'Przy stole', who: 'all', steps: [
       { t: 'Układ ekranu', img: 'ekran-mg', show: { sel: '#tabs' }, h: `<p>Po lewej jest <b>pasek zakładek</b> w grupach: Postać, Stół, Świat, Zasady (i Mistrz Gry dla MG). Na telefonie pasek zamienia się w same ikony.</p>
@@ -85,7 +96,10 @@
         <li>Zaznacz okoliczności: 🎯 celował, 🏃 cel w ruchu, 😶 zaskoczony, ✛ strzał mierzony. Rzadsze są pod „więcej modyfikatorów”. Przy broni palnej wybierz kości amunicji.</li>
         <li><b>⚔ Atakuj</b> – program składa pulę (z zasięgiem, osłoną, dragami) i pokazuje wynik.</li>
         <li><b>Zastosuj</b> rozlicza lokację, pancerz, rany, krytyki i amunicję. Możesz też <b>Forsuj</b> albo <b>Odrzuć</b>.</li></ol>
-        <p>Trafiony ogniem testuje <b>CUF</b> – przycisk testu pojawi się właścicielowi postaci.</p>` },
+        <p>Trafiony ogniem testuje <b>CUF</b> – przycisk testu pojawi się właścicielowi postaci.</p>
+        <p>Pula sama dolicza <b>wszczepy</b> atakującego. Po forsowaniu każda jedynka obniża <b>niezawodność</b> broni palnej (przy 0 – naprawa), dwie jedynki ją zacinają; przycisk obok broni zmienia się wtedy na 🔧.</p>` },
+      { t: 'Bilans walki', img: 'bilans', show: { tab: 'fight', sel: '#fTally' }, h: `<p>Pod wynikiem ataku jest <b>📊 Bilans walki</b>. Każde „Zastosuj” dopisuje: ile razy kto atakował i trafił, <b>ile obrażeń zadał</b> (już po pancerzu), ile przyjął, kogo wyłączył z walki i ile zużył amunicji.</p>
+        <p>Wynik każdego ataku w dzienniku też kończy się linijką „Zadane obrażenia”. <b>Zakończ walkę</b> w Inicjatywie zapisuje podsumowanie bilansu w dzienniku i czyści tabelę.</p>` },
       { t: 'Testy specjalne', img: 'testy', show: { tab: 'tools', sel: '#t-tools' }, h: `<p>Gotowe testy z zasad grupy: przygwożdżenie (CUF), cyberpsychoza, netrunning, dostępność towaru, rzut przeciwstawny, reputacja. Program sam dobiera kości i opisuje wynik.</p>` },
       { t: 'Księga i sklep', img: 'ksiega', show: { tab: 'ks', sel: '#t-ks' }, h: `<p><b>Księga</b> to cały katalog gry – broń, pancerze, wszczepy, dragi i leki – ułożony jak podręcznik, ze spisem treści i wyszukiwarką.</p>
         <ul><li>Wybierz „Kupuję dla postaci” i kliknij <b>kup</b> – kasa schodzi sama, wpis trafia do dziennika.</li>

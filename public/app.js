@@ -224,7 +224,7 @@ function renderMap(){const m=$('#map'),box=m.parentElement.clientWidth||700;CS=M
   return`<div class="tok ${act===t.id?'act':''} ${fg&&GM&&fg[t.y*W+t.x]==='0'?'infog':''} ${side==='wróg'?'foe':''} ${inc?'incap':''} ${t.pr?'prone':''} ${FS.t===t.id?'tgt':''}" data-id="${esc(t.id)}" title="${esc(name)}${inc?' – obezwładniony':''}${t.pr?' – leży':''}${t.sup?' – przygwożdżony':''}" style="left:${t.x*CS+2}px;top:${t.y*CS+2}px;width:${CS-4}px;height:${CS-4}px;background:${esc(c?.color||t.color||'#555')}">${esc(name.slice(0,2))}${mh?`<span class="hb"><i style="width:${Math.max(0,100*(mh-dm)/mh)}%"></i></span>`:''}${t.sup?'<span class="tb sup" title="przygwożdżony">!</span>':''}${t.cuf?'<span class="tb cuf" title="czeka na test CUF">?</span>':''}${c?.fx?.length?`<span class="tb drug ${c.fx.some(f=>f.ph==='main')?'':'down'}" title="${esc(c.fx.map(f=>f.n+(f.ph==='down'?' (zjazd)':'')).join(', '))}">⚗</span>`:''}</div>`}).join('');
  const ar=toks.filter(t=>t.tg&&T(t.tg)&&t.tg!==t.id).map(t=>{const o=T(t.tg),c=v=>v*CS+CS/2,fx=c(t.x),fy=c(t.y),tx=c(o.x),ty=c(o.y),L=Math.hypot(tx-fx,ty-fy)||1,k=Math.max(0,L-CS*.45)/L;
   return`<line x1="${fx}" y1="${fy}" x2="${fx+(tx-fx)*k}" y2="${fy+(ty-fy)*k}" class="${(t.side||(t.char?'pc':'wróg'))==='wróg'?'foe':''}" marker-end="url(#ah${(t.side||(t.char?'pc':'wróg'))==='wróg'?'f':''})"/>`}).join('');
- if(ar)h+=`<svg class="arrows" width="${W*CS}" height="${H*CS}"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#05d9e8"/></marker><marker id="ahf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff2a6d"/></marker></defs>${ar}</svg>`;
+ if(ar)h+=`<svg class="arrows" width="${W*CS}" height="${H*CS}"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--acc2)"/></marker><marker id="ahf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--acc)"/></marker></defs>${ar}</svg>`;
  m.innerHTML=h;m.appendChild(FXL);drawRulers();if(GM){$('#fogT').textContent=map.fog?'🌫 mgła: włączona':'🌫 mgła: wyłączona';$('#fogT').classList.toggle('on',!!map.fog)}$('#sceneT').textContent=map.scene||'Scena';if(document.activeElement!==$('#scene'))$('#scene').value=map.scene||'';
  if(document.activeElement!==$('#fCov'))$('#fCov').value=coverAr();renderFight()}
 let drag=null,paint=null;
@@ -1805,3 +1805,7 @@ if(verT)verifyLink(verT);else showAuth();
 // link z listu otwarty w karcie, w której gra już działa – zmienia się tylko #, więc przeładuj
 addEventListener('hashchange',()=>{if(/^#(potwierdz|reset)=/.test(location.hash))location.reload()});
 }
+
+/* paleta kolorów całego systemu (zapamiętana w tej przeglądarce) */
+document.querySelector('#themeSel').value=document.documentElement.dataset.theme||'';
+document.querySelector('#themeSel').onchange=()=>{const t=document.querySelector('#themeSel').value;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;try{localStorage.setItem('mn-theme',t)}catch(e){}};

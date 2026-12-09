@@ -107,7 +107,7 @@
     c.font = `${fs}px "Share Tech Mono", monospace`;
     const y = Array.from({ length: cols }, () => -Math.random() * h * 0.6);
     const sp = Array.from({ length: cols }, () => 9 + Math.random() * 14);
-    const t0 = performance.now(), T = 620;
+    const t0 = performance.now(), T = 620, CS = getComputedStyle(document.documentElement), cv1 = CS.getPropertyValue('--acc').trim() || '#ff2a6d', cv2 = CS.getPropertyValue('--acc2').trim() || '#05d9e8', cv3 = CS.getPropertyValue('--ink').trim() || '#9ff7ff';
     (function frame(now) {
       const t = (now - t0) / T;
       if (t >= 1) return cv.remove();
@@ -116,7 +116,7 @@
       for (let i = 0; i < cols; i++) {
         y[i] += sp[i];
         const ch = GLYPHS[(Math.random() * GLYPHS.length) | 0];
-        c.fillStyle = Math.random() < .08 ? '#ff2a6d' : (Math.random() < .5 ? '#05d9e8' : '#9ff7ff');
+        c.fillStyle = Math.random() < .08 ? cv1 : (Math.random() < .5 ? cv2 : cv3);
         c.fillText(ch, i * fs, y[i]);
       }
       cv.style.opacity = t < .55 ? 1 : (1 - (t - .55) / .45).toFixed(2);

@@ -71,6 +71,9 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   **Pakiety wczytują się same:** każda gra (istniejąca i nowa) dostaje raz wszystkie pakiety z `public/katalog/`
   (Broń i pancerze, Dragi i leki, Nowe wszczepy) oraz prywatne pakiety z serwera (`/var/lib/miasto-nocy/pakiet-katalog`,
   wgrywane przez `deploy/pakiet.sh`). Dopisuje tylko pozycje, których w katalogu jeszcze nie ma; usunięte przez MG nie wracają.
+- **Palety kolorów.** W nagłówku jest wybór palety całego systemu: **Neon** (domyślna), **Terminal** (zielony
+  fosfor i bursztyn), **Krwawy chrom** (czerwień i złoto) i **Lód** (chłodny błękit). Każdy gracz wybiera ją u siebie,
+  przeglądarka ją zapamiętuje.
 - **Księga.** Zakładka **Księga** pokazuje katalog gry jak podręcznik: spis treści z numerami stron, rozdziały
   (kategorie) z czerwonymi nagłówkami, strony rodzin z ilustracją, opisem i listą „Dostępne typy” z ceną, miejscem,
   cyberpsychozą, gniazdami i statystykami. Wyszukiwarka, przyciski **kup** / **dodaj** dla wybranej postaci

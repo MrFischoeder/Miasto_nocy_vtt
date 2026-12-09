@@ -10,6 +10,9 @@ const WebSocket = require('ws');
 const PORT = 3900 + Math.floor(Math.random() * 90);
 const BASE = `http://127.0.0.1:${PORT}`;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-test-'));
+// prywatny pakiet katalogu (jak na serwerze grupy) – trafia do zwykłych gier, ale nie do pokazu dla obcych
+fs.mkdirSync(path.join(DATA, 'pakiet-katalog'));
+fs.writeFileSync(path.join(DATA, 'pakiet-katalog', 'test.katalog.json'), JSON.stringify({ items: [{ n: 'Prywatny wszczep testowy', cat: 'Wszczepy', kind: 'cyber' }] }));
 const http = require('http');
 const FAKE = PORT + 100;
 // Udawany serwer Google: zwraca id_token z polem sub równym otrzymanemu kodowi.
@@ -45,8 +48,8 @@ async function account(login) {
   assert.strictEqual(r.status, 200, 'rejestracja ' + login);
   return r.headers.get('set-cookie').split(';')[0];
 }
-function client(cookie) {
-  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`, { headers: { Cookie: cookie, Origin: BASE } });
+function client(cookie, q = '') {
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws${q}`, { headers: { Cookie: cookie, Origin: BASE } });
   const c = { ws, msgs: [], cache: {}, game: null, lobby: [] };
   ws.on('message', d => {
     const m = JSON.parse(d); c.msgs.push(m);
@@ -385,6 +388,46 @@ function client(cookie) {
   assert.ok(gm.cache.stash.v1, 'pojazd został');
   p1.send({ op: 'put', coll: 'stash', id: 'v1', doc: { ...p1.cache.stash.v1, share: 'team', team: g1 } });
   await p2.wait(() => !p2.cache.stash?.v1, 'baza drużyny niewidoczna dla innej drużyny');
+
+  // ---- pokaz strzelaniny (demo) ----
+  const dr = await post('/api/demo', {});
+  assert.strictEqual(dr.status, 200, 'demo się tworzy');
+  const demo = await dr.json();
+  assert.ok(demo.game && demo.toks.gm && demo.toks.p1 && demo.toks.p2, 'demo zwraca grę i trzy tokeny');
+  const dws = tok => client('', `?demo=${encodeURIComponent(tok)}`);
+  const dg = dws(demo.toks.gm), dp = dws(demo.toks.p1);
+  await Promise.all([dg.ready, dp.ready]);
+  dg.send({ op: 'open', game: demo.game }); dp.send({ op: 'open', game: demo.game });
+  await dg.wait(() => dg.game?.id === demo.game, 'MG demo w grze');
+  await dp.wait(() => dp.game?.id === demo.game, 'gracz demo w grze');
+  const dtk = k => Object.values(k.cache).length && Object.entries(k.cache).find(([c]) => /\/toks$/.test(c))?.[1] || {};
+  assert.ok(Object.values(dtk(dg)).some(t => t.name === 'Snajper'), 'MG widzi snajpera we mgle');
+  assert.ok(Object.values(gm.cache.cat || {}).some(e => e.n === 'Prywatny wszczep testowy'), 'zwykła gra ma prywatny pakiet');
+  assert.ok(Object.keys(dg.cache.cat || {}).length > 50, 'pokaz ma publiczny katalog');
+  assert.ok(!Object.values(dg.cache.cat || {}).some(e => e.n === 'Prywatny wszczep testowy'), 'pokaz nie dostaje prywatnego pakietu');
+  assert.strictEqual((await fetch(BASE + '/api/me', { headers: { Cookie: 'sid=' + demo.toks.gm } }).then(r => r.json())).user, null, 'token pokazu nie działa jako ciasteczko');
+  assert.ok(!Object.values(dtk(dp)).some(t => t.name === 'Snajper'), 'gracz demo nie widzi snajpera we mgle');
+  assert.strictEqual(Object.keys(dtk(dp)).length, 5, 'gracz widzi postacie i Szczurów');
+  for (const op of ['memberAdd', 'usersList', 'gameDelete', 'invite']) {
+    const n0 = dg.msgs.filter(m => m.op === 'err').length;
+    dg.send({ op, game: demo.game, login: 'gracz1', user: 'x' });
+    await dg.wait(() => dg.msgs.filter(m => m.op === 'err').length > n0, 'demo blokuje ' + op);
+  }
+  const ne = dg.msgs.filter(m => m.op === 'err').length;
+  dg.send({ op: 'gameCreate', name: 'Moja' });
+  await dg.wait(() => dg.msgs.filter(m => m.op === 'err').length > ne, 'demo nie zakłada gier');
+  gm.send({ op: 'usersList', game: gameId });
+  await gm.wait(() => gm.msgs.some(m => m.op === 'users'), 'lista kont');
+  assert.ok(!gm.msgs.filter(m => m.op === 'users').pop().users.some(u => /demo/.test(u.login)), 'konta demo nie trafiają na listę zaproszeń');
+  const nm = gm.msgs.filter(m => m.op === 'err').length;
+  gm.send({ op: 'memberAdd', game: gameId, login: 'MG (demo)' });
+  await gm.wait(() => gm.msgs.filter(m => m.op === 'err').length > nm, 'konta demo nie da się dodać do gry');
+  assert.strictEqual((await post('/api/login', { login: 'MG (demo)', pass: 'cokolwiek' })).status, 401, 'na konto demo nie da się zalogować');
+  const fake2 = new WebSocket(`ws://127.0.0.1:${PORT}/ws?demo=zly-token`, { headers: { Origin: BASE, Cookie: gmC } });
+  await new Promise(r => { fake2.on('error', r); fake2.on('unexpected-response', r); });
+  const realTok = gmC.split('=')[1], fake3 = new WebSocket(`ws://127.0.0.1:${PORT}/ws?demo=${realTok}`, { headers: { Origin: BASE } });
+  await new Promise(r => { fake3.on('error', r); fake3.on('unexpected-response', r); });
+  dg.ws.close(); dp.ws.close();
 
   gm.send({ op: 'memberDel', game: gameId, user: Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz2')[0] });
   await p2.wait(() => p2.msgs.some(m => m.op === 'kick'), 'wyrzucenie z gry');

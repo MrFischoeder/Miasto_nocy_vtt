@@ -58,8 +58,8 @@ function checkPass(u, pass) {
   const a = crypto.scryptSync(pass, u.salt, 64), b = Buffer.from(u.hash, 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const findUser = login => Object.entries(db.users).find(([, u]) => u.login.toLowerCase() === String(login).trim().toLowerCase());
-const findEmail = email => Object.entries(db.users).find(([, u]) => u.email && u.email.toLowerCase() === String(email).trim().toLowerCase());
+const findUser = login => Object.entries(db.users).find(([, u]) => !u.demo && u.login.toLowerCase() === String(login).trim().toLowerCase());
+const findEmail = email => Object.entries(db.users).find(([, u]) => !u.demo && u.email && u.email.toLowerCase() === String(email).trim().toLowerCase());
 const findAccount = x => String(x).includes('@') ? findEmail(x) : findUser(x);
 // sprawdzenie hasła trwa tyle samo, gdy loginu nie ma – nie zdradza, które loginy istnieją
 const DUMMY = hashPass('x');
@@ -83,7 +83,7 @@ function cookie(token, maxAge) {
 }
 function sessionUser(req) {
   const t = parseCookies(req).sid, s = t && db.sessions[t];
-  if (!s) return null;
+  if (!s || s.demo) return null; // sesje pokazu działają tylko przez ?demo= w połączeniu WebSocket
   if (s.exp < Date.now()) { delete db.sessions[t]; save(); return null; }
   const u = db.users[s.uid];
   return u && u.ev !== false ? { id: s.uid, login: u.login, token: t } : null;
@@ -299,6 +299,12 @@ async function api(req, res, p) {
     const pend = pendingOf(req);
     if (pend) { delete db.pending[pend.token]; save(); }
     return json(req, res, 200, { ok: true }, { 'Set-Cookie': setCookie('pend', '', 0) });
+  }
+  if (p === '/api/demo') {
+    if (limited('demo:' + ipOf(req))) return json(req, res, 429, { error: 'Za dużo pokazów z tego adresu. Odczekaj kilka minut.' });
+    demoClean();
+    if (Object.values(db.games).filter(g => g.demo).length >= DEMO_MAX) return json(req, res, 503, { error: 'Trwa teraz za dużo pokazów naraz. Spróbuj za kilka minut.' });
+    return json(req, res, 200, demoCreate());
   }
   if (limited(ipOf(req))) return json(req, res, 429, { error: 'Za dużo prób. Odczekaj kilka minut.' });
   const login = str(b.login, 40), pass = String(b.pass || '');
@@ -858,7 +864,7 @@ function sendLobby(ws) {
 /* zaproszenia: MG widzi konta z serwera (tylko nazwy, bez e-maili) i zaprasza; gracz przyjmuje w lobby */
 function usersFor(g) {
   const on = new Set([...clients].map(c => c.uid)), inv = new Set(g.invites || []);
-  return Object.entries(db.users).filter(([id, u]) => id !== g.gm && u.ev !== false)
+  return Object.entries(db.users).filter(([id, u]) => id !== g.gm && u.ev !== false && !u.demo)
     .map(([id, u]) => ({ id, login: u.login, online: on.has(id), member: g.members.includes(id), invited: inv.has(id) }))
     .sort((a, b) => a.login.localeCompare(b.login));
 }
@@ -1008,6 +1014,7 @@ function handle(ws, m) {
       return;
     }
     case 'gameCreate': {
+      if (db.users[uid]?.demo) return fail(ws, 'W pokazie nie można zakładać gier.');
       const name = str(m.name, 60);
       if (!name) return fail(ws, 'Podaj nazwę gry.');
       if (Object.values(db.games).filter(g => g.gm === uid).length >= 20) return fail(ws, 'Masz już 20 gier.');
@@ -1155,6 +1162,7 @@ function handle(ws, m) {
   const g = db.games[m.game || ws.game];
   if (!g) return fail(ws, 'Nie ma takiej gry.');
   if (g.gm !== uid) return fail(ws, 'To może zrobić tylko MG tej gry.');
+  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'catBulk'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
   switch (m.op) {
     case 'gameRename': {
       const name = str(m.name, 60);
@@ -1254,6 +1262,84 @@ function handle(ws, m) {
   fail(ws, 'Nieznana operacja.');
 }
 
+/* ---------------- demo strzelaniny: jednorazowa gra z kontami MG i dwojga graczy, znika po 2 godzinach ---------------- */
+const DEMO_TTL = 2 * 3600e3, DEMO_MAX = 30;
+function demoClean(force) {
+  const now = Date.now();
+  for (const g of Object.values(db.games)) {
+    if (!g.demo || (!force && g.demo > now)) continue;
+    const people = new Set([g.gm, ...g.members]);
+    for (const [id, c] of Object.entries(db.chars)) if (c.game === g.id || people.has(c.owner)) delete db.chars[id];
+    for (const [t, s] of Object.entries(db.sessions)) if (people.has(s.uid)) delete db.sessions[t];
+    for (const u of people) if (db.users[u]?.demo) delete db.users[u];
+    delete db.games[g.id];
+    fs.promises.rm(path.join(UP_DIR, g.id), { recursive: true, force: true }).catch(() => {});
+    for (const c of clients) if (people.has(c.uid)) c.terminate();
+  }
+  for (const [id, u] of Object.entries(db.users)) if (u.demo && u.demo < now) {
+    delete db.users[id];
+    for (const [t, s] of Object.entries(db.sessions)) if (s.uid === id) delete db.sessions[t];
+  }
+  save();
+}
+setInterval(() => demoClean(), 5 * 60000).unref();
+const W_ = (n, k, d, c, r, rof, mag, extra = {}) => ({ n, k, d, c, r, rof, mag, a: mag, mags: k === 'gun' ? 2 : 0, am: 0, light: 0, sg: 0, ...(k === 'gun' ? { rel: 4, relM: 4 } : {}), wt: 1, ...extra });
+function demoCreate() {
+  const exp = Date.now() + DEMO_TTL, mk = login => { const id = rid(); db.users[id] = { login, demo: exp, created: Date.now() }; return id; };
+  const gm = mk('MG (demo)'), p1 = mk('Ola (demo)'), p2 = mk('Bartek (demo)');
+  const id = rid(), grp = rid();
+  const g = db.games[id] = { id, name: 'Demo: zasadzka w Magazynie 7', gm, members: [p1, p2], created: Date.now(), demo: exp, fx: { glitch: false },
+    colls: { groups: { [grp]: { name: 'Nocne Kruki', color: '#ff2a6d', day: '4', note: 'Demo strzelaniny', created: Date.now() } }, world: {}, chron: {} } };
+  // pokaz jest dla każdego bez konta: tylko publiczny katalog z repozytorium, bez prywatnych pakietów (mapa miasta, katalog grupy)
+  seedCatalog(g, catalogPacks().filter(pk => pk.key.startsWith('pub:')));
+  const kira = rid(), vex = rid();
+  db.chars[kira] = { owner: p1, game: id, group: grp, created: Date.now(), data: { name: 'Kira „Brzytwa”', role: 'Solo', color: '#ff2a6d',
+    attr: { Cialo: 'B', Refleks: 'A', Umysl: 'C', Psyche: 'B' },
+    skills: { Strzelanie: 'A', 'Walka Wręcz': 'B', Atletyka: 'C', Szybkość: 'C', Percepcja: 'C', Opanowanie: 'C', Wytrzymałość: 'D', Sprawność: 'C' },
+    talents: [{ name: 'Zimna krew', lvl: 1, skill: 'Opanowanie' }],
+    cyber: [{ name: 'Smart Weapon Interface – sprzęg broni smart', p: 2 }, { name: 'NightVision – wzmacniacz światła', p: 1 }], items: [], dmg: 0,
+    cb: { sel: 0, ar: { h: 0, t: 2, a: 1, l: 0 }, w: [
+      W_('Sowa SR – karabin smart', 'gun', 2, 3, 14, 3, 20, { rel: 2, relM: 3, wt: 4.5, smart: 1 }),
+      W_('Ferrum H12 – ciężki pistolet', 'gun', 2, 3, 4, 2, 10, { light: 1, wt: 1.2 }),
+      W_('Katana z kompozytu', 'melee', 2, 2, 0, 0, 0, { wt: 1.1 })] },
+    stress: 1, cash: 4200, rep: 2, xp: 14, cufPen: 0, gear: '', notes: 'Postać pokazowa (demo).' } };
+  db.chars[vex] = { owner: p2, game: id, group: grp, created: Date.now(), data: { name: 'Vex', role: 'Netrunner', color: '#05d9e8',
+    attr: { Cialo: 'C', Refleks: 'B', Umysl: 'A', Psyche: 'B' },
+    skills: { Technika: 'A', Wiedza: 'B', Sprawność: 'C', Charyzma: 'C', Percepcja: 'B', Strzelanie: 'C', Opanowanie: 'C' },
+    talents: [{ name: 'Włamywacz', lvl: 2, skill: 'Technika' }], cyber: [{ name: 'Neuroport', p: 1 }], items: [], dmg: 0,
+    cb: { sel: 0, ar: { h: 0, t: 1, a: 0, l: 0 }, w: [W_('Pistolet', 'gun', 1, 3, 4, 2, 12, { light: 1, rel: 4, relM: 4 })] },
+    stress: 2, cash: 2600, rep: 1, xp: 8, cufPen: 0, gear: '', notes: 'Postać pokazowa (demo).' } };
+  // mapa 24×16: ściana hali, kontenery (osłona), mgła nad dachem biura po prawej
+  const Wd = 24, Hd = 16, cells = Array(Wd * Hd).fill('-'), fog = Array(Wd * Hd).fill('0'), at = (x, y, v) => { cells[y * Wd + x] = v; };
+  for (let y = 0; y <= 4; y++) at(9, y, 'w');
+  for (let y = 12; y < Hd; y++) at(9, y, 'w');
+  for (const [x, y] of [[3, 7], [3, 8], [4, 10], [5, 10], [12, 7], [12, 8], [13, 10], [14, 10], [16, 5]]) at(x, y, 'p');
+  for (let y = 0; y < Hd; y++) for (let x = 0; x <= 16; x++) fog[y * Wd + x] = '1';
+  const T = `g/${grp}/toks`, tb = `g/${grp}/table`, npc = (name, x, y, tier, max, R, gun, cuf, w, ar) =>
+    ({ name, x, y, color: '#6b6b8a', side: 'wróg', max, dmg: 0, tier, sk: { R, gun, melee: 'C', throw: 'C', cuf }, cb: { w, sel: 0, ar } });
+  const tk = { kira: rid(), vex: rid(), s1: rid(), s2: rid(), s3: rid(), sn: rid() };
+  g.colls[T] = {
+    [tk.kira]: { char: kira, name: 'Kira', x: 3, y: 8, color: '#ff2a6d' },
+    [tk.vex]: { char: vex, name: 'Vex', x: 4, y: 10, color: '#05d9e8' },
+    [tk.s1]: npc('Szczur 1', 12, 7, 'typowy', 3, 'C', 'C', 'CD', [W_('Pistolet maszynowy', 'gun', 1, 3, 5, 5, 30, { light: 1, rel: 3, relM: 3 })], { h: 0, t: 1, a: 0, l: 0 }),
+    [tk.s2]: npc('Szczur 2', 13, 10, 'typowy', 3, 'C', 'C', 'CD', [W_('Pistolet', 'gun', 1, 3, 4, 2, 12, { light: 1 })], { h: 0, t: 1, a: 0, l: 0 }),
+    [tk.s3]: npc('Szczur 3', 15, 4, 'statysta', 2, 'D', 'D', 'D', [W_('Pistolet', 'gun', 1, 3, 4, 2, 12, { light: 1 })], { h: 0, t: 0, a: 0, l: 0 }),
+    [tk.sn]: npc('Snajper', 21, 2, 'typowy', 4, 'B', 'B', 'CC', [W_('Karabin wyborowy', 'gun', 3, 2, 20, 1, 5, { rel: 5, relM: 5, wt: 5 })], { h: 1, t: 2, a: 0, l: 0 })
+  };
+  g.colls[tb] = {
+    map: { cells: cells.join(''), fogc: fog.join(''), fog: true, w: Wd, h: Hd, cov: 2 },
+    init: { list: [[tk.kira, 2], [tk.s1, 3], [tk.vex, 4], [tk.sn, 5], [tk.s2, 7], [tk.s3, 9]].map(([i, card]) => ({ id: i, card, alt: null, two: false })), cur: 0, round: 1, tally: {} }
+  };
+  g.colls.stash = { [rid()]: { kind: 'veh', name: 'Szara Furgonetka', type: 'Furgonetka', where: 'za kontenerami, 10 m od drużyny', desc: 'Stary dostawczak z podrobionymi blachami.',
+    share: 'team', team: grp, allow: [], owner: p1, veh: { hp: 7, dmg: 0, ap: 1, as: 1, ar: 1, spd: 130, seats: 3, cap: 1200 },
+    boxes: [{ id: 'bag', n: 'Bagażnik', owner: p1, lock: 0, items: [{ n: 'Granat odłamkowy', q: 2, note: 'rzucana', w: W_('Granat odłamkowy', 'throw', 3, 2, 3, 0, 1, { wt: 0.4 }) },
+      { n: 'Apteczka', q: 1, note: '' }, { n: 'Magazynek do karabinu', q: 2, note: '' }] }] } };
+  const sess = uid => { const t = crypto.randomBytes(32).toString('base64url'); db.sessions[t] = { uid, exp, demo: 1 }; return t; };
+  const out = { game: id, toks: { gm: sess(gm), p1: sess(p1), p2: sess(p2) } };
+  save();
+  return out;
+}
+
 /* ---------------- WebSocket ---------------- */
 const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 server.on('upgrade', (req, sock, head) => {
@@ -1262,7 +1348,13 @@ server.on('upgrade', (req, sock, head) => {
     const u = new URL(req.url, 'http://x'), origin = req.headers.origin;
     ok = u.pathname === '/ws' && !!origin && new URL(origin).host === req.headers.host;
   } catch (e) { ok = false; }
-  const user = ok && sessionUser(req);
+  // demo: token sesji pokazowej w adresie (kilka kont w jednej przeglądarce, bez ruszania ciasteczka zalogowanego gracza)
+  let user = null;
+  if (ok) {
+    const dt = new URL(req.url, 'http://x').searchParams.get('demo'), ds = dt && db.sessions[dt];
+    if (dt) user = ds && ds.demo && ds.exp > Date.now() && db.users[ds.uid] ? { id: ds.uid, login: db.users[ds.uid].login, token: dt } : null;
+    else user = sessionUser(req);
+  }
   if (!user) { sock.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); return; }
   wss.handleUpgrade(req, sock, head, ws => {
     Object.assign(ws, { uid: user.id, token: user.token, game: null, alive: true });
@@ -1284,5 +1376,6 @@ setInterval(() => {
   }
 }, 30000).unref();
 
-{ const packs = catalogPacks(); for (const g of Object.values(db.games)) { seedCity(g); seedCatalog(g, packs); } }
+{ const packs = catalogPacks(); for (const g of Object.values(db.games)) if (!g.demo) { seedCity(g); seedCatalog(g, packs); } }
+demoClean();
 server.listen(PORT, HOST, () => console.log(`Miasto Nocy VTT działa na http://${HOST}:${PORT}`));

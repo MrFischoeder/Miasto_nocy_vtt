@@ -199,6 +199,8 @@ nav.side button.on{border-left-color:var(--acc);background:color-mix(in srgb,var
 #t-scene .card{max-width:1400px}
 #tray{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:40;overflow:auto;background:var(--pan);border-left:1px solid var(--line);box-shadow:-10px 0 40px #000a;transform:translateX(105%);transition:transform .2s ease;padding:14px 16px 90px}
 #tray.open{transform:none}
+/* zamknięty panel kości stoi poza ekranem – nie może poszerzać strony na telefonie */
+html{overflow-x:hidden}
 #tray h2{font-size:20px}
 #tray .trmore{margin:8px 0}#tray .trmore summary{cursor:pointer;font-size:13px}
 #tray #roll{min-width:140px;min-height:48px;font-size:18px}
@@ -554,6 +556,20 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
 :root[data-theme=dos] label.tgl input:checked+span{background:#00aaaa;color:#fff!important}
 :root[data-theme=prosty] label.tgl span{border-radius:6px;background:#fff;color:var(--ink)}
 :root[data-theme=prosty] label.tgl input:checked+span{background:#dde8f7;border-color:var(--acc)}
+/* pokaz strzelaniny (demo.js) */
+button.tutbig.demob{margin-top:8px}
+#demoBar{position:fixed;left:50%;bottom:var(--dbB,10px);transform:translateX(-50%);z-index:900;width:min(760px,calc(100vw - 20px));background:var(--pan,#111);color:var(--ink,#eee);border:1px solid var(--acc,#ff2a6d);box-shadow:0 0 18px rgba(0,0,0,.6);padding:8px 10px;border-radius:8px;font-size:14px}
+#demoBar .dbh,#demoBar .dbb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#demoBar .dbh label{display:flex;gap:6px;align-items:center;font-size:13px}
+#demoBar .dbh select{width:auto;min-height:0;padding:2px 4px}
+#demoBar .f1{flex:1}
+#dbT{margin:6px 0;max-height:32vh;overflow:auto;line-height:1.4}
+#demoBar.min #dbT,#demoBar.min .dbh label{display:none}
+#demoBar #dbN{font-size:12px;opacity:.8}
+.demoHi{outline:3px solid var(--acc2,#05d9e8)!important;outline-offset:3px;transition:outline-color .3s}
+:root[data-pokaz] #toLobby,:root[data-pokaz] #logout,:root[data-pokaz] #tutHint{display:none!important}
+:root[data-pokaz] body{padding-bottom:180px}
+@media (max-width:760px){#demoBar{left:4px;right:4px;width:auto;transform:none;bottom:var(--dbB,4px);font-size:13px;padding:6px 8px}#dbT{max-height:24vh}:root[data-pokaz] body{padding-bottom:45vh}#demoBar .dbb button{padding:4px 8px;min-height:0}}
 </style>
 </head>
 <body>
@@ -576,6 +592,7 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
         <span id="role" class="badge">gracz</span>
         <button class="sm" id="toLobby">← lobby (moje gry)</button>
         <button class="sm" data-tut="">🎓 Samouczek</button>
+        <button class="sm" data-demo="">▶ Pokaz walki</button>
         <label>Gram jako (rzuty i podpis w dzienniku)<select id="who"></select></label>
         <label>Wygląd<select id="themeSel" title="Paleta kolorów całego systemu"><option value="">🎨 Neon</option><option value="terminal">🎨 Terminal</option><option value="krew">🎨 Krwawy chrom</option><option value="lod">🎨 Lód</option><option value="prosty">🗔 Prosty (bez efektów)</option><option value="dos">💾 MS-DOS (bez efektów)</option></select></label>
         <button class="sm hide" id="logout">Wyloguj</button>
@@ -589,6 +606,7 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
     <h2>Wejście do Miasta Nocy</h2>
     <p class="mut">Zaloguj się kontem Google albo własnym e-mailem i hasłem. Postacie należą do konta, a MG przydziela je do drużyn w swoich grach.</p>
     <button type="button" class="tutbig" data-tut="">🎓 Samouczek – zobacz, jak to działa</button>
+    <button type="button" class="tutbig demob" data-demo="">▶ Pokaz strzelaniny – oczami MG i graczy, bez zakładania konta</button>
     <div id="authMain">
       <a id="gBtn" class="gbtn hide" href="/auth/google"><span class="g">G</span>Zaloguj się przez Google</a>
       <div id="gOr" class="or hide"><span>albo e-mailem i hasłem</span></div>
@@ -644,7 +662,7 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
 <section id="lobby" class="screen hide">
   <div class="lgrid">
     <div class="card">
-      <div class="row" style="align-items:center"><h2>Moje gry</h2><div class="f0"><button class="sm" data-tut="" title="Samouczek krok po kroku">🎓 Samouczek</button></div></div>
+      <div class="row" style="align-items:center"><h2>Moje gry</h2><div class="f0"><button class="sm" data-tut="" title="Samouczek krok po kroku">🎓 Samouczek</button> <button class="sm" data-demo="" title="Pokazowa walka oczami MG i graczy">▶ Pokaz walki</button></div></div>
       <ul id="invG" class="list"></ul>
       <ul id="gamesL" class="list"></ul>
       <form id="newG" class="row">
@@ -1229,5 +1247,6 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
 <script src="/handouts.js"></script>
 <script src="/app.js"></script>
 <script src="/samouczek.js"></script>
+<script src="/demo.js"></script>
 </body>
 </html>

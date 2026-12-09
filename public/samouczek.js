@@ -12,6 +12,12 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-09-pokaz', date: '2026-12-09', who: 'all', t: 'Pokaz strzelaniny oczami MG i graczy', show: { sel: '[data-demo]' },
+      h: `<p>Nowy przycisk <b>▶ Pokaz strzelaniny</b> (na ekranie logowania, w lobby i w menu ☰) uruchamia pokazową walkę – bez zakładania konta.</p>
+        <ul><li>Program sam rozgrywa zasadzkę w dokach: Kira i Vex kontra trzej Szczurzy gangsterzy i snajper ukryty we mgle. Każdy krok ma krótki opis, co się dzieje i dlaczego.</li>
+        <li>Widok przełącza się między <b>Mistrzem Gry</b> a <b>graczami</b> (Ola gra Kirą, Bartek – Vexem). Widać, że gracze nie widzą snajpera, a MG – tak.</li>
+        <li>Kości są prawdziwe, więc każdy pokaz kończy się trochę inaczej. <b>Dalej ▶</b> idzie krok po kroku, <b>Odtwarzaj sam</b> puszcza całość. W każdej chwili możesz też klikać sam.</li>
+        <li>Gra pokazowa jest jednorazowa i znika sama po dwóch godzinach.</li></ul>` },
     { id: '2026-12-09-pojazdy', date: '2026-12-09', who: 'all', t: 'Pojazdy, kryjówki i bazy ze schowkami', show: { tab: 'stash', sel: '#stL' },
       h: `<ul><li>Nowa zakładka <b>🚗 Pojazdy i bazy</b>: wozy z wytrzymałością, pancerzem (przód, boki, tył), prędkością i ładownością oraz miejscówki – kryjówka, mieszkanie, baza drużyny.</li>
         <li>Każde miejsce ma <b>schowki</b> (bagażnik, zbrojownia, szafki). Rzeczy i broń przenosisz między kartą postaci a schowkiem – „⬅ weź” i „odłóż ➡”; ze wspólnego składziku stan ubywa sam.</li>
@@ -56,6 +62,10 @@
       { t: 'Konto', img: 'login', h: `<ul><li>Kliknij <b>Nowe konto</b>, podaj e-mail, <b>nazwę gracza</b> (widzą ją inni przy stole) i hasło.</li>
         <li>Na e-mail przyjdzie link potwierdzający – kliknij go, żeby dokończyć rejestrację. Sprawdź też folder spam.</li>
         <li>Zapomniane hasło? Na ekranie logowania jest <b>Nie pamiętasz hasła?</b> – dostaniesz link do ustawienia nowego.</li></ul>` },
+      { t: 'Pokaz strzelaniny', img: 'pokaz', h: `<p>Chcesz najpierw zobaczyć, jak wygląda walka? Kliknij <b>▶ Pokaz strzelaniny</b> na ekranie logowania (albo w lobby, albo w menu ☰).</p>
+        <ul><li>Program zakłada jednorazową grę pokazową i sam rozgrywa zasadzkę: inicjatywa, strzały, test CUF, granat z bagażnika furgonetki, bilans walki.</li>
+        <li>Na dole jest pasek pokazu: <b>Dalej ▶</b> wykonuje następny krok, <b>Odtwarzaj sam</b> puszcza całość, a <b>Patrz jako</b> przełącza widok między MG i graczami.</li>
+        <li>Rzuty są prawdziwe, więc wynik za każdym razem jest inny. Gra pokazowa znika sama po dwóch godzinach.</li></ul>` },
       { t: 'Lobby i zaproszenia', img: 'zaproszenie', h: `<p>Po zalogowaniu trafiasz do lobby. Są tu <b>Moje gry</b>, <b>Moje postacie</b> i ustawienia konta.</p>
         <ul><li>Do gry dołączasz przez zaproszenie od MG. Pojawi się na górze „Moje gry” – kliknij <b>Dołącz</b>.</li>
         <li><b>Wejdź</b> otwiera grę. Kto sam założy grę, zostaje jej Mistrzem Gry.</li>

@@ -14,6 +14,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- połączenie z serwerem ---------- */
+// pokaz (demo): konta pokazowe tej karty przeglądarki – token sesji idzie w adresie połączenia, ciasteczko zostaje nietknięte
+const DEMO=(()=>{try{const d=JSON.parse(sessionStorage.getItem('mn-demo')||'null');return d&&d.game&&d.toks?.[d.as]?d:null}catch(e){return null}})();
+const demoOut=()=>{try{sessionStorage.removeItem('mn-demo')}catch(e){}location.href='/'};
 let ws=null,ME=null,GAME=null,GM=false,CANW=true,cache={},qn=0,live=false,wantGame=null,retry=0;
 const subs=new Set(),pend={};
 const sp=p=>{const i=p.lastIndexOf('/');return[p.slice(0,i),p.slice(i+1)]};
@@ -29,11 +32,12 @@ const S={
 function R(dice){return new Promise((ok,bad)=>{const q=++qn;pend[q]={ok,bad};if(!send({op:'roll',q,dice})){delete pend[q];return bad(new Error('offline'))}
  setTimeout(()=>{if(pend[q]){delete pend[q];bad(new Error('timeout'))}},8000)})}
 let toastT=null;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),4500)}
-function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');let opened=false;
+function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws'+(DEMO?'?demo='+encodeURIComponent(DEMO.toks[DEMO.as]):''));let opened=false;
  ws.onopen=()=>{opened=true;retry=0;live=true;$('#mode').textContent='połączono';$('#mode').className='badge on';
   if(wantGame)send({op:'open',game:wantGame});else send({op:'lobby'})};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}onMsg(m)};
  ws.onclose=async()=>{live=false;$('#mode').textContent='rozłączono – łączę ponownie';$('#mode').className='badge';
+  if(!opened&&DEMO){toast('Pokaz wygasł.');return setTimeout(demoOut,1500)}
   if(!opened){const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(j&&!j.user)return showAuth()}
   setTimeout(connect,Math.min(10000,1000*2**retry++))}}
 function onMsg(m){
@@ -1531,8 +1535,8 @@ async function verifyLink(t){const r=await post('/api/verify',{t}).catch(()=>nul
  if(r?.ok){ACC=r.j.user;toast('Adres e-mail potwierdzony.');return connect()}
  const msg=r?.j.error||'Serwer nie odpowiada.';toast(msg);await showAuth();$('#authE').textContent=msg}
 $('#finX').onclick=async()=>{await post('/api/google/cancel').catch(()=>{});$('#finF').reset();showAuth()};
-$('#logout').onclick=async()=>{await post('/api/logout').catch(()=>{});wantGame=null;ACC=null;if(ws){ws.onclose=null;ws.close()}cache={};atab('login');showAuth()};
-async function loadAccount(){const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(j?.user){ACC=j.user;ACC.googleOn=j.googleOn}renderAccount()}
+$('#logout').onclick=async()=>{if(DEMO)return demoOut();await post('/api/logout').catch(()=>{});wantGame=null;ACC=null;if(ws){ws.onclose=null;ws.close()}cache={};atab('login');showAuth()};
+async function loadAccount(){if(DEMO)return;const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(j?.user){ACC=j.user;ACC.googleOn=j.googleOn}renderAccount()}
 function renderAccount(){if(!ACC)return;const pf=$('#profF');if(!pf.contains(document.activeElement)){pf.login.value=ACC.login;pf.email.value=ACC.email||''}$('#profOld').classList.toggle('hide',!ACC.hasPass);
  $('#newEm').classList.toggle('hide',!ACC.newEmail);$('#newEm').innerHTML=ACC.newEmail?`Nowy adres <b>${esc(ACC.newEmail)}</b> czeka na potwierdzenie – kliknij link, który na niego wysłaliśmy. Do tego czasu działa stary adres.`:'';
  $('#aG').innerHTML=ACC.google?`<p>Połączone z Google: <b>${esc(ACC.googleEmail)}</b></p>${ACC.hasPass&&ACC.email?'<button class="sm" id="gUn">Odłącz Google</button>':'<p class="mut">Logujesz się tylko przez Google. Ustaw hasło poniżej, jeśli chcesz logować się też e-mailem.</p>'}`
@@ -2022,7 +2026,7 @@ let verT='';
  else if(tk){try{history.replaceState(null,'',location.pathname)}catch(e){}if(tk[1]==='reset')resetT=tk[2];else verT=tk[2]}
  else if(MSG[h]){setTimeout(()=>{if(h.startsWith('blad'))$('#authE').textContent=MSG[h];toast(MSG[h])},50);try{history.replaceState(null,'',location.pathname)}catch(e){}}
  else if(h==='nowe-konto'){try{history.replaceState(null,'',location.pathname)}catch(e){}}}
-if(verT)verifyLink(verT);else showAuth();
+if(DEMO){wantGame=DEMO.game;document.documentElement.dataset.pokaz='1';connect()}else if(verT)verifyLink(verT);else showAuth();
 // link z listu otwarty w karcie, w której gra już działa – zmienia się tylko #, więc przeładuj
 addEventListener('hashchange',()=>{if(/^#(potwierdz|reset)=/.test(location.hash))location.reload()});
 /* ---------- pojazdy i miejscówki: wytrzymałość, pancerz, bagażniki i schowki ----------

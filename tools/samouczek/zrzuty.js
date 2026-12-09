@@ -167,6 +167,15 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await sl(5000); await go(P, 'sheet'); await P.locator('#t-sheet').screenshot({ path: O + 'karta.png' }); });
   await step('pojazdy', async () => { await go(P, 'stash'); await sl(400); await P.$$eval('#stL details.stcard', d => d.forEach(x => x.open = true)); await sl(300); await P.locator('#t-stash').screenshot({ path: O + 'pojazdy.png' }); });
   await step('bron', async () => { await go(P, 'sheet'); await sl(300); await P.$eval('#sheet details.wtile', d => d.open = true); await sl(300); await P.locator('#sheet .wcard').screenshot({ path: O + 'bron.png' }); });
+  // pokaz strzelaniny: osobna, jednorazowa gra z /api/demo, zrzut z kroku „Kira strzela”
+  await step('pokaz', async () => { const ctx = await br.newContext({ viewport: { width: 1360, height: 950 }, deviceScaleFactor: 1.5 }); const p = await ctx.newPage();
+    await p.goto(B); await p.click('#auth [data-demo]'); await p.waitForSelector('#demoBar');
+    for (let i = 0; i < 6; i++) {
+      await p.waitForFunction(() => { const b = document.querySelector('#dbNext'), t = document.querySelector('#dbT'); return b && t && !b.disabled && !/trwa akcja|Przełączam|Kliknij „Dalej”/.test(t.textContent); }, null, { timeout: 40000 });
+      if (/^5\//.test(await p.$eval('#dbN', e => e.textContent))) break;
+      await p.click('#dbNext'); await sl(800);
+    }
+    await sl(1500); await p.screenshot({ path: O + 'pokaz.png' }); await ctx.close(); });
   // testy specjalne
   await step('testy', async () => { await P.click('#tabs [data-t=tools]'); await sl(300); await P.locator('#t-tools').screenshot({ path: O + 'testy.png' }); });
   // handouty

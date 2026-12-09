@@ -515,6 +515,78 @@ function cleanHand(g, d) {
 const ID = /^[\w-]{1,40}$/;
 // notatnik MG: drzewo przygody i kartoteka NPC – nigdy nie trafiają do graczy
 const GM_ONLY = { plot: 2000, npcs: 500, maps: 200 };
+/* pojazdy i miejscówki graczy (kolekcja stash) ze schowkami – dostęp pilnuje serwer:
+   share = private (tylko właściciel), team (cała drużyna), list (wybrani gracze); MG widzi wszystko.
+   Schowek z lock = 1 otwiera tylko jego właściciel i MG – inni dostają samą nazwę, bez zawartości. */
+const STASH_CAP = 400, BOX_CAP = 24, ITEM_CAP = 300;
+const clampI = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v || 0)));
+function cleanItem(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const o = { n: str(x.n, 100) || 'Przedmiot', q: clampI(x.q ?? 1, 0, 99999), note: str(x.note, 300) };
+  if (x.ref) o.ref = str(x.ref, 40);
+  if (x.w && typeof x.w === 'object' && !Array.isArray(x.w) && JSON.stringify(x.w).length < 3000) o.w = x.w;
+  return o.q > 0 ? o : null;
+}
+function cleanBox(b, owner) {
+  return { id: str(b.id, 40) || rid(), n: str(b.n, 80) || 'Schowek', owner, lock: b.lock ? 1 : 0,
+    items: (Array.isArray(b.items) ? b.items : []).map(cleanItem).filter(Boolean).slice(0, ITEM_CAP) };
+}
+function cleanStash(d) {
+  const v = d.veh && typeof d.veh === 'object' ? d.veh : {}, veh = d.kind === 'veh';
+  const o = { kind: veh ? 'veh' : 'loc', name: str(d.name, 80) || 'Bez nazwy', type: str(d.type, 60), where: str(d.where, 120), desc: str(d.desc, 3000),
+    share: ['private', 'team', 'list'].includes(d.share) ? d.share : 'private', team: str(d.team, 40),
+    allow: Array.isArray(d.allow) ? [...new Set(d.allow.map(String))].slice(0, 30) : [] };
+  if (veh) o.veh = { hp: clampI(v.hp, 1, 99), dmg: clampI(v.dmg, 0, 99), ap: clampI(v.ap, 0, 30), as: clampI(v.as, 0, 30), ar: clampI(v.ar, 0, 30),
+    spd: clampI(v.spd, 0, 2000), seats: clampI(v.seats, 0, 99), cap: clampI(v.cap, 0, 99999) };
+  return o;
+}
+function stashAccess(g, uid, d, mg) {
+  if (g.gm === uid || d.owner === uid) return true;
+  if (d.share === 'team') return !!d.team && mg.has(d.team);
+  if (d.share === 'list') return (d.allow || []).includes(uid);
+  return false;
+}
+// co dostaje dany gracz: cudze zamknięte schowki bez zawartości
+function docOut(g, uid, coll, d) {
+  if (coll !== 'stash' || g.gm === uid) return d;
+  return { ...d, boxes: (d.boxes || []).map(b => b.lock && b.owner !== uid ? { id: b.id, n: b.n, owner: b.owner, lock: 1, hidden: 1, items: [] } : b) };
+}
+function putStash(g, uid, mg, id, doc) {
+  const store = g.colls.stash ??= {}, old = store[id], gm = g.gm === uid;
+  if (!doc) {
+    if (!old) return { ok: true };
+    if (old.owner !== uid && !gm) return { err: 'Usunąć może tylko właściciel albo MG.' };
+    if (!gm && (old.boxes || []).some(b => b.lock && b.owner !== uid && b.items.length)) return { err: 'Są tu zamknięte schowki innych graczy z rzeczami – najpierw niech je opróżnią.' };
+    return { ok: true };
+  }
+  const boxesIn = (Array.isArray(doc.boxes) ? doc.boxes : []).filter(b => b && typeof b === 'object');
+  if (!old) {
+    if (Object.keys(store).length >= STASH_CAP) return { err: 'Za dużo pojazdów i miejscówek w tej grze.' };
+    const n = cleanStash(doc);
+    if (n.team && !mg.has(n.team)) n.team = '';
+    if (n.share === 'team' && !n.team) n.share = 'private';
+    return { doc: { ...n, owner: uid, ownerLogin: db.users[uid]?.login || '?', t: Date.now(), boxes: boxesIn.slice(0, BOX_CAP).map(b => cleanBox(b, uid)) } };
+  }
+  if (!stashAccess(g, uid, old, mg)) return { err: 'Nie masz dostępu do tego miejsca.' };
+  const own = old.owner === uid || gm;
+  let head = cleanStash(own ? { ...old, ...doc, kind: old.kind } : old);
+  if (own && !gm && head.team !== old.team && head.team && !mg.has(head.team)) head.team = old.team;
+  if (head.share === 'team' && !head.team) head.share = 'private';
+  // stan techniczny pojazdu (obrażenia) mogą zmieniać wszyscy, którzy mają do niego dostęp
+  if (!own && head.veh && doc.veh) head.veh.dmg = clampI(doc.veh.dmg, 0, head.veh.hp);
+  const nb = new Map(boxesIn.map(b => [String(b.id), b])), boxes = [];
+  for (const ob of old.boxes || []) {
+    const b = nb.get(ob.id); nb.delete(ob.id);
+    const mine = ob.owner === uid || gm;
+    if (ob.lock && !mine) { boxes.push(ob); continue; }          // cudzy zamknięty schowek – bez zmian
+    if (!b) { if (mine || old.owner === uid) continue; boxes.push(ob); continue; }
+    const c = cleanBox(b, ob.owner);
+    if (!mine) { c.lock = ob.lock; if (old.owner !== uid) c.n = ob.n; }
+    boxes.push(c);
+  }
+  for (const b of nb.values()) if (boxes.length < BOX_CAP) boxes.push(cleanBox(b, uid));
+  return { doc: { ...head, owner: old.owner, ownerLogin: old.ownerLogin, t: old.t, boxes } };
+}
 // katalog sprzętu i cyborgizacji: pisze MG, czytają wszyscy w grze (poza pozycjami ukrytymi)
 const CAT_CAP = 3000, CAT_KINDS = ['cyber', 'item', 'weapon', 'armor', 'drug', 'service'];
 function cleanCat(d, g) {
@@ -733,6 +805,7 @@ function docVisible(g, uid, coll, doc, mg) {
   if (coll === 'groups') return mg.has(doc.id);
   if (coll === 'world') return !(doc.vis || []).length || doc.vis.some(x => mg.has(x));
   if (coll === 'cat') return !doc.hid;
+  if (coll === 'stash') return stashAccess(g, uid, doc, mg);
   if (coll === 'nprop') return doc.uid === uid;
   if (coll === 'city') return doc.id === 'cfg' || (doc.k === 'team' ? mg.has(doc.team) : !doc.hid && (!(doc.vis || []).length || doc.vis.some(x => mg.has(x))));
   if (coll === 'hand') return !!doc.sent && (doc.to === 'all' || (doc.to || []).includes(uid));
@@ -763,7 +836,7 @@ function snap(ws) {
     const gm = coll.match(GCOLL);
     if ((gm && !mg.has(gm[1])) || (coll in GM_ONLY && g.gm !== ws.uid)) continue;
     const o = {};
-    for (const [id, d] of Object.entries(docs)) if (docVisible(g, ws.uid, coll, { ...d, id }, mg)) o[id] = d;
+    for (const [id, d] of Object.entries(docs)) if (docVisible(g, ws.uid, coll, { ...d, id }, mg)) o[id] = docOut(g, ws.uid, coll, d);
     colls[coll] = o;
   }
   colls.chars = {};
@@ -826,7 +899,7 @@ function broadcastDoc(g, coll, id) {
   for (const ws of clients) {
     if (ws.game !== g.id || (coll in GM_ONLY && ws.uid !== g.gm) || (coll === 'pnotes' && ws.uid !== g.gm && ws.uid !== id)) continue;
     const vis = d && docVisible(g, ws.uid, coll, { ...d, id }, myGroups(g, ws.uid));
-    send(ws, { op: 'upd', coll, id, doc: vis ? d : null });
+    send(ws, { op: 'upd', coll, id, doc: vis ? docOut(g, ws.uid, coll, d) : null });
   }
 }
 function broadcastChar(id) {
@@ -984,6 +1057,11 @@ function handle(ws, m) {
       const store = g.colls.cat ??= {};
       if (doc && !store[id] && Object.keys(store).length >= CAT_CAP) return fail(ws, 'Katalog jest pełny (3000 pozycji).');
       if (doc) doc = cleanCat(doc, g);
+    } else if (coll === 'stash') {
+      if (!isMember(g, uid)) return fail(ws, 'Nie grasz w tej grze.');
+      const r = putStash(g, uid, mg, id, doc);
+      if (r.err) return denied(r.err);
+      doc = r.doc || null;
     } else if (coll === 'hand') {
       if (!gm) return denied('Handouty rozdaje MG.');
       const store = g.colls.hand ??= {};

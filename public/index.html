@@ -425,6 +425,13 @@ table.rel{width:100%;border-collapse:collapse}table.rel td{padding:4px 6px 4px 0
 .pips{display:inline-flex;gap:2px;vertical-align:middle}.pips i{width:8px;height:12px;border:1px solid var(--good);display:inline-block}.pips i.on{background:var(--good)}
 .cyw{font-size:12px;color:var(--acc2)}.ftally{margin-top:10px}
 @media (max-width:760px){.wcard .whead{display:none}.wtile>summary{grid-template-columns:repeat(3,1fr)}.wtile .wn{grid-column:1/-1}.wtile>summary>span[data-l]::before{content:attr(data-l) " ";font-size:10px;color:var(--mut,#8a8a9a);display:block}}
+.stcard{margin-top:14px}.stcard>summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer;list-style:none}.stcard>summary::-webkit-details-marker{display:none}
+.stcard .sti{font-size:28px}.stcard .stn{flex:1;min-width:160px}.stcard .stn small{display:block}
+.stveh{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 16px;align-items:end;margin:10px 0;padding:10px;border:1px solid var(--line)}
+.stbox{border:1px solid var(--line);border-left:3px solid var(--acc2);padding:8px 10px;margin:8px 0}.stbox.lock{border-left-color:var(--mut);opacity:.85}
+.stbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.stbh .f1{flex:1}
+.sttab{width:100%;margin:6px 0}.sttab td{padding:3px 6px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.sttab .q{width:60px;text-align:right}.sttab .b{width:1%;white-space:nowrap}
+.stbox .tools select{width:auto;max-width:260px}
 .chip.ok{--c:var(--good)}.chip.bad{--c:var(--warn)}
 body.lob #gameBar{display:none!important}
 fieldset.ro{border:0;padding:0;margin:0;min-width:0}
@@ -718,6 +725,7 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
   <button data-t="sheet" class="on"><i>👤</i><span class="lb">Karta postaci</span></button>
   <button data-t="fight"><i>⚔️</i><span class="lb">Walka</span></button>
   <button data-t="tools"><i>🧪</i><span class="lb">Testy specjalne</span></button>
+  <button data-t="stash"><i>🚗</i><span class="lb">Pojazdy i bazy</span></button>
   <div class="sg">Stół</div>
   <button data-t="scene"><i>🗺️</i><span class="lb">Scena i mapa</span></button>
   <button data-t="init"><i>⏱️</i><span class="lb">Inicjatywa</span></button>
@@ -1062,6 +1070,19 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
   </div>
 </section>
 
+<section class="tab" id="t-stash">
+  <div class="card">
+    <div class="row" style="align-items:end"><div><h2>Pojazdy i miejscówki</h2><p class="mut" style="margin:4px 0 0">Wozy, kryjówki i bazy – z bagażnikami, szafkami i składzikami.</p></div>
+      <div><label for="stC">Postać, która bierze i odkłada rzeczy</label><select id="stC"></select></div>
+      <div class="f0"><button id="stVeh">🚗 + pojazd</button></div><div class="f0"><button id="stLoc">🏠 + miejscówka</button></div></div>
+    <details class="hint"><summary>Jak działa dostęp i schowki</summary><ul class="mut">
+      <li><b>Prywatne</b> – widzisz je tylko ty (i MG). <b>Cała drużyna</b> – baza albo wóz drużyny. <b>Wybrani gracze</b> – zaznaczasz, komu dajesz kluczyki. Ustawia to właściciel w „✏ ustawienia i dostęp”.</li>
+      <li>Każde miejsce ma schowki: bagażnik, zbrojownię, szafki. <b>Otwarty</b> schowek – każdy z dostępem bierze, co chce, a stan sam spada. <b>Zamknięty</b> – tylko jego właściciel; inni widzą samą nazwę, bez zawartości (nawet właściciel bazy).</li>
+      <li>„⬅ weź” przenosi rzecz do karty wybranej postaci (broń wraca do walki), „odłóż ➡” zabiera ją z karty do schowka. Ruchy w drużynie trafiają do dziennika.</li>
+      <li>Pojazd ma wytrzymałość i pancerz z przodu, z boków i z tyłu. „💥 trafienie” odejmuje pancerz strony od obrażeń; przy zerowej wytrzymałości wóz jest unieruchomiony. „🔧 naprawa” to rzut Umysł + Technika – każdy sukces oddaje punkt.</li></ul></details>
+  </div>
+  <div id="stL"></div>
+</section>
 <section class="tab" id="t-notes">
   <div class="card">
     <div class="row" style="align-items:center"><h2>Księga drużyny <span id="bTeam"></span></h2><div class="f0"><button class="sm" id="bDown">Pobierz jako .txt</button></div></div>

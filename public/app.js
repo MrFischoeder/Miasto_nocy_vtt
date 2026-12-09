@@ -1217,7 +1217,8 @@ function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o
 
 /* ---------- drużyny, świat, kronika ---------- */
 function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
- S.col('chars',a=>{chars=a.map(c=>({...c,attr:{...blank().attr,...(c.attr||{})}})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv()}),
+ S.col('chars',a=>{chars=a.map(c=>({...c,attr:{...blank().attr,...(c.attr||{})}})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv();renderStash()}),
+ S.col('stash',a=>{stashes=a;renderStash()}),
  S.col('members',a=>{members=a;renderMembers();renderInv();renderAssign();renderNotes();renderHand();renderChat()}),
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv();renderCity()}),
@@ -2024,6 +2025,100 @@ let verT='';
 if(verT)verifyLink(verT);else showAuth();
 // link z listu otwarty w karcie, w której gra już działa – zmienia się tylko #, więc przeładuj
 addEventListener('hashchange',()=>{if(/^#(potwierdz|reset)=/.test(location.hash))location.reload()});
+/* ---------- pojazdy i miejscówki: wytrzymałość, pancerz, bagażniki i schowki ----------
+   Dostęp pilnuje serwer (kolekcja stash): prywatne – tylko właściciel; drużyna – wszyscy z drużyny; wybrani gracze.
+   Zamknięty schowek otwiera tylko jego właściciel (i MG). Rzeczy przenosi się między kartą postaci a schowkiem. */
+var stashes=stashes||[],stOpen=stOpen||new Set(),stChar=stChar||'';
+const VPRE={
+ 'Motocykl':{hp:3,ap:0,as:0,ar:0,spd:180,seats:2,cap:20},
+ 'Samochód osobowy':{hp:6,ap:2,as:1,ar:1,spd:160,seats:5,cap:300},
+ 'Furgonetka':{hp:7,ap:1,as:1,ar:1,spd:130,seats:3,cap:1200},
+ 'Pickup terenowy':{hp:8,ap:2,as:1,ar:1,spd:140,seats:5,cap:800},
+ 'Opancerzony SUV':{hp:10,ap:4,as:3,ar:3,spd:150,seats:6,cap:400},
+ 'Ciężarówka':{hp:12,ap:2,as:2,ar:2,spd:100,seats:3,cap:8000},
+ 'AV – latający pojazd':{hp:9,ap:3,as:2,ar:2,spd:300,seats:4,cap:300},
+ 'Transporter opancerzony':{hp:16,ap:8,as:6,ar:5,spd:90,seats:10,cap:1000}};
+const SHARE={private:'🔒 prywatne – tylko właściciel',team:'👥 cała drużyna',list:'👤 wybrani gracze'};
+const SIDE={ap:'przód',as:'boki',ar:'tył'};
+const stOwn=s=>GM||s.owner===ME?.id;
+const boxOpen=b=>!b.hidden&&(!b.lock||b.owner===ME?.id||GM);
+const myChars=()=>chars.filter(c=>editable(c)&&GAME&&c.game===GAME.id);
+function stCharNow(){const l=myChars();if(!l.some(c=>c.id===stChar))stChar=(l.find(c=>c.id===cur)||l.find(mineC)||l[0])?.id||'';return byId(stChar)}
+function stShareTxt(s){if(s.share==='team')return`👥 drużyna ${esc(team(s.team)?.name||'')}`;if(s.share==='list')return'👤 '+(s.allow||[]).map(u=>esc(members.find(m=>m.id===u)?.login||'?')).join(', ');return'🔒 prywatne'}
+function renderStash(){const el=document.querySelector('#stL');if(!el||!stReady)return;const c=stCharNow(),l=myChars();
+ const cs=document.querySelector('#stC');const h=l.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')||'<option value="">— brak postaci —</option>';if(cs.innerHTML!==h)cs.innerHTML=h;cs.value=stChar;
+ const list=stashes.slice().sort((a,b)=>(a.kind===b.kind?0:a.kind==='veh'?-1:1)||(a.name||'').localeCompare(b.name||'','pl'));
+ const ae=document.activeElement;if(ae&&el.contains(ae)&&ae.tagName==='SELECT')return;
+ el.innerHTML=list.length?list.map(s=>stCard(s,c)).join(''):`<p class="mut">Nie ma jeszcze pojazdów ani miejscówek. Dodaj swój wóz albo kryjówkę – albo bazę dla całej drużyny.</p>`}
+function stCard(s,c){const v=s.veh,own=stOwn(s),wt=b=>b.items.reduce((n,i)=>n+(i.w?wtOf(i.w)*i.q:0),0);
+ const opts=c?[...(c.items||[]).map((t,i)=>`<option value="i:${i}">${esc(t.n)}${+t.q>1?` ×${esc(t.q)}`:''}</option>`),...(c.cb?.w||[]).map((w,i)=>`<option value="w:${i}">⚔ ${esc(w.n)}</option>`)].join(''):'';
+ const box=b=>{if(!boxOpen(b))return`<div class="stbox lock"><b>🔒 ${esc(b.n)}</b> <span class="mut">– zamknięty schowek gracza ${esc(mName(b.owner))}. Zawartość widzi tylko on${GM?'':' i MG'}.</span></div>`;
+  const mine=b.owner===ME?.id,kg2=wt(b);
+  return`<div class="stbox"><div class="stbh"><b>${b.lock?'🔒':'📦'} ${esc(b.n)}</b> <span class="mut">${b.lock?'zamknięty – tylko '+esc(mName(b.owner)):'otwarty – każdy z dostępem bierze, co chce'}${kg2?` · broń ${esc(kg(kg2))}`:''}</span>
+   <span class="f1"></span>${mine||GM||s.owner===ME?.id?`<button class="sm" data-sa="box|${esc(s.id)}|${esc(b.id)}" title="Nazwa, zamknięcie, usunięcie">⚙</button>`:''}</div>
+   ${b.items.length?`<table class="sttab">${b.items.map((it,i)=>`<tr><td>${it.w?'⚔ ':''}<b>${esc(it.n)}</b>${it.note?` <span class="mut">${esc(it.note)}</span>`:''}</td><td class="q">×${esc(it.q)}</td>
+    <td class="b"><button class="sm" data-sa="take|${esc(s.id)}|${esc(b.id)}|${i}" ${c?'':'disabled'} title="Przenieś do karty postaci">⬅ weź</button><button class="sm" data-sa="drop|${esc(s.id)}|${esc(b.id)}|${i}" title="Wyrzuć / zużyj bez brania">×</button></td></tr>`).join('')}</table>`:'<p class="mut">Pusto.</p>'}
+   <div class="tools">${c&&opts?`<select data-sp="${esc(s.id)}|${esc(b.id)}">${opts}</select><button class="sm pri" data-sa="put|${esc(s.id)}|${esc(b.id)}" title="Przenieś z karty postaci do schowka">odłóż ➡</button>`:''}<button class="sm" data-sa="add|${esc(s.id)}|${esc(b.id)}">+ wpisz rzecz</button></div></div>`};
+ const meter=v?`<div class="meter" data-sm="${esc(s.id)}" title="Kliknij kwadracik, żeby zaznaczyć uszkodzenie">${Array.from({length:v.hp},(_, i)=>`<i class="${i<v.dmg?'x':''}" data-i="${i}"></i>`).join('')}</div>`:'';
+ const open=stOpen.has(s.id);
+ return`<details class="card stcard" data-st="${esc(s.id)}" ${open?'open':''}><summary><span class="sti">${s.kind==='veh'?'🚗':'🏠'}</span><span class="stn"><b>${esc(s.name)}</b><small class="mut">${esc(s.type||(s.kind==='veh'?'pojazd':'miejscówka'))}${s.where?' · '+esc(s.where):''} · właściciel ${esc(s.ownerLogin||'?')}</small></span>
+  ${v?`<span class="chip ${v.dmg>=v.hp?'bad':v.dmg?'warn':'ok'}">${v.dmg>=v.hp?'unieruchomiony':`wytrz. ${v.hp-v.dmg}/${v.hp}`}</span>`:''}<span class="chip">${stShareTxt(s)}</span></summary>
+  ${s.desc?`<p>${esc(s.desc)}</p>`:''}
+  ${v?`<div class="stveh"><div><label>Wytrzymałość ${v.hp-v.dmg}/${v.hp}</label>${meter}</div>
+   <div><label>Pancerz</label><b>przód ${v.ap} · boki ${v.as} · tył ${v.ar}</b></div><div><label>Prędkość</label><b>${v.spd} km/h</b></div><div><label>Miejsca</label><b>${v.seats}</b></div><div><label>Ładowność</label><b>${v.cap} kg</b></div>
+   <div class="tools"><button class="sm" data-sa="hit|${esc(s.id)}">💥 trafienie</button><button class="sm" data-sa="fix|${esc(s.id)}" ${v.dmg&&c?'':'disabled'}>🔧 naprawa</button></div></div>`:''}
+  ${(s.boxes||[]).map(box).join('')}
+  <div class="tools"><button class="sm" data-sa="nbox|${esc(s.id)}">+ ${s.kind==='veh'?'schowek':'szafka / składzik'}</button>${own?`<button class="sm" data-sa="ed|${esc(s.id)}">✏ ustawienia i dostęp</button><button class="sm" data-sa="del|${esc(s.id)}">🗑 usuń</button>`:''}</div></details>`}
+const stGet=id=>clone(stashes.find(s=>s.id===id)||null);
+const stPut=s=>S.put('stash/'+s.id,s);
+const stLog=(c,label,note)=>{if(TEAM&&c&&inTeam(c))log({who:c.name,kind:'info',label,vals:[],x:0,s:0,f:0,note})};
+async function askQty(t,max){if(max<=1)return 1;const r=await form(t,[['q',`Ile? (1–${max})`,String(max)]]);if(!r)return 0;return Math.max(0,Math.min(max,Math.round(+r.q||0)))}
+async function stEdit(s0,kind){const s=s0?clone(s0):{kind,name:'',type:'',where:'',desc:'',share:'private',team:TEAM||'',allow:[],boxes:[]};
+ if(!s0&&kind==='veh'){const r=await form('Nowy pojazd – rodzaj',[['t','Wzorzec (liczby zmienisz w następnym kroku)','Samochód osobowy','select',[...Object.keys(VPRE),'inny']]]);if(!r)return;
+  s.type=r.t==='inny'?'':r.t;s.veh={...(VPRE[r.t]||{hp:6,ap:1,as:1,ar:1,spd:120,seats:4,cap:300}),dmg:0}}
+ const v=s.veh,pl=members.filter(m=>m.id!==ME?.id&&!m.gm);
+ const F=[['name','Nazwa',s.name||(kind==='loc'?'Kryjówka':s.type)],['type',s.kind==='veh'?'Model / rodzaj':'Rodzaj (baza, mieszkanie, magazyn…)',s.type],['where','Gdzie stoi',s.where],['desc','Opis','' +(s.desc||''),'area'],
+  ['share','Kto ma dostęp',s.share,'select',Object.entries(SHARE)],['team','Drużyna (przy dostępie „cała drużyna”)',s.team||TEAM||'','select',teamList().map(t=>[t.id,t.name])]];
+ if(pl.length)F.push(['allow','Wybrani gracze (przy dostępie „wybrani gracze”)',s.allow||[],'checks',pl.map(m=>[m.id,m.login])]);
+ if(v)F.push(['hp','Wytrzymałość (punkty)',String(v.hp)],['ap','Pancerz – przód',String(v.ap)],['as','Pancerz – boki',String(v.as)],['ar','Pancerz – tył',String(v.ar)],['spd','Prędkość maks. (km/h)',String(v.spd)],['seats','Miejsca',String(v.seats)],['cap','Ładowność (kg)',String(v.cap)]);
+ const r=await form(s0?'Ustawienia: '+s0.name:(kind==='veh'?'Nowy pojazd':'Nowa miejscówka'),F);if(!r)return;
+ Object.assign(s,{name:r.name.trim()||'Bez nazwy',type:r.type.trim(),where:r.where.trim(),desc:r.desc.trim(),share:r.share,team:r.team||'',allow:r.allow||s.allow||[]});
+ if(v)for(const k of['hp','ap','as','ar','spd','seats','cap'])v[k]=Math.max(k==='hp'?1:0,Math.round(+r[k]||0));if(v)v.dmg=Math.min(v.dmg||0,v.hp);
+ if(s.share==='list'&&!s.allow.length)toast('Nie zaznaczono żadnego gracza – na razie dostęp masz tylko ty.');
+ if(!s0){s.id=rid();s.boxes=[{id:rid(),n:kind==='veh'?'Bagażnik':'Składzik',lock:0,items:[]}];stOpen.add(s.id)}
+ stPut(s)}
+async function stAct(op,sid,bid,i){const s=stGet(sid);if(!s&&!['nveh','nloc'].includes(op))return;const b=s?.boxes?.find(x=>x.id===bid),c=stCharNow();
+ if(op==='ed')return stEdit(s);
+ if(op==='del'){if(await ask('Usunąć?',`„${esc(s.name)}” razem z zawartością otwartych schowków zniknie na zawsze.`))S.del('stash/'+sid);return}
+ if(op==='nbox'){const r=await form('Nowy schowek',[['n','Nazwa (np. Zbrojownia, Szafka Kiry, Schowek pod siedzeniem)',''],['lock','Kto może brać','0','select',[['0','każdy, kto ma dostęp do tego miejsca'],['1','tylko ja – zamknięty, prywatny']]]]);if(!r)return;
+  s.boxes.push({id:rid(),n:r.n.trim()||'Schowek',lock:+r.lock,items:[]});return stPut(s)}
+ if(op==='box'){const r=await form('Schowek: '+b.n,[['n','Nazwa',b.n],['lock','Kto może brać',String(b.lock||0),'select',[['0','każdy, kto ma dostęp do tego miejsca'],['1','tylko właściciel schowka – zamknięty']]]],b.items.length?'':'Usuń schowek');if(!r)return;
+  if(r==='del'){s.boxes=s.boxes.filter(x=>x.id!==bid);return stPut(s)}b.n=r.n.trim()||b.n;if(b.owner===ME?.id||GM)b.lock=+r.lock;else if(+r.lock!==b.lock)toast('Zamknięcie zmienia tylko właściciel schowka.');return stPut(s)}
+ if(op==='add'){const r=await form('Wpisz rzecz do: '+b.n,[['n','Co',''],['q','Ile','1'],['note','Uwagi','']]);if(!r||!r.n.trim())return;
+  b.items.push({n:r.n.trim(),q:Math.max(1,Math.round(+r.q||1)),note:r.note.trim()});return stPut(s)}
+ if(op==='drop'){const it=b.items[i];const q=await askQty(`Wyrzucić / zużyć: ${it.n}`,+it.q);if(!q)return;it.q-=q;if(it.q<=0)b.items.splice(i,1);stPut(s);return stLog(c,`${s.name}: ${b.n} – ubyło`,`${it.n} ×${q}`)}
+ if(op==='take'){if(!c)return info('Wybierz postać','U góry zakładki wybierz postać, która bierze rzeczy.');const it=b.items[i];const q=await askQty(`${c.name} bierze: ${it.n}`,+it.q);if(!q)return;
+  const n=clone(c);if(it.w){n.cb=clone(n.cb||{w:[],sel:0,ar:{}});n.cb.w=n.cb.w||[];for(let k=0;k<q;k++)n.cb.w.push(clone(it.w))}
+  else{n.items=n.items||[];const ex=n.items.find(x=>x.n===it.n&&(x.ref||'')===(it.ref||''));if(ex)ex.q=(+ex.q||1)+q;else n.items.push({n:it.n,q,ref:it.ref,note:it.note||''})}
+  it.q-=q;if(it.q<=0)b.items.splice(i,1);save(n);stPut(s);return stLog(c,`Bierze z: ${s.name} – ${b.n}`,`${it.n} ×${q}`)}
+ if(op==='put'){if(!c)return;const v=document.querySelector(`#stL [data-sp="${sid}|${bid}"]`)?.value||'';const[k,j]=v.split(':');const n=clone(c);let name;
+  if(k==='w'){const w=n.cb?.w?.[+j];if(!w)return;name=w.n;n.cb.w.splice(+j,1);if(+n.cb.sel>=n.cb.w.length)n.cb.sel=0;b.items.push({n:w.n,q:1,w,note:WK[w.k]||''})}
+  else if(k==='i'){const t=n.items?.[+j];if(!t)return;const q=await askQty(`${c.name} odkłada: ${t.n}`,+t.q||1);if(!q)return;name=`${t.n} ×${q}`;t.q=(+t.q||1)-q;if(t.q<=0)n.items.splice(+j,1);
+   const ex=b.items.find(x=>!x.w&&x.n===t.n&&(x.ref||'')===(t.ref||''));if(ex)ex.q+=q;else b.items.push({n:t.n,q,...(t.ref?{ref:t.ref}:{}),note:t.note||''})}else return;
+  save(n);stPut(s);return stLog(c,`Odkłada do: ${s.name} – ${b.n}`,name)}
+ if(op==='hit'){const v=s.veh;const r=await form('Trafienie w pojazd: '+s.name,[['d','Obrażenia trafienia (przed pancerzem)','2'],['side','Strona','ap','select',Object.entries(SIDE).map(([k,l])=>[k,`${l} (pancerz ${v[k]})`])]]);if(!r)return;
+  const raw=Math.max(0,Math.round(+r.d||0)),arm=v[r.side],dd=Math.max(0,raw-arm),was=v.dmg;v.dmg=Math.min(v.hp,v.dmg+dd);stPut(s);
+  const note=`${raw} − pancerz ${SIDE[r.side]} ${arm} = ${dd}. Wytrzymałość ${v.hp-v.dmg}/${v.hp}${v.dmg>=v.hp&&was<v.hp?' – POJAZD UNIERUCHOMIONY':''}`;
+  if(TEAM)log({who:s.name,kind:'hit',label:'Trafienie w pojazd: '+s.name,vals:[],x:0,s:0,f:0,note});return toast(note)}
+ if(op==='fix'){if(!c||noTeam())return;const v=s.veh;try{const r=await rollPool(fxPool(c,'Umysl','Technika',0));const was=v.dmg;v.dmg=Math.max(0,v.dmg-r.s);stPut(s);
+  showLast(await log({who:c.name,kind:'hit',label:'Naprawa pojazdu: '+s.name,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:r.s?`Wytrzymałość ${v.hp-was} → ${v.hp-v.dmg}/${v.hp}.`:'Bez postępu – potrzeba czasu, narzędzi albo części.'}))}catch(e){toast('Brak połączenia z serwerem.')}}}
+document.querySelector('#stL').addEventListener('click',e=>{const b=e.target.closest('[data-sa]');if(b){e.preventDefault();const[op,sid,bid,i]=b.dataset.sa.split('|');return stAct(op,sid,bid,+i)}
+ const m=e.target.closest('[data-sm]');if(m&&e.target.dataset.i!==undefined){const s=stGet(m.dataset.sm),i=+e.target.dataset.i;s.veh.dmg=s.veh.dmg===i+1?i:i+1;stPut(s)}});
+document.querySelector('#stL').addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.stcard'))d.open?stOpen.add(d.dataset.st):stOpen.delete(d.dataset.st)},true);
+document.querySelector('#stC').onchange=e=>{stChar=e.target.value;renderStash()};
+document.querySelector('#stVeh').onclick=()=>GAME&&stEdit(null,'veh');
+document.querySelector('#stLoc').onclick=()=>GAME&&stEdit(null,'loc');
+var stReady=true;renderStash();
 }
 
 /* paleta kolorów całego systemu (zapamiętana w tej przeglądarce) */

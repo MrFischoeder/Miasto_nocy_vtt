@@ -357,6 +357,35 @@ function client(cookie) {
   p2.send({ op: 'put', coll: 'chars', id: 'c1', doc: { name: 'przejęta' } });
   await p2.wait(() => p2.msgs.filter(m => m.op === 'err').length > e0, 'cudza postać chroniona');
 
+  // ---- pojazdy i miejscówki: prywatne, udostępnione, zamknięte schowki ----
+  const p2uid = Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz2')[0];
+  p1.send({ op: 'put', coll: 'stash', id: 'v1', doc: { kind: 'veh', name: 'Furgon', share: 'private', veh: { hp: 7, ap: 1 }, owner: 'ktos', boxes: [
+    { id: 'b1', n: 'Bagażnik', lock: 0, items: [{ n: 'Apteczka', q: 2 }] }, { id: 'b2', n: 'Skrytka', lock: 1, items: [{ n: 'Kasa', q: 500 }] }] } });
+  await gm.wait(() => gm.cache.stash?.v1, 'MG widzi pojazd gracza');
+  assert.strictEqual(gm.cache.stash.v1.owner, p1Id, 'właściciela ustawia serwer');
+  await sleep(100);
+  assert.ok(!p2.cache.stash?.v1, 'prywatny pojazd niewidoczny dla innych');
+  p1.send({ op: 'put', coll: 'stash', id: 'v1', doc: { ...p1.cache.stash.v1, share: 'list', allow: [p2uid] } });
+  await p2.wait(() => p2.cache.stash?.v1, 'udostępniony wybranemu graczowi');
+  const sv = p2.cache.stash.v1;
+  assert.ok(sv.boxes[1].hidden && !sv.boxes[1].items.length, 'zawartość cudzego zamkniętego schowka nie wychodzi z serwera');
+  p2.send({ op: 'put', coll: 'stash', id: 'v1', doc: { ...sv, name: 'Mój furgon', share: 'private', boxes: [
+    { ...sv.boxes[0], items: [{ n: 'Apteczka', q: 1 }] }, { id: 'b2', n: 'Skrytka', lock: 0, items: [] }, { id: 'b3', n: 'Szafka Mary', lock: 1, items: [{ n: 'Nóż', q: 1 }] }] } });
+  await gm.wait(() => gm.cache.stash.v1.boxes.length === 3, 'gracz dokłada własny schowek');
+  const gv = gm.cache.stash.v1;
+  assert.strictEqual(gv.name, 'Furgon', 'gracz z dostępem nie zmienia nazwy');
+  assert.strictEqual(gv.share, 'list', 'ani ustawień dostępu');
+  assert.strictEqual(gv.boxes[0].items[0].q, 1, 'bierze z otwartego bagażnika');
+  assert.deepStrictEqual([gv.boxes[1].lock, gv.boxes[1].items[0].q], [1, 500], 'cudzy zamknięty schowek nietknięty');
+  assert.strictEqual(gv.boxes[2].owner, p2uid, 'nowy schowek należy do tego, kto go założył');
+  await p1.wait(() => p1.cache.stash.v1.boxes[2]?.hidden, 'właściciel pojazdu nie zagląda do cudzej szafki');
+  e0 = p2.msgs.filter(m => m.op === 'err').length;
+  p2.send({ op: 'del', coll: 'stash', id: 'v1' });
+  await p2.wait(() => p2.msgs.filter(m => m.op === 'err').length > e0, 'cudzego pojazdu nie usunie');
+  assert.ok(gm.cache.stash.v1, 'pojazd został');
+  p1.send({ op: 'put', coll: 'stash', id: 'v1', doc: { ...p1.cache.stash.v1, share: 'team', team: g1 } });
+  await p2.wait(() => !p2.cache.stash?.v1, 'baza drużyny niewidoczna dla innej drużyny');
+
   gm.send({ op: 'memberDel', game: gameId, user: Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz2')[0] });
   await p2.wait(() => p2.msgs.some(m => m.op === 'kick'), 'wyrzucenie z gry');
 

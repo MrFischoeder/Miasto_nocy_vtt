@@ -35,6 +35,14 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     cyber: [{ name: 'Neuroport', p: 1 }, { name: 'Cyberdeck wszczepiony', p: 2 }], items: [], dmg: 0, stress: 2, cash: 2600, rep: 1, xp: 8, cufPen: 0, gear: '', notes: '' } });
   await sl(300);
   g.s({ op: 'assign', game, char: 'kira', group: grp }); g.s({ op: 'assign', game, char: 'vex', group: grp }); await sl(400);
+  kw.s({ op: 'open', game }); await sl(400);
+  kw.s({ op: 'put', coll: 'stash', id: 'woz', doc: { kind: 'veh', name: 'Szara Furgonetka', type: 'Furgonetka', where: 'garaż pod Neon Pit', desc: 'Stary dostawczak z podrobionymi blachami.', share: 'team', team: grp,
+    veh: { hp: 7, dmg: 2, ap: 1, as: 1, ar: 1, spd: 130, seats: 3, cap: 1200 }, boxes: [{ id: 'bag', n: 'Bagażnik', lock: 0, items: [{ n: 'Apteczka', q: 2 }, { n: 'Lina z hakiem', q: 1 }, { n: 'Magazynek do karabinu', q: 4 }] }] } });
+  kw.s({ op: 'put', coll: 'stash', id: 'baza', doc: { kind: 'loc', name: 'Magazyn przy Dokach', type: 'baza drużyny', where: 'Doki, hala 7', share: 'team', team: grp, boxes: [
+    { id: 'zbr', n: 'Zbrojownia', lock: 0, items: [{ n: 'Granat odłamkowy', q: 6 }, { n: 'Magazynek do pistoletu', q: 10 }, { n: 'Kamizelka kuloodporna', q: 2 }] },
+    { id: 'szk', n: 'Szafka Kiry', lock: 1, items: [{ n: 'Zapasowa tożsamość', q: 1 }, { n: 'Gotówka (e$)', q: 2000 }] }] } });
+  vw.s({ op: 'open', game }); await sl(400);
+  vw.s({ op: 'put', coll: 'stash', id: 'baza', doc: { boxes: [{ id: 'szv', n: 'Szafka Vexa', lock: 1, items: [{ n: 'Zapasowy cyberdeck', q: 1 }] }] } }); await sl(300);
   g.s({ op: 'usersList', game }); let ul; while (!(ul = g.msgs.find(m => m.op === 'users'))) await sl(50);
   g.s({ op: 'invite', game, user: ul.users.find(x => x.login === 'Kuba').id }); await sl(300);
   g.close(); kw.close(); vw.close();
@@ -157,6 +165,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     const i = await P.$$eval('#sheet [data-it$="|n"]', l => l.findIndex(x => x.value === 'Nitro'));
     if (i >= 0) { await P.$eval(`#sheet [data-take="${i}"]`, b => b.click()); await sl(1300); if (await P.$('#dlg[open]')) await ok(P); }
     await sl(5000); await go(P, 'sheet'); await P.locator('#t-sheet').screenshot({ path: O + 'karta.png' }); });
+  await step('pojazdy', async () => { await go(P, 'stash'); await sl(400); await P.$$eval('#stL details.stcard', d => d.forEach(x => x.open = true)); await sl(300); await P.locator('#t-stash').screenshot({ path: O + 'pojazdy.png' }); });
   await step('bron', async () => { await go(P, 'sheet'); await sl(300); await P.$eval('#sheet details.wtile', d => d.open = true); await sl(300); await P.locator('#sheet .wcard').screenshot({ path: O + 'bron.png' }); });
   // testy specjalne
   await step('testy', async () => { await P.click('#tabs [data-t=tools]'); await sl(300); await P.locator('#t-tools').screenshot({ path: O + 'testy.png' }); });

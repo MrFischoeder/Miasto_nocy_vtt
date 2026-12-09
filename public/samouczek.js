@@ -12,6 +12,10 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-09-pojazdy', date: '2026-12-09', who: 'all', t: 'Pojazdy, kryjówki i bazy ze schowkami', show: { tab: 'stash', sel: '#stL' },
+      h: `<ul><li>Nowa zakładka <b>🚗 Pojazdy i bazy</b>: wozy z wytrzymałością, pancerzem (przód, boki, tył), prędkością i ładownością oraz miejscówki – kryjówka, mieszkanie, baza drużyny.</li>
+        <li>Każde miejsce ma <b>schowki</b> (bagażnik, zbrojownia, szafki). Rzeczy i broń przenosisz między kartą postaci a schowkiem – „⬅ weź” i „odłóż ➡”; ze wspólnego składziku stan ubywa sam.</li>
+        <li><b>Dostęp</b>: prywatne (tylko ty), cała drużyna albo wybrani gracze. <b>Zamknięta szafka</b> – zawartość widzi tylko jej właściciel (i MG).</li></ul>` },
     { id: '2026-12-09-wyglad', date: '2026-12-09', who: 'all', t: 'Wyglądy bez efektów: Prosty i MS-DOS', show: { sel: '#themeSel' },
       h: `<p>W menu <b>☰ → Wygląd</b> są dwa nowe, maksymalnie proste wyglądy, <b>bez animacji, poświat, linii ekranu i innych efektów</b>:</p>
         <ul><li><b>🗔 Prosty</b> – jasne, zwykłe okna i przyciski, jak w Windows czy macOS.</li>
@@ -76,6 +80,12 @@
         <li><b>CUF</b> (opanowanie pod ostrzałem) spada po przygwożdżeniu; przyciski −1 / +1 / odnów.</li>
         <li><b>Cybernetyka</b> sumuje punkty cyberpsychozy, <b>Dragi i leki</b> pokazują, co teraz działa na rzuty – program dolicza to sam.</li>
         <li><b>Znajomi z przeszłości</b>: zaproponuj MG postać z twojej historii (siostra, dawny wspólnik, ripperdoc).</li></ul>` },
+      { t: 'Pojazdy i bazy', img: 'pojazdy', show: { tab: 'stash', sel: '#stL' }, h: `<p>Zakładka <b>🚗 Pojazdy i bazy</b> trzyma wozy i miejscówki – twoje, drużyny albo te, do których ktoś dał ci dostęp.</p>
+        <ul><li><b>🚗 + pojazd</b>: wybierz wzorzec (motocykl, osobówka, furgonetka, SUV, AV…) i popraw liczby: wytrzymałość, pancerz z przodu, z boków i z tyłu, prędkość, miejsca, ładowność. <b>🏠 + miejscówka</b>: kryjówka, mieszkanie, baza.</li>
+        <li><b>Dostęp</b> (✏ ustawienia i dostęp): <b>prywatne</b> – tylko ty, <b>cała drużyna</b> – np. baza grupy, <b>wybrani gracze</b> – komu dajesz klucze.</li>
+        <li><b>Schowki</b>: bagażnik, zbrojownia, szafka. Otwarty – każdy z dostępem bierze, co chce, a stan sam spada. <b>Zamknięty</b> 🔒 – tylko właściciel; inni widzą samą nazwę.</li>
+        <li>U góry wybierz postać. <b>⬅ weź</b> przenosi rzecz do jej karty (broń od razu do walki), <b>odłóż ➡</b> – z karty do schowka. Ruchy trafiają do dziennika drużyny.</li>
+        <li><b>💥 trafienie</b> odejmuje pancerz trafionej strony; przy zerze wóz jest unieruchomiony. <b>🔧 naprawa</b> – Umysł + Technika, sukces oddaje punkt.</li></ul>` },
       { t: 'Broń, którą nosisz', img: 'bron', show: { tab: 'sheet', sel: '#sheet' }, h: `<p>Tabela <b>Broń</b> pokazuje wszystko, co postać ma przy sobie, i ile to waży („dźwigasz…”). Broń kupiona w Księdze trafia tu sama.</p>
         <ul><li>Kolumny: <b>obr.</b> (obrażenia), <b>kryt.</b> (próg rany krytycznej), zasięg w polach, szybkostrzelność (ile kości amunicji), amunicja w magazynku i zapasowe magazynki, <b>niezawodność</b> (kwadraciki) i waga.</li>
         <li>Kliknij wiersz: zobaczysz <b>pulę ataku</b> z premiami wszczepów, opis broni i przyciski <b>✋ weź do ręki</b>, <b>⚔ atakuj</b> (przełącza do Walki z tą bronią), <b>↻ przeładuj</b>, <b>🔧 napraw</b>, <b>✏ zmień</b>.</li>

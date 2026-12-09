@@ -197,7 +197,7 @@ $('#sheet').addEventListener('change',e=>{const c=clone(byId(cur));if(!c)return;
  else if(t.dataset.it){const[i,k]=t.dataset.it.split('|');c.items[i][k]=k==='q'?+t.value:t.value}else return;save(c)});
 $('#sheet').addEventListener('click',e=>{const t=e.target,c0=byId(cur);if(!c0||t.closest('fieldset[disabled]'))return;const c=clone(c0);
  const m=t.closest('[data-m]');if(m&&t.dataset.i){const k=m.dataset.m,i=+t.dataset.i;c[k]=c[k]===i+1?i:i+1;return save(c)}
- if(t.dataset.r){const[a,s]=t.dataset.r.split('|');$('#who').value=c.id;$('#rA').value=a;fillSkills();$('#rS').value=s;talentHint();$('#rL').value='';$('#roll').focus();return}
+ if(t.dataset.r){const[a,s]=t.dataset.r.split('|');$('#who').value=c.id;$('#rA').value=a;fillSkills();$('#rS').value=s;talentHint();$('#rL').value='';openTray();$('#roll').focus();return}
  if(t.dataset.cuf!==undefined){const v=+t.dataset.cuf;c.cufPen=v?Math.max(0,(c.cufPen||0)+v):0;return save(c)}
  if(t.id==='addT'){c.talents.push({name:'Talent',lvl:1,skill:''});return save(c)}
  if(t.id==='addCy'){c.cyber.push({name:'Wszczep',p:1});return save(c)}
@@ -279,6 +279,7 @@ function cast(o){if(TEAM&&ws&&ws.readyState===1)ws.send(JSON.stringify({op:'cast
 function doPing(x,y,focus){showPing(x,y,ME.login,GM,false);cast({k:'ping',x,y,focus});if(focus)toast('Przyciągnięto widok wszystkich w drużynie do tego miejsca.')}
 function showPing(x,y,name,gm,focus){const d=document.createElement('div');d.className='ping'+(gm?' gm':'');d.style.left=x*CS+'px';d.style.top=y*CS+'px';
  d.innerHTML=`<i></i><i></i><b>${esc(gm?'MG':name)}</b>`;FXL.appendChild(d);setTimeout(()=>d.remove(),3300);
+ if(focus&&!$('#t-scene').classList.contains('on')){tab('scene');renderMap()}
  if(focus){const w=$('.mapwrap');w.scrollTo({left:x*CS-w.clientWidth/2,top:y*CS-w.clientHeight/2,behavior:'smooth'});const b=w.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)w.scrollIntoView({behavior:'smooth',block:'center'})}}
 $('#rulB').onclick=()=>{RUL=!RUL;$('#rulB').classList.toggle('on',RUL);$('#map').classList.toggle('ruling',RUL);if(RUL)toast('Linijka: przeciągnij po mapie. Widzą ją wszyscy w drużynie.')};
 function castRul(){if(rulT)return;rulT=setTimeout(()=>{rulT=null;const o=rulers.get(ME.id);if(o&&rul)cast({k:'rul',...o})},90)}
@@ -888,7 +889,7 @@ let hEdit=null,hSig='',hz=70;const hwins=new Map(),hClosed=new Set();
 const toTxt=h=>h.to==='all'?'wszyscy':(h.to||[]).map(u=>members.find(m=>m.id===u)?.login||'?').join(', ')||'nikt';
 function renderHand(){if(!$('#t-hand'))return;const seen=new Set(lsGet(seenKey(),[]));
  const mine=handl.filter(h=>h.sent).sort((a,b)=>(b.t||0)-(a.t||0)),unread=GM?0:mine.filter(h=>!seen.has(h.id+'|'+h.t)).length;
- $('#tabs [data-t=hand]').innerHTML=(GM?'Handouty':'Teczka')+(unread?` <span class="chip warn">${unread}</span>`:'');
+ $('#tabs [data-t=hand] .lb').innerHTML=(GM?'Handouty':'Teczka')+(unread?` <span class="chip warn">${unread}</span>`:'');
  $('#hGm').classList.toggle('hide',!GM);
  if(GM){const used=files.reduce((n,f)=>n+(+f.size||0),0);
   $('#hFiles').innerHTML=files.length?files.slice().sort((a,b)=>(b.t||0)-(a.t||0)).map(f=>`<figure class="hfile"><img src="${esc(upUrl(f.id,f.ext))}" alt="" loading="lazy"><figcaption>${esc(f.name)}<br><span class="mut">${fmtMB(f.size)}</span></figcaption>
@@ -1100,7 +1101,17 @@ $('#tAdd').onclick=async()=>{const r=await form('Nowa drużyna',[['name','Nazwa'
 
 /* ---------- zakładki ---------- */
 function tab(n,anim){if(anim&&!$('#t-'+n)?.classList.contains('on'))setTimeout(()=>FX.boot($('#t-'+n)));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
-$$('#tabs button').forEach(b=>b.onclick=()=>{tab(b.dataset.t,1);if(b.dataset.t==='city')requestAnimationFrame(renderCity)});
+$$('#tabs button').forEach(b=>b.onclick=()=>{tab(b.dataset.t,1);scrollTo({top:0});if(b.dataset.t==='city')requestAnimationFrame(renderCity);if(b.dataset.t==='scene')requestAnimationFrame(renderMap)});
+/* panel kości: wysuwany z prawej, dostępny z każdego widoku */
+function openTray(){$('#tray').classList.add('open');document.body.classList.add('trayopen')}
+function closeTray(){$('#tray').classList.toggle('open',false);document.body.classList.toggle('trayopen',false)}
+$('#trayB').onclick=()=>{openTray();setTimeout(()=>$('#rS').focus(),50)};$('#trayX').onclick=closeTray;
+addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')||document.querySelector('dialog[open]');
+ if(e.key==='Escape'&&$('#tray').classList.contains('open')&&!document.querySelector('dialog[open]'))closeTray();
+ else if(!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='r'||e.key==='R')&&!$('#game').classList.contains('hide')){e.preventDefault();$('#tray').classList.contains('open')?closeTray():openTray()}});
+/* menu konta: zamyka się po kliknięciu obok */
+document.addEventListener('click',e=>{const a=$('#acct');if(a.open&&!a.contains(e.target))a.open=false});
+$('#toLobby').addEventListener('click',()=>{$('#acct').open=false});
 /* ---------- mapa miasta ----------
    Tło (np. mapę z podręcznika) wgrywa MG – plik trafia tylko do graczy tej gry. Na nim: dzielnice (wielokąty),
    lokacje (pinezki) i znaczniki drużyn. Współrzędne względne 0–1. Gracz widzi znacznik swojej drużyny
@@ -1263,7 +1274,7 @@ $('#cityP').addEventListener('click',e=>{const c=e.target.closest('[data-cs]');i
 new ResizeObserver(()=>{if($('#t-city').classList.contains('on')){if(!cFitted)cityFit();else cityApply()}}).observe($('#cityV'));
 
 function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));if(!GM&&$('#t-adv').classList.contains('on'))tab('sheet');$('#role').textContent=GM?'Mistrz Gry':'gracz';$('#role').className='badge'+(GM?' gm':'');
- $('#userN').textContent=ME?.login||''}
+ $('#userN').textContent=ME?.login||'';$('#acctN').textContent=ME?.login||'menu'}
 
 /* ---------- ekrany: logowanie, lobby, gra ---------- */
 let lastScreen='';

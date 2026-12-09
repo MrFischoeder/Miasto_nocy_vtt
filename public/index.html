@@ -158,7 +158,7 @@ label.ck{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}label.c
 .kstoc a{display:flex;gap:4px;color:#151515;text-decoration:none;font-size:13px;align-items:baseline}
 .kstoc a i{flex:1;border-bottom:1px dotted #0006;transform:translateY(-3px)}.kstoc a:hover span{color:#c8102e}
 .kstoc a.kstc{font-weight:bold;margin-top:8px}.kstoc a.kstf{padding-left:14px}
-@media print{body.ksprint>*:not(main),body.ksprint #tabs,body.ksprint section.tab:not(#t-ks),body.ksprint .ksbar,body.ksprint .ksb{display:none!important}
+@media print{body.ksprint header,body.ksprint #tray,body.ksprint #trayB,body.ksprint #tabs,body.ksprint section.tab:not(#t-ks),body.ksprint .ksbar,body.ksprint .ksb{display:none!important}
   body.ksprint{background:#fff}body.ksprint .ksw{display:block}body.ksprint .ksp{box-shadow:none;page-break-after:always;margin:0}body.ksprint .kstoc{position:static;max-height:none}}
 .kcat{margin-top:16px;border-bottom:1px solid var(--line)}.kfam{margin:10px 0 2px;color:var(--acc2)}.kdesc{white-space:pre-wrap;font-size:13px}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}
@@ -186,9 +186,43 @@ label.ck{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}label.c
 .le .dice{margin:4px 0}.le .d{width:30px;height:30px;font-size:14px}.le .d small{display:none}
 .mut{color:var(--mut);font-size:14px}
 /* zakładki */
-nav.tabs{display:flex;gap:2px;flex-wrap:wrap;padding:0 max(3vw,14px);border-bottom:1px solid var(--line)}
-nav.tabs button{border:0;clip-path:none;border-bottom:2px solid transparent;background:none;font:600 15px "Orbitron",sans-serif;letter-spacing:.04em;color:var(--mut)}
-nav.tabs button.on{border-bottom-color:var(--acc);color:#fff;text-shadow:0 0 10px var(--acc)}
+/* układ gry: boczne menu z ikonami + treść; kości w wysuwanym panelu */
+#game:not(.hide){display:grid;grid-template-columns:210px minmax(0,1fr);align-items:start}
+nav.side{position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:12px 8px 90px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--pan2) 70%,transparent)}
+nav.side .sg{font:600 11px "Orbitron",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:12px 10px 4px}
+nav.side .sg:first-child{margin-top:2px}
+nav.side button{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;text-align:left;border:0;clip-path:none;background:none;border-left:3px solid transparent;padding:6px 10px;font:600 15px "Chakra Petch",sans-serif;color:var(--ink)}
+nav.side button i{font-style:normal;font-size:20px;width:26px;text-align:center;flex:none}
+nav.side button:hover{background:color-mix(in srgb,var(--acc2) 10%,transparent);color:var(--acc2)}
+nav.side button.on{border-left-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);color:#fff}
+#content{min-width:0}
+#t-scene .card{max-width:1400px}
+#tray{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:40;overflow:auto;background:var(--pan);border-left:1px solid var(--line);box-shadow:-10px 0 40px #000a;transform:translateX(105%);transition:transform .2s ease;padding:14px 16px 90px}
+#tray.open{transform:none}
+#tray h2{font-size:20px}
+#tray .trmore{margin:8px 0}#tray .trmore summary{cursor:pointer;font-size:13px}
+#tray #roll{min-width:140px;min-height:48px;font-size:18px}
+#trayB{position:fixed;right:18px;bottom:18px;z-index:41;width:auto;min-height:60px;padding:6px 18px 6px 14px;border-radius:30px;clip-path:none;display:flex;align-items:center;gap:8px;font:700 16px "Orbitron",sans-serif;background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 0 22px color-mix(in srgb,var(--acc) 60%,transparent)}
+#trayB:hover{background:var(--acc);color:#fff;filter:brightness(1.15)}
+#trayB{font-size:26px}#trayB span{font-size:15px}
+body.trayopen #trayB{display:none}
+/* nagłówek */
+header .acct{position:relative}header .acct summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:2px 12px;border:1px solid var(--line);background:var(--btn)}
+header .acct summary::-webkit-details-marker{display:none}
+header .acctp{position:absolute;right:0;top:calc(100% + 6px);z-index:45;width:280px;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--pan);border:1px solid var(--line);box-shadow:0 10px 30px #000c}
+header .acctp label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+header .hteam{display:flex;gap:4px;align-items:center}
+body:not(.lob) header{padding:8px max(2vw,12px)}body:not(.lob) header h1{font-size:clamp(20px,2.2vw,28px)}
+@media(max-width:900px){
+  #game:not(.hide){display:block}
+  nav.side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;overflow-x:auto;padding:4px;z-index:39;border-right:0;border-top:1px solid var(--line);background:var(--pan)}
+  nav.side .sg{display:none}
+  nav.side button{flex-direction:column;gap:0;min-width:74px;width:auto;font-size:11px;text-align:center;border-left:0;border-top:3px solid transparent;padding:4px}
+  nav.side button.on{border-top-color:var(--acc)}
+  #content{padding-bottom:80px}
+  #trayB{bottom:86px}#trayB span{display:none}
+  header .hl{display:none}
+}
 section.tab{padding:18px max(3vw,14px) 48px;display:none}section.tab.on{display:block}
 .sheet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:700px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -367,22 +401,24 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <div class="st">
     <span id="mode" class="badge">łączenie…</span>
     <span id="gameBar" style="display:contents">
-      <button class="sm" id="toLobby">← lobby</button>
       <span id="gameN" class="badge on"></span>
-      <span id="role" class="badge">gracz</span>
       <button class="sm gmonly hide" id="pend" title="Zgłoszone zmiany czekające na MG">0 do zatwierdzenia</button>
       <button class="sm hide" id="npend" title="NPC zaproponowani przez graczy – czekają na decyzję MG">0 propozycji NPC</button>
-      <label class="f0" style="display:flex;gap:6px;align-items:center">Drużyna
-        <select id="team" style="width:auto"></select></label>
+      <label class="f0 hteam" title="Drużyna, którą teraz oglądasz">👥 <select id="team" style="width:auto"></select></label>
       <span id="day" class="badge"></span>
-      <button class="sm" id="hFolder" title="Teczka z handoutami od MG">📁 Teczka <span class="n"></span></button>
-      <button class="sm" id="chatB" title="Czat drużyny i szepty">💬 Czat <span class="n"></span></button>
-      <label class="f0" style="display:flex;gap:6px;align-items:center">Gram jako
-        <select id="who" style="width:auto"></select></label>
+      <button class="sm hico" id="hFolder" title="Teczka z handoutami od MG">📁<span class="hl"> Teczka</span> <span class="n"></span></button>
+      <button class="sm hico" id="chatB" title="Czat drużyny i szepty">💬<span class="hl"> Czat</span> <span class="n"></span></button>
     </span>
-    <select id="themeSel" title="Paleta kolorów całego systemu"><option value="">🎨 Neon</option><option value="terminal">🎨 Terminal</option><option value="krew">🎨 Krwawy chrom</option><option value="lod">🎨 Lód</option></select>
-    <span id="userN" class="badge hide"></span>
-    <button class="sm hide" id="logout">Wyloguj</button>
+    <details class="acct" id="acct"><summary class="sm" title="Konto, lobby, wygląd">☰ <span id="acctN">menu</span></summary>
+      <div class="acctp">
+        <span id="userN" class="badge hide"></span>
+        <span id="role" class="badge">gracz</span>
+        <button class="sm" id="toLobby">← lobby (moje gry)</button>
+        <label>Gram jako (rzuty i podpis w dzienniku)<select id="who"></select></label>
+        <label>Wygląd<select id="themeSel" title="Paleta kolorów całego systemu"><option value="">🎨 Neon</option><option value="terminal">🎨 Terminal</option><option value="krew">🎨 Krwawy chrom</option><option value="lod">🎨 Lód</option></select></label>
+        <button class="sm hide" id="logout">Wyloguj</button>
+      </div>
+    </details>
   </div>
 </header>
 
@@ -483,7 +519,67 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 
 <div id="game" class="hide">
 
-<main>
+<aside id="tray" aria-label="Kości">
+  <div class="trayin">
+    <div class="row" style="align-items:center"><h2>🎲 Kości</h2><button type="button" class="sm f0" id="trayX" title="Zamknij (Esc)">✕</button></div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="rA">Cecha</label><select id="rA"></select></div>
+      <div><label for="rS">Umiejka</label><select id="rS"></select></div>
+    </div>
+    <div id="rT" class="mut" style="margin-top:6px"></div>
+    <div class="tools">
+      <button class="pri" id="roll">Rzuć</button>
+      <button id="push" disabled>Forsuj ostatni</button>
+      <span class="mut">Szybko:</span>
+      <button class="sm" data-p="cuf">CUF</button>
+      <button class="sm" data-p="shot">Strzał</button>
+      <button class="sm" data-p="melee">Wręcz</button>
+      <button class="sm" data-p="diag">Diagnoza</button>
+      <button class="sm" data-p="surg">Chirurgia</button>
+      <button class="sm" data-p="trade">Handel</button>
+    </div>
+    <details class="trmore"><summary class="mut">więcej opcji: modyfikator, dodatkowa pula, opis, amunicja</summary>
+    <div class="row" style="margin-top:6px">
+      <div><label for="rM">Modyfikator (poziomy)</label><input id="rM" type="number" value="0" min="-6" max="6"></div>
+      <div><label for="rX">Dodatkowa pula</label><input id="rX" placeholder="np. B+1 lub CC"></div>
+      <div><label for="rL">Opis</label><input id="rL" placeholder="np. strzał do ochroniarza"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="ammo">Kości amunicji (k6)</label><input id="ammo" type="number" value="0" min="0" max="12"></div>
+      <div class="f0"><button id="ammoR">Rzuć amunicję</button></div>
+    </div>
+    </details>
+    <div id="last"></div>
+    <div class="row" style="margin-top:10px;align-items:center"><h3>Dziennik</h3><button class="sm f0 gmonly" id="clrLog">wyczyść</button></div>
+    <div class="log" id="log"><p class="mut">Jeszcze nikt nie rzucał.</p></div>
+  </div>
+</aside>
+<button id="trayB" title="Kości – rzut (skrót: R)">🎲<span>Kości</span></button>
+
+<nav class="side" id="tabs" aria-label="Widoki gry">
+  <div class="sg">Postać</div>
+  <button data-t="sheet" class="on"><i>👤</i><span class="lb">Karta postaci</span></button>
+  <button data-t="fight"><i>⚔️</i><span class="lb">Walka</span></button>
+  <button data-t="tools"><i>🧪</i><span class="lb">Testy specjalne</span></button>
+  <div class="sg">Stół</div>
+  <button data-t="scene"><i>🗺️</i><span class="lb">Scena i mapa</span></button>
+  <button data-t="init"><i>⏱️</i><span class="lb">Inicjatywa</span></button>
+  <div class="sg">Świat</div>
+  <button data-t="city"><i>🌃</i><span class="lb">Miasto</span></button>
+  <button data-t="world"><i>🌐</i><span class="lb">Świat</span></button>
+  <button data-t="chron"><i>📜</i><span class="lb">Kronika zmian</span></button>
+  <button data-t="camp"><i>🎬</i><span class="lb">Kampania</span></button>
+  <button data-t="hand"><i>📁</i><span class="lb">Teczka</span></button>
+  <button data-t="notes"><i>📝</i><span class="lb">Notatki</span></button>
+  <div class="sg">Zasady</div>
+  <button data-t="ks"><i>📖</i><span class="lb">Księga</span></button>
+  <button data-t="cat"><i>🛒</i><span class="lb">Katalog</span></button>
+  <button data-t="rules"><i>❔</i><span class="lb">Ściąga zasad</span></button>
+  <div class="sg gmonly">Mistrz gry</div>
+  <button data-t="adv" class="gmonly"><i>🎭</i><span class="lb">Przygoda (MG)</span></button>
+</nav>
+<div id="content">
+<section class="tab" id="t-scene">
   <div class="card">
     <div class="row" style="align-items:center">
       <h2 id="sceneT">Scena</h2>
@@ -521,56 +617,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
       <span class="mut">Shift + przeciągnięcie = prostokąt. Shift + dwuklik = ping, który przyciąga widok graczy.</span>
     </div>
   </div>
+</section>
 
-  <div class="card">
-    <h2>Tacka z kośćmi</h2>
-    <div class="row" style="margin-top:8px">
-      <div><label for="rA">Cecha</label><select id="rA"></select></div>
-      <div><label for="rS">Umiejka</label><select id="rS"></select></div>
-    </div>
-    <div id="rT" class="mut" style="margin-top:6px"></div>
-    <div class="row" style="margin-top:6px">
-      <div><label for="rM">Modyfikator (poziomy)</label><input id="rM" type="number" value="0" min="-6" max="6"></div>
-      <div><label for="rX">Dodatkowa pula</label><input id="rX" placeholder="np. B+1 lub CC"></div>
-      <div><label for="rL">Opis</label><input id="rL" placeholder="np. strzał do ochroniarza"></div>
-    </div>
-    <div class="tools">
-      <button class="pri" id="roll">Rzuć</button>
-      <button id="push" disabled>Forsuj ostatni</button>
-      <span class="mut">Szybko:</span>
-      <button class="sm" data-p="cuf">CUF</button>
-      <button class="sm" data-p="shot">Strzał</button>
-      <button class="sm" data-p="melee">Wręcz</button>
-      <button class="sm" data-p="diag">Diagnoza</button>
-      <button class="sm" data-p="surg">Chirurgia</button>
-      <button class="sm" data-p="trade">Handel</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <div><label for="ammo">Kości amunicji (k6)</label><input id="ammo" type="number" value="0" min="0" max="12"></div>
-      <div class="f0"><button id="ammoR">Rzuć amunicję</button></div>
-    </div>
-    <div id="last"></div>
-    <div class="row" style="margin-top:10px;align-items:center"><h3>Dziennik</h3><button class="sm f0 gmonly" id="clrLog">wyczyść</button></div>
-    <div class="log" id="log"><p class="mut">Jeszcze nikt nie rzucał.</p></div>
-  </div>
-</main>
-
-<nav class="tabs" id="tabs">
-  <button data-t="sheet" class="on">Karta postaci</button>
-  <button data-t="init">Inicjatywa</button>
-  <button data-t="fight">Walka</button>
-  <button data-t="tools">Testy specjalne</button>
-  <button data-t="cat">Katalog</button>
-  <button data-t="ks">Księga</button>
-  <button data-t="hand">Teczka</button>
-  <button data-t="city">Miasto</button>
-  <button data-t="world">Świat</button>
-  <button data-t="chron">Kronika zmian</button>
-  <button data-t="camp">Kampania</button>
-  <button data-t="notes">Notatki</button>
-  <button data-t="adv" class="gmonly">Przygoda (MG)</button>
-  <button data-t="rules">Ściąga zasad</button>
-</nav>
 
 <section class="tab on" id="t-sheet">
   <div class="row" style="align-items:center;margin-bottom:12px">
@@ -960,7 +1008,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   </div>
 </section>
 
-</div>
+</div><!-- #content -->
+</div><!-- #game -->
 <div id="toast" role="status"></div>
 <div id="hwins"></div>
 <div id="chat" class="hide" role="dialog" aria-label="Czat drużyny">

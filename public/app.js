@@ -232,7 +232,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-wa]');i
   if(+c.cb?.sel!==i)save({...clone(c),cb:{...(c.cb||{}),sel:i}});FS.a=tk.id;FS.res=null;tab('fight');renderFight();$('#fW').value=String(i);renderFight();return}
  wAct(op,c,toks.find(t=>t.char===c.id)||null,i)});
 /* ---------- kreator postaci krok po kroku + karta w trybie podglądu ----------
-   Zasady tworzenia (z zasad grupy): cechy A, B, B, C; 16 podniesień umiejek (D=1 … A=4);
+   Zasady tworzenia (z zasad grupy): cechy standardowo A, B, B, C (kreator podpowiada, ale pozwala ustawić dowolnie); 16 podniesień umiejek (D=1 … A=4);
    dwie specjalności zawodowe roli i dwie ogólne, każda na +1. Poniżej tylko nazwy i umiejka, do której się dodają. */
 const RINFO={
  Nomada:{lead:'Umysl',sec:'Refleks',spec:[['Drifter','Kierowanie'],['Znajomość pojazdów','Wiedza'],['Tabor rodzinny','Przetrwanie'],['Mechanik plemienia','Technika'],['Człowiek plemienia','Charyzma'],['Człowiek z Badlands','Wytrzymałość'],['Ranger','Przetrwanie']]},
@@ -255,11 +255,12 @@ const SKPTS=16,lvCost=l=>l?LV.indexOf(l)+1:0;
 let WZ=null;
 function wizStart(){const b=blank();WZ={step:1,c:{...b,name:'',attr:{Cialo:'',Refleks:'',Umysl:'',Psyche:''}},prof:[],gen:[]};$('#wiz').classList.remove('hide');$('#sheetWrap').classList.add('hide');renderWiz()}
 function wizClose(){WZ=null;$('#wiz').classList.add('hide');$('#sheetWrap').classList.remove('hide')}
-function wizAttrLeft(){const want={A:1,B:2,C:1},a=WZ.c.attr;for(const v of Object.values(a))if(v)want[v]--;return want}
+function wizAttrLeft(){const want={A:1,B:2,C:1},a=WZ.c.attr;for(const v of Object.values(a))if(v&&v in want)want[v]--;return want}
+const wizAttrStd=()=>Object.values(wizAttrLeft()).every(v=>v===0);
 function wizSkUsed(){return Object.values(WZ.c.skills).reduce((n,l)=>n+lvCost(l),0)}
 function wizOk(step){const c=WZ.c;
  if(step===1)return c.name.trim()?'':'Wpisz imię albo ksywę postaci.';
- if(step===2){const l=wizAttrLeft();return Object.values(l).every(v=>v===0)?'':'Rozdaj wszystkie cechy: jedna A, dwie B, jedna C.'}
+ if(step===2)return Object.values(c.attr).every(Boolean)?'':'Ustaw poziom każdej z czterech cech.';
  if(step===3){const u=wizSkUsed();return u<=SKPTS?'':'Wydałeś za dużo podniesień.'}
  if(step===4){const n=RINFO[c.role]?.spec.length?2:0;return WZ.prof.length===n&&WZ.gen.length===2?'':`Wybierz ${n?'2 specjalności zawodowe i ':''}2 ogólne.`}
  return ''}
@@ -269,9 +270,9 @@ function renderWiz(){const c=WZ.c,st=WZ.step,R=RINFO[c.role]||RINFO.Inna,steps=[
   <div class="f0"><label>Kolor tokenu</label><input id="wzCol" type="color" value="${esc(c.color)}" style="width:70px;padding:2px"></div></div>
   <p class="mut" style="margin-top:14px">Wybierz rolę. Rola daje specjalności zawodowe i podpowiada, która cecha jest najważniejsza.</p>
   <div class="wztiles">${ROLES.map(r=>{const i=RINFO[r]||{};return`<button type="button" class="wzt ${r===c.role?'on':''}" data-wr="${esc(r)}"><b>${esc(r)}</b>${i.lead?`<small>wiodąca: ${esc(ATTR[i.lead])}<br>druga: ${esc(ATTR[i.sec])}</small>`:'<small>własna rola</small>'}</button>`}).join('')}</div>`;
- if(st===2){const l=wizAttrLeft();h+=`<h2>Cechy</h2><p class="mut">Każda cecha dostaje kość: <b>A</b> (k12, najlepsza), <b>B</b> (k10) albo <b>C</b> (k8). Do rozdania: jedna A, dwie B, jedna C.</p>
-  <p>Zostało: ${['A','B','C'].map(v=>`<span class="chip ${l[v]?'warn':''}">${v} × ${l[v]}</span>`).join(' ')} ${R.lead?`<button type="button" class="sm" id="wzAuto">ustaw wg roli (${esc(c.role)})</button>`:''}</p>
-  <div class="wzattr">${Object.entries(ATTR).map(([k,n])=>`<div class="wza ${k===R.lead?'lead':''}"><b>${n}</b><small>${SK[k].join(', ')}</small><div class="wzseg">${['A','B','C'].map(v=>`<button type="button" class="${c.attr[k]===v?'on':''}" data-wa="${k}|${v}" ${!l[v]&&c.attr[k]!==v?'disabled':''}>${v}</button>`).join('')}</div>${k===R.lead?'<small class="wzhint">cecha wiodąca roli</small>':k===R.sec?'<small class="wzhint">cecha druga roli</small>':''}</div>`).join('')}</div>`}
+ if(st===2){const l=wizAttrLeft();h+=`<h2>Cechy</h2><p class="mut">Każda cecha dostaje kość: <b>A</b> (k12, najlepsza), <b>B</b> (k10), <b>C</b> (k8) albo <b>D</b> (k6). Standardowy rozkład to jedna A, dwie B i jedna C, ale możesz ustawić każdą cechę dowolnie (np. za zgodą MG).</p>
+  <p>Standardowo zostało: ${['A','B','C'].map(v=>`<span class="chip ${l[v]>0?'warn':''}">${v} × ${Math.max(0,l[v])}</span>`).join(' ')} ${R.lead?`<button type="button" class="sm" id="wzAuto">ustaw wg roli (${esc(c.role)})</button>`:''}</p>
+  <div class="wzattr">${Object.entries(ATTR).map(([k,n])=>`<div class="wza ${k===R.lead?'lead':''}"><b>${n}</b><small>${SK[k].join(', ')}</small><div class="wzseg">${['A','B','C','D'].map(v=>`<button type="button" class="${c.attr[k]===v?'on':''}" data-wa="${k}|${v}">${v}</button>`).join('')}</div>${k===R.lead?'<small class="wzhint">cecha wiodąca roli</small>':k===R.sec?'<small class="wzhint">cecha druga roli</small>':''}</div>`).join('')}</div>${Object.values(c.attr).every(Boolean)&&!wizAttrStd()?`<p class="warn" style="margin-top:10px">Twój rozkład (${Object.entries(ATTR).map(([k,n])=>`${n} ${c.attr[k]}`).join(', ')}) różni się od standardowego – upewnij się, że MG się zgadza.</p>`:''}`}
  if(st===3){const u=wizSkUsed();h+=`<h2>Umiejętności</h2><p class="mut">Masz <b>${SKPTS}</b> podniesień. Poziom D kosztuje 1, C – 2, B – 3, A – 4. Umiejka bez poziomu też działa (rzucasz samą cechą).</p>
   <p class="wzleft ${u>SKPTS?'bad':''}">Zostało: <b>${SKPTS-u}</b> z ${SKPTS}</p>
   <div class="sheet">${Object.entries(ATTR).map(([k,n])=>`<div class="attr"><h3>${n} <span class="chip">${esc(c.attr[k]||'–')}</span></h3>${SK[k].map(s=>{const v=c.skills[s]||'';return`<div class="sk wzsk"><span>${s}</span><span class="wzpm"><button type="button" class="sm" data-ws="${esc(s)}|-1" ${v?'':'disabled'}>−</button><b>${v||'–'}</b><button type="button" class="sm" data-ws="${esc(s)}|1" ${v==='A'||u-lvCost(v)+lvCost(LV[LV.indexOf(v)+1]||'A')>SKPTS?'disabled':''}>+</button></span></div>`}).join('')}</div>`).join('')}</div>`}

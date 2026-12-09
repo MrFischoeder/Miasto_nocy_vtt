@@ -12,6 +12,8 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-09-cechy-dowolnie', date: '2026-12-09', who: 'all', t: 'Kreator: cechy ustawisz dowolnie', show: { tab: 'sheet', sel: '#newC' },
+      h: `<p>W kroku <b>Cechy</b> kreator nie wymusza już rozkładu A, B, B, C. Każdą cechę ustawisz na A, B, C albo D – przy innym rozkładzie niż standardowy pojawi się tylko przypomnienie, żeby uzgodnić to z MG.</p>` },
     { id: '2026-12-09-postacie-mg', date: '2026-12-09', who: 'mg', t: 'MG tworzy postacie i oddaje je graczom', show: { tab: 'camp', sel: '#asgL' },
       h: `<p>W <b>Kampania → Przydział postaci do drużyn</b> jest nowa kolumna <b>Gracz</b>. MG może przygotować postać sam (+ nowa postać), przydzielić ją do drużyny i wybrać, który gracz nią gra. Gracz od razu dostaje kartę i może ją edytować.</p>` },
     { id: '2026-12-09-demo-link', date: '2026-12-09', who: 'all', t: 'Link do pokazu: /demo',
@@ -78,7 +80,8 @@
     { id: 'postac', ico: '👤', title: 'Tworzenie postaci', who: 'gracz', steps: [
       { t: 'Kreator: kim jesteś', img: 'kreator-1', show: { tab: 'sheet', sel: '#newC' }, h: `<p>Kliknij <b>+ nowa postać</b>. Kreator prowadzi przez 5 kroków i sam pilnuje zasad – nie trzeba nic liczyć.</p>
         <p>Najpierw imię (albo ksywa), kolor tokenu i <b>rola</b>: Solo, Netrunner, Fixer, Medtechnik… Rola podpowiada, która cecha jest dla niej najważniejsza, i daje specjalności zawodowe.</p>` },
-      { t: 'Kreator: cechy', img: 'kreator-2', h: `<p>Cztery cechy – <b>Ciało, Refleks, Umysł, Psyche</b> – dostają poziomy <b>A, B, B i C</b>. Poziom to kość: A = k12, B = k10, C = k8, D = k6.</p>
+      { t: 'Kreator: cechy', img: 'kreator-2', h: `<p>Cztery cechy – <b>Ciało, Refleks, Umysł, Psyche</b> – standardowo dostają poziomy <b>A, B, B i C</b>. Poziom to kość: A = k12, B = k10, C = k8, D = k6.</p>
+        <p>Możesz jednak ustawić każdą cechę dowolnie (np. B, C, C, A) – kreator tylko przypomni, że rozkład różni się od standardowego i warto mieć na to zgodę MG.</p>
         <p>Przycisk <b>ustaw wg roli</b> rozdaje je od razu sensownie: A dla cechy wiodącej roli. Możesz to zmienić.</p>` },
       { t: 'Kreator: umiejętności', img: 'kreator-3', h: `<p>Masz <b>16 punktów</b> na umiejętności. Poziom kosztuje: D – 1, C – 2, B – 3, A – 4 punkty. Licznik u góry pokazuje, ile zostało.</p>
         <p>Kliknij <b>+</b> / <b>−</b> przy umiejce. Umiejki bez poziomu też można rzucać – liczy się wtedy sama cecha.</p>` },

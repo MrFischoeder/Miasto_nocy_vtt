@@ -7,9 +7,32 @@
   const IMG = '/samouczek/', LS = 'mn-tut';
   const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
 
+  /* ---------- nowości ----------
+     Każda zmiana, którą widać w programie albo która zmienia sposób obsługi, dostaje wpis NA GÓRZE tej listy
+     (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
+     who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
+  const NEWS = [
+    { id: '2026-12-09-nowosci', date: '2026-12-09', who: 'all', t: 'Samouczek i „Co nowego”', show: { sel: '#tabs [data-tut]' },
+      h: `<p>Instrukcja jest teraz w programie: <b>🎓 Samouczek</b> w pasku bocznym, w menu ☰ i na ekranie logowania. W grze krok może <b>pokazać na ekranie</b>, gdzie co jest.</p>
+        <p>Po każdej aktualizacji programu zobaczysz tu, co się zmieniło.</p>` },
+    { id: '2026-12-09-zaproszenia', date: '2026-12-09', who: 'all', t: 'Dołączanie do gry przez zaproszenia', show: { tab: 'camp', sel: '#invL' },
+      h: `<p>MG widzi listę kont na serwerze (same nazwy) i wysyła zaproszenia w zakładce <b>Kampania</b>. Gracz przyjmuje albo odrzuca je w lobby, na górze „Moje gry”.</p>` },
+    { id: '2026-12-09-walka', date: '2026-12-09', who: 'all', t: 'Prostsza Walka i Inicjatywa', show: { tab: 'fight', sel: '#fGo' },
+      h: `<p><b>Inicjatywa</b>: duża karta „teraz działa”, przyciski <b>Następny ▶</b> i <b>⚔ Atak</b>, korekty pod ⚙.</p>
+        <p><b>Walka</b>: trzy kroki (kto, cel, broń), przełączniki okoliczności, duży przycisk <b>Atakuj</b>. ⌖ przełącza na mapę i wraca do walki.</p>` },
+    { id: '2026-12-09-uklad', date: '2026-12-09', who: 'all', t: 'Nowy układ ekranu i kreator postaci', show: { sel: '#tabs' },
+      h: `<ul><li>Zakładki są w <b>pasku bocznym</b>, kości w wysuwanym panelu <b>🎲 Kości</b> (klawisz R), konto i wygląd w menu <b>☰</b>.</li>
+        <li><b>+ nowa postać</b> uruchamia kreator w 5 krokach; karta otwiera się w czytelnym podglądzie, a kliknięcie umiejki od razu rzuca.</li>
+        <li>Katalog jest w <b>Księdze</b> (🛒 lista i sklep), Kronika w <b>Świecie</b>, narzędzia MG zwinięte pod mapą.</li>
+        <li>Cztery palety kolorów do wyboru w menu ☰ → Wygląd.</li></ul>` },
+    { id: '2026-12-08-ksiega', date: '2026-12-08', who: 'all', t: 'Księga i pełny katalog', show: { tab: 'ks', sel: '#t-ks' },
+      h: `<p>Broń, pancerze, wszczepy, dragi i leki wczytują się do każdej gry same. <b>Księga</b> pokazuje je jak podręcznik – ze spisem treści, wyszukiwarką i przyciskiem <b>kup</b>.</p>` },
+  ];
+
   /* ---------- treść ----------
      who: all | gracz | mg; krok: t (tytuł), h (HTML), img (plik albo lista), show {tab, open, sel, click} */
   const CH = [
+    { id: 'nowosci', ico: '🆕', title: 'Co nowego', who: 'all', news: true, steps: [] },
     { id: 'start', ico: '👋', title: 'Pierwsze kroki', who: 'all', steps: [
       { t: 'Witaj w Mieście Nocy', img: 'login', h: `<p>To wirtualny stół do naszej cyberpunkowej kampanii, zrobiony pod domowe zasady grupy. Program pilnuje kart postaci, losuje kości, liczy walkę, odmierza działanie dragów i trzyma całą wiedzę o świecie – a wy skupiacie się na grze.</p>
         <p>Samouczek ma dwie ścieżki: <b>Gracz</b> (postać, kości, walka) i <b>Mistrz Gry</b> (prowadzenie gry). Wybierzesz je u góry spisu treści. Każdy krok możesz pominąć – samouczek otworzysz zawsze ponownie przyciskiem 🎓.</p>` },
@@ -73,8 +96,9 @@
         <li><b>/me przykuca za skrzynią</b> – akcja postaci.</li>
         <li><b>Enter</b> wysyła, <b>Shift+Enter</b> to nowa linia.</li></ul>
         <p>Szept widzą tylko nadawca i adresat – MG nie czyta cudzych szeptów.</p>` },
-      { t: 'Świat i notatki', img: 'swiat', show: { tab: 'world', sel: '#t-world' }, h: `<p><b>Świat</b> to wspólna wiedza: lokacje, frakcje, ludzie, wydarzenia. Gracze mogą zgłaszać zmiany („spaliliśmy Neon Pit”), MG je zatwierdza – historia jest w kronice.</p>
-        <p>W <b>Notatkach</b> jest Księga drużyny (wspólne notatki z sesji) i prywatny notatnik, który widzi tylko gracz i MG.</p>` },
+      { t: 'Świat', img: 'swiat', show: { tab: 'world', sel: '#t-world' }, h: `<p><b>Świat</b> to wspólna wiedza: lokacje, frakcje, ludzie, wydarzenia. Gracze mogą zgłaszać zmiany („spaliliśmy Neon Pit”), MG je zatwierdza – historia jest w <b>📜 kronice zmian</b>.</p>` },
+      { t: 'Notatki', img: 'notatki', show: { tab: 'notes', sel: '#t-notes' }, h: `<p><b>Księga drużyny</b> to wspólne notatki z sesji – przy fragmencie widać autora, a gdy dwie osoby piszą naraz, nikt nie traci tekstu.</p>
+        <p><b>Prywatne notatki</b> widzi tylko gracz i MG (MG tylko czyta). Można wczytać plik .txt i pobrać całość.</p>` },
       { t: 'Ściąga zasad i telefon', img: 'telefon', show: { tab: 'rules', sel: '#t-rules' }, h: `<p><b>Ściąga zasad</b> to skrót mechaniki grupy – zawsze pod ręką.</p>
         <p>Program działa też na telefonie bez instalowania czegokolwiek: karta, kości, mapa, teczka i czat dopasowują się do ekranu.</p>
         <p>Wygląd zmienisz w menu <b>☰ → Wygląd</b>: Neon, Terminal, Krwawy chrom albo Lód.</p>` },
@@ -102,8 +126,10 @@
       { t: 'Przygoda – notatnik MG', img: ['przygoda', 'npc'], show: { tab: 'adv', sel: '#advTabs' }, h: `<p>Zakładka <b>Przygoda (MG)</b> jest tylko dla ciebie:</p>
         <ul><li><b>Drzewo przygody</b> – akty, sceny i wątki z punktami do odhaczenia i rezultatem.</li>
         <li><b>NPC</b> – kartoteka z sekretami i kreatorem (archetyp, waga, losowe imię); z karty rzucasz za NPC i wystawiasz tokeny, także całe grupy.</li>
-        <li><b>Relacje</b> od −3 do +3 z historią zmian.</li>
+        <li><b>Relacje</b> od −3 do +3 z historią zmian (następny krok).</li>
         <li><b>👁 Pokaż graczom</b> zamienia NPC albo scenę we wpis w Świecie – bez twoich sekretów.</li></ul>` },
+      { t: 'Relacje z NPC', img: 'relacje', show: { tab: 'adv', sel: '#advTabs' }, h: `<p>W zakładce <b>Relacje</b> widać, jak każdy NPC odnosi się do drużyn i bohaterów: od −3 (wrogi) do +3 (oddany), z powodem, sceną i dniem zmiany.</p>
+        <p>Propozycje NPC od graczy (znajomi z przeszłości) czekają pod licznikiem w górnym pasku: <b>Przyjmij do kartoteki</b> albo <b>Odrzuć</b> z komentarzem.</p>` },
       { t: 'Handouty', img: ['handout-form', 'handout-okno'], show: { tab: 'hand', sel: '#hTpl' }, h: `<p>W zakładce <b>Handouty</b> wybierz jeden z 12 szablonów (korpo-mail, haker, brukowiec, raport policji, list gończy…), wpisz tekst – podgląd jest na żywo.</p>
         <ul><li><b>**ważne**</b>, <b>_kursywa_</b>, <b># śródtytuł</b>, <b>[[tajne]]</b> = zaczerniony fragment.</li>
         <li>Odbiorcy: wszyscy albo wybrani gracze. <b>Wyślij</b> – do teczki; <b>wyślij i pokaż</b> – od razu na ekranie.</li></ul>` },
@@ -121,6 +147,8 @@
     ] },
   ];
 
+  CH[0].steps = NEWS.map(n => ({ t: n.t, d: n.date, who: n.who, show: n.show, h: n.h }));
+
   /* ---------- stan ---------- */
   let st = {}; try { st = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { st = {}; }
   st.done = st.done || {};
@@ -128,7 +156,9 @@
   const inGame = () => !!q('#game') && !q('#game').classList.contains('hide');
   const isGM = () => inGame() && !!q('#tabs [data-t=adv]') && !q('#tabs [data-t=adv]').classList.contains('hide');
   let path = 'gracz', ci = 0, si = 0;
-  const chapters = () => CH.filter(c => c.who === 'all' || c.who === path);
+  const fits = w => !w || w === 'all' || w === path;
+  const chapters = () => CH.filter(c => fits(c.who)).map(c => c.news ? { ...c, steps: c.steps.filter(x => fits(x.who)) } : c).filter(c => c.steps.length);
+  const fmtD = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   /* ---------- okno ---------- */
@@ -181,6 +211,7 @@
     q('#tutCh').innerHTML = ch.map((x, i) => `<li><button data-ch="${i}" class="${i === ci ? 'on' : ''}"><i>${x.ico}</i><span>${esc(x.title)}</span>${st.done[x.id] ? '<em title="przerobione">✓</em>' : ''}</button></li>`).join('');
     q('#tutCrumb').textContent = `${c.title} · krok ${si + 1} z ${c.steps.length}`;
     q('#tutT').textContent = s.t;
+    if (c.news) { q('#tutCrumb').textContent = `Co nowego · ${fmtD(s.d)} · ${si + 1} z ${c.steps.length}`; st.news = NEWS[0].id; keep(); }
     q('#tutBody').innerHTML = s.h;
     const im = [].concat(s.img || []);
     q('#tutFig').innerHTML = im.length ? `<div class="tutimgs n${im.length}">${im.map(n => `<a href="${IMG + n}.jpg" target="_blank" rel="noopener" title="Otwórz w pełnym rozmiarze"><img src="${IMG + n}.jpg" alt="" loading="lazy"></a>`).join('')}</div>` : '';
@@ -196,8 +227,8 @@
     path = isGM() ? 'mg' : (st.last?.path || 'gracz');
     if (chId) { path = CH.find(c => c.id === chId)?.who === 'mg' ? 'mg' : path; ci = Math.max(0, chapters().findIndex(c => c.id === chId)); si = 0; }
     else if (st.last && st.last.path === path) { ci = st.last.ci || 0; si = st.last.si || 0; }
-    else { ci = 0; si = 0; }
-    st.seen = 1; keep(); hideHint();
+    else { ci = Math.max(0, chapters().findIndex(c => c.id === 'start')); si = 0; }
+    if (!st.seen) st.news = NEWS[0].id; st.seen = 1; keep(); hideHint();
     root.classList.remove('hide'); document.body.classList.add('tutopen'); render(); setTimeout(() => q('#tutNext')?.focus(), 50);
   }
   function close() { if (!root) return; unspot(); root.classList.remove('spot'); root.classList.add('hide'); document.body.classList.remove('tutopen'); }
@@ -232,7 +263,16 @@
   /* ---------- podpowiedź dla nowych ---------- */
   let hintEl;
   function hint() {
-    if (st.seen || hintEl) return;
+    if (hintEl) return;
+    if (st.seen) {
+      if (st.news === NEWS[0].id) return;
+      const fresh = NEWS.slice(0, Math.max(1, NEWS.findIndex(n => n.id === st.news))).filter(n => fits(n.who) || isGM());
+      hintEl = document.createElement('div'); hintEl.id = 'tutHint';
+      hintEl.innerHTML = `<b>🆕 Nowości w programie</b><ul>${fresh.slice(0, 4).map(n => `<li>${esc(n.t)}</li>`).join('')}</ul><div class="tools"><button class="sm pri" data-tut="nowosci">Zobacz, co się zmieniło</button><button class="sm" id="tutNo">Później</button></div>`;
+      document.body.append(hintEl);
+      q('#tutNo').onclick = () => { st.news = NEWS[0].id; keep(); hideHint(); };
+      return;
+    }
     hintEl = document.createElement('div'); hintEl.id = 'tutHint';
     hintEl.innerHTML = `<b>🎓 Pierwszy raz w Mieście Nocy?</b><p>Samouczek krok po kroku pokaże, jak zrobić postać, rzucać kośćmi i walczyć${isGM() ? ' – i jak prowadzić grę' : ''}.</p><div class="tools"><button class="sm pri" data-tut="">Otwórz samouczek</button><button class="sm" id="tutNo">Nie teraz</button></div>`;
     document.body.append(hintEl);
@@ -241,5 +281,5 @@
   function hideHint() { hintEl?.remove(); hintEl = null; }
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (!b) return; e.preventDefault(); open(b.dataset.tut || ''); });
-  window.Samouczek = { open, close, hint };
+  window.Samouczek = { open, close, hint, CH, NEWS };
 })();

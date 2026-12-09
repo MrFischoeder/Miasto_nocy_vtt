@@ -169,6 +169,12 @@ Treść jest w `public/samouczek.js` (tablica `CH`), zrzuty w `public/samouczek/
 odtworzysz: `npm run samouczek` (`tools/samouczek/zrzuty.js` buduje pokazową kampanię „Doki” na tymczasowej bazie
 i fotografuje program, `tools/samouczek/jpg.py` robi z tego lekkie JPG). Wymaga Playwright z Chromium i Pythona z Pillow.
 
+**Samouczek nadąża za programem.** Rozdział **🆕 Co nowego** (tablica `NEWS` w `public/samouczek.js`) opisuje
+zmiany; po aktualizacji serwera każdy, kto zna już samouczek, dostaje powiadomienie „Nowości w programie”.
+`npm test` uruchamia najpierw `test/samouczek.js`, który zatrzymuje testy, gdy zmienią się zakładki, sekcje albo
+przyciski, a samouczek nie został poprawiony (podpis interfejsu w `test/samouczek-podpis.txt`). Sprawdza też obrazki,
+elementy wskazywane przez „pokaż na ekranie” i to, czy każda zakładka ma swój krok. Pełna procedura: `CLAUDE.md`.
+
 Stara instrukcja PDF (`docs/Miasto_Nocy_instrukcja_MG.pdf`, `npm run instrukcja`) pokazuje poprzedni układ ekranu.
 
 ## Uruchomienie lokalne

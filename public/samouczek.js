@@ -12,8 +12,12 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
-    { id: '2026-12-09-cechy-dowolnie', date: '2026-12-09', who: 'all', t: 'Kreator: cechy ustawisz dowolnie', show: { tab: 'sheet', sel: '#newC' },
-      h: `<p>W kroku <b>Cechy</b> kreator nie wymusza już rozkładu A, B, B, C. Każdą cechę ustawisz na A, B, C albo D – przy innym rozkładzie niż standardowy pojawi się tylko przypomnienie, żeby uzgodnić to z MG.</p>` },
+    { id: '2026-12-09-kreator-swobodny', date: '2026-12-09', who: 'all', t: 'Kreator bez sztywnych limitów', show: { tab: 'sheet', sel: '#newC' },
+      h: `<p>Kreator postaci tylko <b>podpowiada</b> standardowe zasady – niczego nie blokuje, więc zrobisz i słabą postać, i weterana albo bossa:</p>
+        <ul><li><b>Cechy</b>: każda na A, B, C albo D (standard to A, B, B, C).</li>
+        <li><b>Umiejętności</b>: możesz wydać więcej albo mniej niż 16 punktów – licznik pokaże różnicę.</li>
+        <li><b>Specjalności</b>: dowolna liczba (standard to 2 zawodowe i 2 ogólne).</li></ul>
+        <p>Przy odstępstwach kreator przypomina tylko, żeby uzgodnić je z MG. Dodatkowe obrażenia i stres (±) oraz resztę dopiszesz w edycji karty.</p>` },
     { id: '2026-12-09-postacie-mg', date: '2026-12-09', who: 'mg', t: 'MG tworzy postacie i oddaje je graczom', show: { tab: 'camp', sel: '#asgL' },
       h: `<p>W <b>Kampania → Przydział postaci do drużyn</b> jest nowa kolumna <b>Gracz</b>. MG może przygotować postać sam (+ nowa postać), przydzielić ją do drużyny i wybrać, który gracz nią gra. Gracz od razu dostaje kartę i może ją edytować.</p>` },
     { id: '2026-12-09-demo-link', date: '2026-12-09', who: 'all', t: 'Link do pokazu: /demo',
@@ -83,10 +87,11 @@
       { t: 'Kreator: cechy', img: 'kreator-2', h: `<p>Cztery cechy – <b>Ciało, Refleks, Umysł, Psyche</b> – standardowo dostają poziomy <b>A, B, B i C</b>. Poziom to kość: A = k12, B = k10, C = k8, D = k6.</p>
         <p>Możesz jednak ustawić każdą cechę dowolnie (np. B, C, C, A) – kreator tylko przypomni, że rozkład różni się od standardowego i warto mieć na to zgodę MG.</p>
         <p>Przycisk <b>ustaw wg roli</b> rozdaje je od razu sensownie: A dla cechy wiodącej roli. Możesz to zmienić.</p>` },
-      { t: 'Kreator: umiejętności', img: 'kreator-3', h: `<p>Masz <b>16 punktów</b> na umiejętności. Poziom kosztuje: D – 1, C – 2, B – 3, A – 4 punkty. Licznik u góry pokazuje, ile zostało.</p>
+      { t: 'Kreator: umiejętności', img: 'kreator-3', h: `<p>Standardowo masz <b>16 punktów</b> na umiejętności. Poziom kosztuje: D – 1, C – 2, B – 3, A – 4 punkty. Licznik u góry pokazuje, ile zostało.</p>
+        <p>Limit nie jest sztywny: doświadczonej postaci albo bossowi możesz dać więcej, słabszej mniej – licznik tylko pokaże, o ile odbiegasz od standardu.</p>
         <p>Kliknij <b>+</b> / <b>−</b> przy umiejce. Umiejki bez poziomu też można rzucać – liczy się wtedy sama cecha.</p>` },
       { t: 'Kreator: specjalności', img: 'kreator-4', h: `<p>Specjalność to <b>+1 do rzutu</b> na swoją umiejkę w pasującej sytuacji (np. „Rewolwerowiec” przy Strzelaniu z pistoletu).</p>
-        <p>Wybierz <b>2 zawodowe</b> (z listy twojej roli) i <b>2 ogólne</b> (z całej listy, pogrupowanej według umiejek).</p>` },
+        <p>Standardowo wybierasz <b>2 zawodowe</b> (z listy twojej roli) i <b>2 ogólne</b> (z całej listy, pogrupowanej według umiejek). Możesz wybrać więcej albo mniej – kreator niczego nie blokuje.</p>` },
       { t: 'Kreator: gotowe', img: 'kreator-5', h: `<p>Ostatni krok to podsumowanie. <b>Utwórz postać</b> zapisuje kartę – obrażenia, stres i CUF program wyliczy sam z cech.</p>
         <p>Kasę startową, sprzęt i wszczepy dopiszesz potem albo kupisz w Księdze.</p>` },
       { t: 'Karta postaci', img: 'karta-podglad', show: { tab: 'sheet', sel: '#editC' }, h: `<p>Karta otwiera się w trybie <b>podglądu</b> – czytelnie i bez pustych pól.</p>

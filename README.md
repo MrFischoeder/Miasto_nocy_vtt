@@ -157,16 +157,19 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
 
 Uprawnienia pilnuje serwer, nie tylko interfejs: gracz nie zapisze świata, cudzej postaci ani danych drużyny, w której go nie ma.
 
-## Instrukcja dla Mistrza Gry (PDF)
+## Samouczek (w programie)
 
-[`docs/Miasto_Nocy_instrukcja_MG.pdf`](docs/Miasto_Nocy_instrukcja_MG.pdf) – 19 stron A4: prezentacja programu,
-instrukcja obsługi każdej zakładki ze zrzutami ekranu, pierwsza sesja krok po kroku, skróty i FAQ.
+Instrukcja jest wbudowana w program jako **🎓 Samouczek** – zamiast PDF. Otwiera się z ekranu logowania, z lobby,
+z paska bocznego i z menu ☰; nowym użytkownikom program sam go proponuje. Ma dwie ścieżki: **Gracz** (konto, kreator
+postaci, kości, mapa, inicjatywa, walka, Księga, teczka, czat) i **Mistrz Gry** (zaproszenia, drużyny, mapa i mgła,
+walka z NPC, notatnik przygody, handouty, katalog, pierwsza sesja). W grze krok może **„pokazać na ekranie”** –
+przełącza zakładkę i podświetla właściwy przycisk. Postęp (✓ przy rozdziałach) zapamiętuje przeglądarka.
 
-Po zmianach w programie instrukcję można odtworzyć: `npm run instrukcja`. Skrypt `tools/instrukcja/zrzuty.js`
-stawia serwer na pustej, tymczasowej bazie, buduje pokazową kampanię „Doki” (MG i dwoje graczy) i robi zrzuty,
-a `tools/instrukcja/pdf.js` składa z nich PDF według `tools/instrukcja/instrukcja.html` (tam jest cały tekst).
-Wymaga Playwright z przeglądarką Chromium (`npm i -D playwright && npx playwright install chromium`) oraz dostępu
-do Google Fonts. Pliki robocze trafiają do `tools/instrukcja/out/` (poza repozytorium).
+Treść jest w `public/samouczek.js` (tablica `CH`), zrzuty w `public/samouczek/*.jpg`. Po zmianach w wyglądzie zrzuty
+odtworzysz: `npm run samouczek` (`tools/samouczek/zrzuty.js` buduje pokazową kampanię „Doki” na tymczasowej bazie
+i fotografuje program, `tools/samouczek/jpg.py` robi z tego lekkie JPG). Wymaga Playwright z Chromium i Pythona z Pillow.
+
+Stara instrukcja PDF (`docs/Miasto_Nocy_instrukcja_MG.pdf`, `npm run instrukcja`) pokazuje poprzedni układ ekranu.
 
 ## Uruchomienie lokalne
 

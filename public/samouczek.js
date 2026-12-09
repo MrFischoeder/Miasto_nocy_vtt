@@ -1,0 +1,245 @@
+/* Samouczek Miasta Nocy – zastępuje instrukcję PDF.
+   Dostępny z ekranu logowania, z lobby i w grze (pasek boczny, menu konta). W grze krok może
+   „pokazać na ekranie”: przełącza zakładkę i podświetla właściwy element programu.
+   Treść jest niżej w CH; obrazki to zrzuty z public/samouczek/ (npm run samouczek). */
+(() => {
+  'use strict';
+  const IMG = '/samouczek/', LS = 'mn-tut';
+  const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+
+  /* ---------- treść ----------
+     who: all | gracz | mg; krok: t (tytuł), h (HTML), img (plik albo lista), show {tab, open, sel, click} */
+  const CH = [
+    { id: 'start', ico: '👋', title: 'Pierwsze kroki', who: 'all', steps: [
+      { t: 'Witaj w Mieście Nocy', img: 'login', h: `<p>To wirtualny stół do naszej cyberpunkowej kampanii, zrobiony pod domowe zasady grupy. Program pilnuje kart postaci, losuje kości, liczy walkę, odmierza działanie dragów i trzyma całą wiedzę o świecie – a wy skupiacie się na grze.</p>
+        <p>Samouczek ma dwie ścieżki: <b>Gracz</b> (postać, kości, walka) i <b>Mistrz Gry</b> (prowadzenie gry). Wybierzesz je u góry spisu treści. Każdy krok możesz pominąć – samouczek otworzysz zawsze ponownie przyciskiem 🎓.</p>` },
+      { t: 'Konto', img: 'login', h: `<ul><li>Kliknij <b>Nowe konto</b>, podaj e-mail, <b>nazwę gracza</b> (widzą ją inni przy stole) i hasło.</li>
+        <li>Na e-mail przyjdzie link potwierdzający – kliknij go, żeby dokończyć rejestrację. Sprawdź też folder spam.</li>
+        <li>Zapomniane hasło? Na ekranie logowania jest <b>Nie pamiętasz hasła?</b> – dostaniesz link do ustawienia nowego.</li></ul>` },
+      { t: 'Lobby i zaproszenia', img: 'zaproszenie', h: `<p>Po zalogowaniu trafiasz do lobby. Są tu <b>Moje gry</b>, <b>Moje postacie</b> i ustawienia konta.</p>
+        <ul><li>Do gry dołączasz przez zaproszenie od MG. Pojawi się na górze „Moje gry” – kliknij <b>Dołącz</b>.</li>
+        <li><b>Wejdź</b> otwiera grę. Kto sam założy grę, zostaje jej Mistrzem Gry.</li>
+        <li>Postać możesz stworzyć już w lobby, zanim MG cię zaprosi – potem przydzieli ją do drużyny.</li></ul>` },
+    ] },
+    { id: 'postac', ico: '👤', title: 'Tworzenie postaci', who: 'gracz', steps: [
+      { t: 'Kreator: kim jesteś', img: 'kreator-1', show: { tab: 'sheet', sel: '#newC' }, h: `<p>Kliknij <b>+ nowa postać</b>. Kreator prowadzi przez 5 kroków i sam pilnuje zasad – nie trzeba nic liczyć.</p>
+        <p>Najpierw imię (albo ksywa), kolor tokenu i <b>rola</b>: Solo, Netrunner, Fixer, Medtechnik… Rola podpowiada, która cecha jest dla niej najważniejsza, i daje specjalności zawodowe.</p>` },
+      { t: 'Kreator: cechy', img: 'kreator-2', h: `<p>Cztery cechy – <b>Ciało, Refleks, Umysł, Psyche</b> – dostają poziomy <b>A, B, B i C</b>. Poziom to kość: A = k12, B = k10, C = k8, D = k6.</p>
+        <p>Przycisk <b>ustaw wg roli</b> rozdaje je od razu sensownie: A dla cechy wiodącej roli. Możesz to zmienić.</p>` },
+      { t: 'Kreator: umiejętności', img: 'kreator-3', h: `<p>Masz <b>16 punktów</b> na umiejętności. Poziom kosztuje: D – 1, C – 2, B – 3, A – 4 punkty. Licznik u góry pokazuje, ile zostało.</p>
+        <p>Kliknij <b>+</b> / <b>−</b> przy umiejce. Umiejki bez poziomu też można rzucać – liczy się wtedy sama cecha.</p>` },
+      { t: 'Kreator: specjalności', img: 'kreator-4', h: `<p>Specjalność to <b>+1 do rzutu</b> na swoją umiejkę w pasującej sytuacji (np. „Rewolwerowiec” przy Strzelaniu z pistoletu).</p>
+        <p>Wybierz <b>2 zawodowe</b> (z listy twojej roli) i <b>2 ogólne</b> (z całej listy, pogrupowanej według umiejek).</p>` },
+      { t: 'Kreator: gotowe', img: 'kreator-5', h: `<p>Ostatni krok to podsumowanie. <b>Utwórz postać</b> zapisuje kartę – obrażenia, stres i CUF program wyliczy sam z cech.</p>
+        <p>Kasę startową, sprzęt i wszczepy dopiszesz potem albo kupisz w Księdze.</p>` },
+      { t: 'Karta postaci', img: 'karta-podglad', show: { tab: 'sheet', sel: '#editC' }, h: `<p>Karta otwiera się w trybie <b>podglądu</b> – czytelnie i bez pustych pól.</p>
+        <ul><li><b>Kliknij umiejkę</b> (albo 🎲 obok), żeby od razu rzucić cecha + umiejka.</li>
+        <li><b>✏ edytuj kartę</b> pozwala zmieniać wartości, dopisywać ekwipunek i notatki.</li>
+        <li>Menu <b>⋯</b>: postaw token na mapie, pusta karta bez kreatora, usuń postać.</li></ul>` },
+      { t: 'Karta w trakcie gry', img: 'karta', show: { tab: 'sheet', sel: '#sheet' }, h: `<ul><li><b>Obrażenia i stres</b> – klikasz kwadraciki. Maksimum liczy się z cech (i wszczepów).</li>
+        <li><b>CUF</b> (opanowanie pod ostrzałem) spada po przygwożdżeniu; przyciski −1 / +1 / odnów.</li>
+        <li><b>Cybernetyka</b> sumuje punkty cyberpsychozy, <b>Dragi i leki</b> pokazują, co teraz działa na rzuty – program dolicza to sam.</li>
+        <li><b>Znajomi z przeszłości</b>: zaproponuj MG postać z twojej historii (siostra, dawny wspólnik, ripperdoc).</li></ul>` },
+    ] },
+    { id: 'stol', ico: '🎲', title: 'Przy stole', who: 'all', steps: [
+      { t: 'Układ ekranu', img: 'ekran-mg', show: { sel: '#tabs' }, h: `<p>Po lewej jest <b>pasek zakładek</b> w grupach: Postać, Stół, Świat, Zasady (i Mistrz Gry dla MG). Na telefonie pasek zamienia się w same ikony.</p>
+        <p>Na górze: <b>drużyna</b>, <b>dzień kampanii</b>, 📁 <b>Teczka</b> i 💬 <b>Czat</b> (licznik = nowe), a w menu <b>☰</b> powrót do lobby, „Gram jako” (którą postacią rzucasz) i <b>paleta kolorów</b> całego programu.</p>` },
+      { t: 'Kości', img: 'kosci', show: { sel: '#trayB' }, h: `<p>Przycisk <b>🎲 Kości</b> w prawym dolnym rogu (albo klawisz <b>R</b>) wysuwa tackę. Wybierz cechę i umiejkę – albo kliknij umiejkę na karcie – i <b>Rzuć</b>.</p>
+        <ul><li>Wynik <b>6–9</b> = 1 sukces, <b>10 i więcej</b> = 2 sukcesy, <b>1</b> = pech.</li>
+        <li>Modyfikator przesuwa kość o poziom (+1: k8 → k10).</li>
+        <li>Nie wyszło? <b>Forsuj</b> – przerzut z ryzykiem.</li>
+        <li>Kości losuje serwer. Rzuty w dzienniku mają znaczek ✓ – nikt nie „poprawi” wyniku.</li></ul>` },
+      { t: 'Scena i mapa', img: 'linijka-ping', show: { tab: 'scene', sel: '#map' }, h: `<ul><li>Swój token stawiasz z karty (menu <b>⋯ → postaw token</b>) i przesuwasz, przeciągając po mapie.</li>
+        <li><b>Dwuklik</b> w puste pole = ping „tu patrzcie!” u całej drużyny (na telefonie: przytrzymaj palec).</li>
+        <li><b>📏 linijka</b> liczy pola i metry i ostrzega o ścianie na linii. Zasięg broni liczy się w tych samych polach.</li>
+        <li>Mgła wojny: widzisz tylko to, co MG odsłonił.</li></ul>` },
+      { t: 'Miasto', show: { tab: 'city', sel: '#t-city' }, h: `<p>Zakładka <b>Miasto</b> to duża mapa Nocnego Miasta z dzielnicami i miejscami z kampanii. Przybliżasz kółkiem myszy albo dwoma palcami, przesuwasz przeciągając.</p>` },
+      { t: 'Inicjatywa', img: 'inicjatywa', show: { tab: 'init', sel: '#iniNow' }, h: `<p>W walce każdy token dostaje kartę <b>1–10</b>; działa się od najniższej. Duża karta u góry pokazuje, <b>kto teraz działa</b> i kto będzie następny.</p>
+        <p><b>Następny ▶</b> przekazuje turę (obezwładnionych pomija), <b>⚔ Atak</b> prowadzi prosto do zakładki Walka. Korekty („2 karty”, zamiana kolejności) są pod <b>⚙</b>.</p>` },
+      { t: 'Walka', img: 'walka', show: { tab: 'fight', sel: '#fGo' }, h: `<ol><li><b>Kto atakuje</b>, <b>cel</b> i <b>broń</b> – z listy albo ⌖, żeby wskazać token na mapie.</li>
+        <li>Zaznacz okoliczności: 🎯 celował, 🏃 cel w ruchu, 😶 zaskoczony, ✛ strzał mierzony. Rzadsze są pod „więcej modyfikatorów”. Przy broni palnej wybierz kości amunicji.</li>
+        <li><b>⚔ Atakuj</b> – program składa pulę (z zasięgiem, osłoną, dragami) i pokazuje wynik.</li>
+        <li><b>Zastosuj</b> rozlicza lokację, pancerz, rany, krytyki i amunicję. Możesz też <b>Forsuj</b> albo <b>Odrzuć</b>.</li></ol>
+        <p>Trafiony ogniem testuje <b>CUF</b> – przycisk testu pojawi się właścicielowi postaci.</p>` },
+      { t: 'Testy specjalne', img: 'testy', show: { tab: 'tools', sel: '#t-tools' }, h: `<p>Gotowe testy z zasad grupy: przygwożdżenie (CUF), cyberpsychoza, netrunning, dostępność towaru, rzut przeciwstawny, reputacja. Program sam dobiera kości i opisuje wynik.</p>` },
+      { t: 'Księga i sklep', img: 'ksiega', show: { tab: 'ks', sel: '#t-ks' }, h: `<p><b>Księga</b> to cały katalog gry – broń, pancerze, wszczepy, dragi i leki – ułożony jak podręcznik, ze spisem treści i wyszukiwarką.</p>
+        <ul><li>Wybierz „Kupuję dla postaci” i kliknij <b>kup</b> – kasa schodzi sama, wpis trafia do dziennika.</li>
+        <li>Wszczep ląduje w Cybernetyce, broń i pancerz od razu w Walce.</li>
+        <li><b>🛒 lista i sklep</b> to ta sama oferta jako tabela z filtrami i testem dostępności u dilera.</li></ul>` },
+      { t: 'Teczka', img: 'teczka', show: { sel: '#hFolder' }, h: `<p>Handouty od MG – e-maile, wiadomości hakerów, newsy, raporty – trafiają do <b>📁 Teczki</b>. Licznik pokazuje nowe.</p>
+        <p>Okno handoutu można przesuwać i powiększać, otworzyć kilka naraz, a <b>↗</b> przenosi je do osobnego okna (np. na drugi monitor). <b>Esc</b> zamyka górne okno.</p>` },
+      { t: 'Czat i szepty', img: 'czat', show: { sel: '#chatB' }, h: `<ul><li>Zwykły tekst – do całej drużyny i MG.</li>
+        <li><b>/w Ola tekst</b> – szept do gracza, <b>/mg tekst</b> – szept do Mistrza Gry.</li>
+        <li><b>/me przykuca za skrzynią</b> – akcja postaci.</li>
+        <li><b>Enter</b> wysyła, <b>Shift+Enter</b> to nowa linia.</li></ul>
+        <p>Szept widzą tylko nadawca i adresat – MG nie czyta cudzych szeptów.</p>` },
+      { t: 'Świat i notatki', img: 'swiat', show: { tab: 'world', sel: '#t-world' }, h: `<p><b>Świat</b> to wspólna wiedza: lokacje, frakcje, ludzie, wydarzenia. Gracze mogą zgłaszać zmiany („spaliliśmy Neon Pit”), MG je zatwierdza – historia jest w kronice.</p>
+        <p>W <b>Notatkach</b> jest Księga drużyny (wspólne notatki z sesji) i prywatny notatnik, który widzi tylko gracz i MG.</p>` },
+      { t: 'Ściąga zasad i telefon', img: 'telefon', show: { tab: 'rules', sel: '#t-rules' }, h: `<p><b>Ściąga zasad</b> to skrót mechaniki grupy – zawsze pod ręką.</p>
+        <p>Program działa też na telefonie bez instalowania czegokolwiek: karta, kości, mapa, teczka i czat dopasowują się do ekranu.</p>
+        <p>Wygląd zmienisz w menu <b>☰ → Wygląd</b>: Neon, Terminal, Krwawy chrom albo Lód.</p>` },
+    ] },
+    { id: 'mg', ico: '🎭', title: 'Mistrz Gry', who: 'mg', steps: [
+      { t: 'Załóż grę', img: 'lobby', h: `<p>W lobby wpisz nazwę i kliknij <b>Załóż grę</b> – zostajesz jej Mistrzem Gry. Mapa miasta i katalog (broń, wszczepy, dragi) wczytują się do nowej gry same.</p>` },
+      { t: 'Zaproś graczy', img: 'zapros', show: { tab: 'camp', sel: '#invL' }, h: `<p>Zakładka <b>Kampania → Zaproś graczy z serwera</b>. Widzisz konta wszystkich, którzy zarejestrowali się na serwerze (same nazwy; zielona kropka = online). Tę listę widzi tylko MG.</p>
+        <p><b>Zaproś</b> wysyła zaproszenie do lobby gracza; dostaniesz powiadomienie, gdy je przyjmie albo odrzuci. <b>Cofnij</b> wycofuje zaproszenie.</p>` },
+      { t: 'Drużyny i przydział postaci', img: 'kampania', show: { tab: 'camp', sel: '#campL' }, h: `<p>Gra może mieć kilka drużyn – każda ma własną mapę, tokeny, inicjatywę, dziennik i czat. Świat i kronika są wspólne.</p>
+        <ul><li><b>+ drużyna</b> dodaje drużynę, „Dzień kampanii” trzyma oś czasu.</li>
+        <li>W „Przydział postaci do drużyn” wybierasz drużynę każdej postaci – gracz widzi tylko swoją drużynę.</li>
+        <li>Drużynę, którą oglądasz, zmieniasz w górnym pasku 👥.</li></ul>` },
+      { t: 'Mapa sceny', img: 'mapa-mg', show: { tab: 'scene', open: 'details.mgtools', sel: '#mapBg' }, h: `<p>Narzędzia MG są pod mapą, w „🛠 Narzędzia MG”.</p>
+        <ul><li><b>🖼 tło i siatka</b> – własny obrazek (do 10 MB), liczba pól, metry na pole.</li>
+        <li>Pędzle: <b>osłona częściowa</b>, <b>pełna</b>, <b>ściana</b>, <b>zagrożenie</b> – walka sama liczy z nich osłonę i linię strzału.</li>
+        <li><b>+ token NPC</b> albo tokeny z kartoteki NPC; <b>biblioteka map</b> zapisuje mapę do ponownego użycia.</li>
+        <li>Nazwę sceny i zegar gry (+10 min, +1 h, sen) ustawiasz nad mapą.</li></ul>` },
+      { t: 'Mgła wojny', img: ['mgla-mg', 'mgla-gracz'], show: { tab: 'scene', open: 'details.mgtools', sel: '#fogT' }, h: `<p>Lewy obrazek – widok MG, prawy – ta sama chwila u gracza. NPC stojących we mgle serwer w ogóle nie wysyła graczom.</p>
+        <ul><li><b>🌫 mgła</b> włącza i wyłącza mgłę u graczy (odsłonięte pola są pamiętane).</li>
+        <li>Pędzle <b>odsłoń / zasłoń</b> w rozmiarze 1×1–5×5; <b>Shift + przeciągnięcie</b> zaznacza prostokąt.</li>
+        <li><b>odsłoń wokół postaci</b>, <b>odsłoń / zasłoń wszystko</b>.</li>
+        <li><b>Shift + dwuklik</b> – ping, który przewija widok wszystkich graczy w to miejsce.</li></ul>` },
+      { t: 'Walka z NPC', img: 'walka-mapa', show: { tab: 'fight', sel: '#fList' }, h: `<p>Walka działa tak samo jak u graczy – jako MG atakujesz każdym tokenem NPC. Strzałki na mapie pokazują, kto w kogo celuje (czerwone – wrogowie).</p>
+        <p>W „Uczestnicy” ustawiasz stronę (pc / sojusznik / wróg), leżenie, przygwożdżenie i <b>🛡</b> broń i pancerz NPC (są gotowe wzorce). Inicjatywę rozdajesz w zakładce Inicjatywa.</p>` },
+      { t: 'Przygoda – notatnik MG', img: ['przygoda', 'npc'], show: { tab: 'adv', sel: '#advTabs' }, h: `<p>Zakładka <b>Przygoda (MG)</b> jest tylko dla ciebie:</p>
+        <ul><li><b>Drzewo przygody</b> – akty, sceny i wątki z punktami do odhaczenia i rezultatem.</li>
+        <li><b>NPC</b> – kartoteka z sekretami i kreatorem (archetyp, waga, losowe imię); z karty rzucasz za NPC i wystawiasz tokeny, także całe grupy.</li>
+        <li><b>Relacje</b> od −3 do +3 z historią zmian.</li>
+        <li><b>👁 Pokaż graczom</b> zamienia NPC albo scenę we wpis w Świecie – bez twoich sekretów.</li></ul>` },
+      { t: 'Handouty', img: ['handout-form', 'handout-okno'], show: { tab: 'hand', sel: '#hTpl' }, h: `<p>W zakładce <b>Handouty</b> wybierz jeden z 12 szablonów (korpo-mail, haker, brukowiec, raport policji, list gończy…), wpisz tekst – podgląd jest na żywo.</p>
+        <ul><li><b>**ważne**</b>, <b>_kursywa_</b>, <b># śródtytuł</b>, <b>[[tajne]]</b> = zaczerniony fragment.</li>
+        <li>Odbiorcy: wszyscy albo wybrani gracze. <b>Wyślij</b> – do teczki; <b>wyślij i pokaż</b> – od razu na ekranie.</li></ul>` },
+      { t: 'Katalog i Księga', img: 'katalog', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Katalog wypełnia się sam pakietami z serwera. W <b>🛒 lista i sklep</b> możesz dodawać i edytować pozycje, robić warianty, ukrywać je przed graczami (serwer ich nie wysyła), importować z tekstu i eksportować do innej gry.</p>` },
+      { t: 'Świat, zgłoszenia, efekty', show: { tab: 'camp', sel: '#t-camp' }, h: `<ul><li>Wpis w <b>Świecie</b> możesz ukryć przed wybranymi drużynami.</li>
+        <li>Zgłoszenia zmian od graczy czekają pod przyciskiem <b>„do zatwierdzenia”</b> w górnym pasku.</li>
+        <li>W <b>Kampania → Efekty ekranu</b> ustawiasz zakłócenia, paski CRT i iskry; <b>Wyślij zakłócenie teraz</b> – np. gdy netrunner wpada w lód.</li></ul>` },
+      { t: 'Pierwsza sesja – lista', h: `<p><b>Przed sesją (ok. 30 minut)</b></p>
+        <ol><li>Załóż grę, zaproś graczy, utwórz drużynę i przydziel postacie.</li>
+        <li>W Przygodzie rozpisz akt i 3–4 sceny; kreatorem zrób NPC do pierwszej sceny.</li>
+        <li>Wgraj mapę lokacji, namaluj osłony i ściany, wystaw NPC, zasłoń mapę mgłą (jeszcze wyłączoną).</li>
+        <li>Przygotuj 2–3 handouty jako szkice.</li></ol>
+        <p><b>W trakcie</b>: nazwa sceny nad mapą, handout „wyślij i pokaż”, mgła włączona przy wejściu do lokacji, Shift + dwuklik na ważne miejsce, walka: Rozdaj karty → Walka → Atakuj → Zastosuj.</p>
+        <p><b>Po sesji</b>: wpis w Księdze drużyny, zatwierdzenie zmian w świecie, nowy dzień kampanii i PD na kartach.</p>` },
+    ] },
+  ];
+
+  /* ---------- stan ---------- */
+  let st = {}; try { st = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { st = {}; }
+  st.done = st.done || {};
+  const keep = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
+  const inGame = () => !!q('#game') && !q('#game').classList.contains('hide');
+  const isGM = () => inGame() && !!q('#tabs [data-t=adv]') && !q('#tabs [data-t=adv]').classList.contains('hide');
+  let path = 'gracz', ci = 0, si = 0;
+  const chapters = () => CH.filter(c => c.who === 'all' || c.who === path);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  /* ---------- okno ---------- */
+  let root;
+  function build() {
+    if (root) return;
+    root = document.createElement('div'); root.id = 'tut'; root.className = 'hide'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Samouczek');
+    root.innerHTML = `<div class="tutp">
+      <aside class="tutnav"><div class="tuth">🎓 Samouczek</div>
+        <div class="tutpath" role="tablist"><button data-path="gracz">Gracz</button><button data-path="mg">Mistrz Gry</button></div>
+        <ol id="tutCh"></ol></aside>
+      <main class="tutm"><div class="tutbar"><span id="tutCrumb" class="mut"></span><button class="sm" id="tutX" title="Zamknij (Esc)">✕</button></div>
+        <h2 id="tutT"></h2><div id="tutBody"></div><div id="tutFig"></div>
+        <div class="tutfoot"><button id="tutPrev">← Wstecz</button><span id="tutDots"></span><span class="f1"></span>
+          <button id="tutShow" title="Przełącza zakładkę i podświetla ten element">👁 Pokaż na ekranie</button><button class="pri" id="tutNext">Dalej →</button></div>
+      </main></div>
+      <div id="tutSpot" class="hide"></div>
+      <div id="tutCoach" class="hide"><b></b><p></p><div class="tools"><button class="sm" data-c="back">← samouczek</button><button class="sm pri" data-c="next">Dalej →</button><button class="sm" data-c="x">✕</button></div></div>`;
+    document.body.append(root);
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) { if (e.target === root) close(); return; }
+      if (b.dataset.path) { path = b.dataset.path; ci = 0; si = 0; render(); }
+      else if (b.dataset.ch !== undefined) { ci = +b.dataset.ch; si = 0; render(); }
+      else if (b.dataset.dot !== undefined) { si = +b.dataset.dot; render(); }
+      else if (b.id === 'tutX') close();
+      else if (b.id === 'tutPrev') move(-1);
+      else if (b.id === 'tutNext') move(1);
+      else if (b.id === 'tutShow') show();
+      else if (b.dataset.c === 'back') { unspot(); root.classList.remove('spot'); render(); }
+      else if (b.dataset.c === 'next') { unspot(); root.classList.remove('spot'); move(1); }
+      else if (b.dataset.c === 'x') close();
+    });
+  }
+  function move(d) {
+    const ch = chapters(); si += d;
+    if (si >= ch[ci].steps.length) { st.done[ch[ci].id] = 1; keep(); if (ci < ch.length - 1) { ci++; si = 0; } else { si = ch[ci].steps.length - 1; return finish(); } }
+    if (si < 0) { if (ci > 0) { ci--; si = ch[ci].steps.length - 1; } else si = 0; }
+    st.last = { path, ci, si }; keep(); render();
+  }
+  function finish() {
+    q('#tutT').textContent = 'Gotowe!';
+    q('#tutBody').innerHTML = `<p>To wszystko, czego potrzebujesz na start. Samouczek otworzysz zawsze przyciskiem <b>🎓</b> – w pasku bocznym, w menu ☰ albo na ekranie logowania.</p>
+      ${path === 'gracz' ? '<p>Prowadzisz własną grę? Zajrzyj też do ścieżki <b>Mistrz Gry</b>.</p>' : ''}`;
+    q('#tutFig').innerHTML = ''; q('#tutShow').hidden = true; q('#tutNext').textContent = 'Zamknij'; q('#tutNext').onclick = () => { q('#tutNext').onclick = null; close(); };
+  }
+  function render() {
+    if (!root) return; q('#tutNext').onclick = null;
+    const ch = chapters(); ci = Math.min(ci, ch.length - 1); const c = ch[ci]; si = Math.min(si, c.steps.length - 1); const s = c.steps[si];
+    qa('#tut [data-path]').forEach(b => { b.classList.toggle('on', b.dataset.path === path); b.setAttribute('aria-selected', b.dataset.path === path); });
+    q('#tutCh').innerHTML = ch.map((x, i) => `<li><button data-ch="${i}" class="${i === ci ? 'on' : ''}"><i>${x.ico}</i><span>${esc(x.title)}</span>${st.done[x.id] ? '<em title="przerobione">✓</em>' : ''}</button></li>`).join('');
+    q('#tutCrumb').textContent = `${c.title} · krok ${si + 1} z ${c.steps.length}`;
+    q('#tutT').textContent = s.t;
+    q('#tutBody').innerHTML = s.h;
+    const im = [].concat(s.img || []);
+    q('#tutFig').innerHTML = im.length ? `<div class="tutimgs n${im.length}">${im.map(n => `<a href="${IMG + n}.jpg" target="_blank" rel="noopener" title="Otwórz w pełnym rozmiarze"><img src="${IMG + n}.jpg" alt="" loading="lazy"></a>`).join('')}</div>` : '';
+    q('#tutDots').innerHTML = c.steps.map((_, i) => `<button data-dot="${i}" class="${i === si ? 'on' : ''}" aria-label="krok ${i + 1}"></button>`).join('');
+    q('#tutPrev').disabled = ci === 0 && si === 0;
+    const last = ci === ch.length - 1 && si === c.steps.length - 1;
+    q('#tutNext').textContent = last ? 'Zakończ ✓' : si === c.steps.length - 1 ? 'Następny rozdział →' : 'Dalej →';
+    q('#tutShow').hidden = !(s.show && inGame());
+    q('.tutm').scrollTop = 0;
+  }
+  function open(chId) {
+    build(); unspot(); root.classList.remove('spot');
+    path = isGM() ? 'mg' : (st.last?.path || 'gracz');
+    if (chId) { path = CH.find(c => c.id === chId)?.who === 'mg' ? 'mg' : path; ci = Math.max(0, chapters().findIndex(c => c.id === chId)); si = 0; }
+    else if (st.last && st.last.path === path) { ci = st.last.ci || 0; si = st.last.si || 0; }
+    else { ci = 0; si = 0; }
+    st.seen = 1; keep(); hideHint();
+    root.classList.remove('hide'); document.body.classList.add('tutopen'); render(); setTimeout(() => q('#tutNext')?.focus(), 50);
+  }
+  function close() { if (!root) return; unspot(); root.classList.remove('spot'); root.classList.add('hide'); document.body.classList.remove('tutopen'); }
+
+  /* ---------- „pokaż na ekranie” ---------- */
+  let spotEl = null;
+  function show() {
+    const s = chapters()[ci].steps[si], sh = s.show; if (!sh) return;
+    root.classList.add('spot');
+    if (sh.tab) q(`#tabs [data-t="${sh.tab}"]`)?.click();
+    setTimeout(() => {
+      if (sh.open) qa(sh.open).forEach(d => { d.open = true; });
+      const e = q(sh.sel), vis = e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+      coach(s.t, vis ? 'Podświetlone miejsce jest prawdziwe – możesz go od razu użyć.' : 'Tego elementu teraz nie widać – np. jest tylko dla MG albo potrzebny jest token na mapie.');
+      if (!vis) return unspot(true);
+      spotEl = e; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(place, 380);
+    }, 200);
+  }
+  function place() {
+    if (!spotEl) return; const r = spotEl.getBoundingClientRect(), p = 6, sp = q('#tutSpot'), co = q('#tutCoach');
+    Object.assign(sp.style, { left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + 2 * p + 'px', height: Math.min(r.height, innerHeight - 20) + 2 * p + 'px' });
+    sp.classList.remove('hide');
+    const ch = co.offsetHeight || 120, below = r.bottom + 14 + ch < innerHeight;
+    co.style.top = (below ? Math.min(r.bottom + 14, innerHeight - ch - 10) : Math.max(10, r.top - ch - 14)) + 'px';
+    co.style.left = Math.max(10, Math.min(r.left, innerWidth - co.offsetWidth - 10)) + 'px';
+  }
+  function coach(t, msg) { const co = q('#tutCoach'); co.querySelector('b').textContent = '🎓 ' + t; co.querySelector('p').textContent = msg; co.classList.remove('hide'); co.style.top = ''; co.style.left = ''; }
+  function unspot(keepCoach) { spotEl = null; q('#tutSpot')?.classList.add('hide'); if (!keepCoach) q('#tutCoach')?.classList.add('hide'); }
+  addEventListener('scroll', () => spotEl && place(), true); addEventListener('resize', () => spotEl && place());
+  addEventListener('keydown', e => { if (e.key === 'Escape' && root && !root.classList.contains('hide')) { e.stopPropagation(); close(); } }, true);
+
+  /* ---------- podpowiedź dla nowych ---------- */
+  let hintEl;
+  function hint() {
+    if (st.seen || hintEl) return;
+    hintEl = document.createElement('div'); hintEl.id = 'tutHint';
+    hintEl.innerHTML = `<b>🎓 Pierwszy raz w Mieście Nocy?</b><p>Samouczek krok po kroku pokaże, jak zrobić postać, rzucać kośćmi i walczyć${isGM() ? ' – i jak prowadzić grę' : ''}.</p><div class="tools"><button class="sm pri" data-tut="">Otwórz samouczek</button><button class="sm" id="tutNo">Nie teraz</button></div>`;
+    document.body.append(hintEl);
+    q('#tutNo').onclick = () => { st.seen = 1; keep(); hideHint(); };
+  }
+  function hideHint() { hintEl?.remove(); hintEl = null; }
+
+  document.addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (!b) return; e.preventDefault(); open(b.dataset.tut || ''); });
+  window.Samouczek = { open, close, hint };
+})();

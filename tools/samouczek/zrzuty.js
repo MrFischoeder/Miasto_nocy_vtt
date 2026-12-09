@@ -1,0 +1,195 @@
+/* Zrzuty ekranu do samouczka: stawia serwer na pustej bazie, buduje pokazową kampanię „Doki”
+   (MG + dwoje graczy + nowy gracz) i fotografuje program. Surowe PNG: tools/samouczek/out/,
+   potem tools/samouczek/jpg.py robi z nich lekkie JPG do public/samouczek/.
+   Uruchamiaj przez: npm run samouczek. Wymaga Playwright z Chromium. */
+const { chromium, devices } = require('playwright');
+const WebSocket = require('ws');
+const { spawn } = require('child_process'); const fs = require('fs'); const path = require('path'); const os = require('os');
+const ROOT = path.join(__dirname, '..', '..'), M = path.join(__dirname, 'out') + '/', O = M + 'shots/', MAPDEMO = path.join(__dirname, '..', 'instrukcja', 'mapa-demo.html');
+fs.mkdirSync(O, { recursive: true });
+const D = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-instr-')); const PORT = 4350 + Math.floor(Math.random() * 40), B = 'http://127.0.0.1:' + PORT;
+const srv = spawn(process.execPath, [path.join(ROOT, 'server.js')], { env: { ...process.env, PORT, DATA_DIR: D, SMTP_HOST: '', REGISTER_CODE: '' }, stdio: 'ignore' });
+const sl = ms => new Promise(r => setTimeout(r, ms));
+const reg = async (email, login) => (await fetch(B + '/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, login, pass: 'haslo-testowe' }) })).headers.get('set-cookie').split(';')[0];
+const conn = async sid => { const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`, { headers: { Cookie: sid, Origin: B } }); ws.msgs = []; ws.on('message', d => ws.msgs.push(JSON.parse(d))); await new Promise(r => ws.on('open', r)); ws.s = m => ws.send(JSON.stringify(m)); return ws; };
+const fails = [];
+const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (e) { fails.push(n); console.log('✗', n, e.message.split('\n').slice(0, 4).join(' | ')); } };
+(async () => {
+  await sl(800);
+  const gs = await reg('mg@test.pl', 'Mistrz'), ks = await reg('kira@test.pl', 'Ola'), vs = await reg('vex@test.pl', 'Bartek'), ns = await reg('nowy@test.pl', 'Kuba');
+  const g = await conn(gs); g.s({ op: 'gameCreate', name: 'Miasto Nocy – Doki' }); let game; while (!(game = g.msgs.find(m => m.op === 'created')?.game)) await sl(50);
+  g.s({ op: 'open', game }); await sl(300); const grp = Object.keys(g.msgs.filter(m => m.op === 'snap').pop().colls.groups)[0];
+  g.s({ op: 'put', coll: 'groups', id: grp, doc: { name: 'Nocne Kruki', color: '#ff2a6d', day: '4', note: '' } });
+  g.s({ op: 'put', coll: 'groups', id: 'g2', doc: { name: 'Szczury z Kanałów', color: '#05d9e8', day: '2', note: '' } });
+  g.s({ op: 'memberAdd', game, login: 'Ola' }); g.s({ op: 'memberAdd', game, login: 'Bartek' }); await sl(300);
+  const kw = await conn(ks), vw = await conn(vs);
+  kw.s({ op: 'put', coll: 'chars', id: 'kira', doc: { name: 'Kira „Brzytwa”', role: 'Solo', color: '#ff2a6d', attr: { Cialo: 'B', Refleks: 'A', Umysl: 'C', Psyche: 'B' },
+    skills: { Strzelanie: 'A', 'Walka Wręcz': 'B', Atletyka: 'C', Szybkość: 'C', Percepcja: 'C', Opanowanie: 'C', Wytrzymałość: 'D' }, talents: [{ name: 'Zimna krew', lvl: 1, skill: 'Opanowanie' }],
+    cyber: [{ name: 'Cyberoko z celownikiem', p: 2 }, { name: 'Wzmocnione odruchy', p: 3 }], items: [], dmg: 1, stress: 1, cash: 4200, rep: 2, xp: 14, cufPen: 0, gear: '', notes: '' } });
+  vw.s({ op: 'put', coll: 'chars', id: 'vex', doc: { name: 'Vex', role: 'Netrunner', color: '#05d9e8', attr: { Cialo: 'C', Refleks: 'B', Umysl: 'A', Psyche: 'B' },
+    skills: { Technika: 'A', Wiedza: 'B', Sprawność: 'C', Charyzma: 'C', Percepcja: 'B', Strzelanie: 'D' }, talents: [{ name: 'Włamywacz', lvl: 2, skill: 'Technika' }],
+    cyber: [{ name: 'Neuroport', p: 1 }, { name: 'Cyberdeck wszczepiony', p: 2 }], items: [], dmg: 0, stress: 2, cash: 2600, rep: 1, xp: 8, cufPen: 0, gear: '', notes: '' } });
+  await sl(300);
+  g.s({ op: 'assign', game, char: 'kira', group: grp }); g.s({ op: 'assign', game, char: 'vex', group: grp }); await sl(400);
+  g.s({ op: 'usersList', game }); let ul; while (!(ul = g.msgs.find(m => m.op === 'users'))) await sl(50);
+  g.s({ op: 'invite', game, user: ul.users.find(x => x.login === 'Kuba').id }); await sl(300);
+  g.close(); kw.close(); vw.close();
+
+  const br = await chromium.launch();
+  const mkPage = async (sid, opt = {}) => { const ctx = await br.newContext({ viewport: { width: 1360, height: 1000 }, deviceScaleFactor: 1.5, ...opt }); await ctx.addCookies([{ name: 'sid', value: sid.split('=')[1], url: B }]);
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => m.type() === 'error' && p.errs.push(m.text())); return p; };
+  const open = async p => { await p.goto('about:blank'); await p.goto(B + '/#gra-' + game); await p.waitForSelector('#game:not(.hide)'); await p.evaluate(() => FX.setCalm(true)); await sl(300); };
+  // ekran logowania i lobby
+  await step('login', async () => { const ctx = await br.newContext({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: 1.5 }); const p = await ctx.newPage(); await p.goto(B); await sl(1200); await p.evaluate(() => window.FX && FX.setCalm(true)); await sl(300); await p.screenshot({ path: O + 'login.png' }); await ctx.close(); });
+  const G = await mkPage(gs), P = await mkPage(ks), V = await mkPage(vs);
+  await step('lobby', async () => { await P.goto(B); await sl(1200); await P.evaluate(() => FX.setCalm(true)); await sl(300); await P.screenshot({ path: O + 'lobby.png' }); });
+  // nowy gracz: zaproszenie w lobby i kreator postaci
+  await step('nowy', async () => { const clip = async (p, sel, f) => { const b = await p.$eval(sel, e => { e.scrollIntoView(); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + scrollY, width: r.width, height: r.height }; }); await p.screenshot({ path: O + f, clip: b, fullPage: true, timeout: 60000 }); };
+    const N = await mkPage(ns); await N.goto(B); await sl(4000); await N.evaluate(() => FX.setCalm(true)); await sl(300);
+    await N.locator('.card:has(#gamesL)').screenshot({ path: O + 'zaproszenie.png' });
+    await N.click('[data-wizgo]'); await sl(4000); await N.fill('#wzN', 'Kuba „Iskra”'); await N.click('[data-wr="Solo"]'); await sl(200); await clip(N, '#wiz', 'kreator-1.png');
+    await N.click('#wzNext'); await sl(200); await N.click('#wzAuto'); await sl(200); await clip(N, '#wiz', 'kreator-2.png');
+    await N.click('#wzNext'); await sl(200); for (const [k, n] of [['Strzelanie', 3], ['Szybkość', 2], ['Atletyka', 2], ['Percepcja', 2], ['Opanowanie', 2]]) for (let i = 0; i < n; i++) { await N.click(`[data-ws="${k}|1"]`).catch(() => {}); await sl(40); }
+    await clip(N, '#wiz', 'kreator-3.png');
+    await N.click('#wzNext'); await sl(200); await N.click('[data-wp="Precyzyjny atak"]').catch(() => {}); await N.click('[data-wp="Błyskawiczna reakcja"]').catch(() => {}); await N.click('[data-wg="Rewolwerowiec|Strzelanie"]').catch(() => {}); await N.click('[data-wg="Zimne nerwy|Opanowanie"]').catch(() => {}); await sl(200);
+    await clip(N, '#wiz', 'kreator-4.png');
+    await N.click('#wzNext'); await sl(200); await clip(N, '#wiz', 'kreator-5.png');
+    await N.click('#wzDone'); await sl(1200); await clip(N, '#t-sheet', 'karta-podglad.png');
+    await N.context().close(); });
+  await open(G); await open(P); await open(V);
+  const go = async (p, t) => { await p.click(`#tabs [data-t=${t}]`); await sl(250); };
+  const ok = async (p = G) => { await p.click('#dlg button[value=ok]'); await sl(400); };
+  const card = (p, sel) => p.locator(`.card:has(${sel})`).first();
+  // katalog
+  await step('katalog', async () => {
+    await go(G, 'ks'); await sl(400); await G.locator('#t-ks').screenshot({ path: O + 'ksiega.png' });
+    await go(P, 'ks'); await P.click('#t-ks [data-go=cat]'); await sl(300);
+    for (const q of ['Nitro', 'pistolet']) { await P.fill('#kQ', q); await sl(300); await P.click('#kL [data-kb]'); await sl(500); if (await P.$('#dlg[open]')) await ok(P); }
+    await P.fill('#kQ', ''); await sl(200); await G.click('#t-ks [data-go=cat]'); await sl(300); await G.fill('#kQ', 'cyber'); await sl(400);
+    await G.locator('#t-cat').screenshot({ path: O + 'katalog.png' }); await G.fill('#kQ', ''); });
+  // przygoda: akt, sceny, NPC (formularze jak w testach)
+  await step('przygoda', async () => {
+    await G.click('#tabs [data-t=adv]'); await sl(300); await G.click('[data-m=list]'); await sl(200);
+    const fill = async vals => { for (const [k, v] of Object.entries(vals)) { const el = await G.$(`#dlgB [name="${k}"]`); if ((await el.evaluate(e => e.tagName)) === 'SELECT') await el.selectOption({ label: v }); else await el.fill(v); } };
+    await G.click('#pAdd'); await fill({ title: 'Akt I: Krew na dokach', points: 'Wprowadzenie Jinx\nKontrakt na przesyłkę\nZasadzka w Magazynie 7' }); await ok();
+    const act = await G.$eval('#pL > li', e => e.dataset.id);
+    await G.click(`[data-add="${act}"]`); await fill({ title: 'Spotkanie w barze Neon Pit', where: 'Neon Pit', day: '1', points: 'Jinx proponuje robotę\nKira rozpoznaje tatuaż Szczurów', result: 'Drużyna przyjęła zlecenie, Vex skopiował dane z czipu Jinx.' }); await ok();
+    await G.click(`[data-add="${act}"]`); await fill({ title: 'Magazyn 7 – zasadzka', where: 'Doki', status: 'w toku', points: 'Snajper na dachu\nTrzech Szczurów przy kontenerach' }); await ok();
+    await G.click(`[data-add="${act}"]`); await fill({ title: 'Ucieczka kanałami', kind: 'Wątek' }); await ok();
+    const sc = await G.$$eval('#pL > li > ul > li', l => l.map(e => e.dataset.id));
+    await G.click(`[data-pt="${sc[0]}|0"]`); await sl(200); await G.click(`[data-st="${sc[0]}"]`); await sl(150); await G.click(`[data-st="${sc[0]}"]`); await sl(300);
+    await G.locator('#t-adv').screenshot({ path: O + 'przygoda-lista.png' }); await G.click('[data-m=map]'); await sl(300); await G.click('#gFit').catch(()=>{}); await sl(300); await G.locator('#t-adv').screenshot({ path: O + 'przygoda.png' });
+    await G.click('#advTabs [data-v=npc]'); await sl(200);
+    await G.click('#nAdd'); await fill({ name: 'Jinx', role: 'paserka', faction: 'Szczury Portowe', where: 'Neon Pit', desc: 'Szybka, nerwowa, zawsze z lizakiem.', secret: 'Donosi Helix Dynamics.' }); await ok();
+    const jinx = await G.$$eval('#nL [data-npc]', l => l.find(e => e.querySelector('h3').textContent === 'Jinx').dataset.npc);
+    await G.click(`[data-att="${jinx}|c:vex|-1"]`); await fill({ why: 'Vex skopiował jej dane' }); await G.selectOption('#dlgB [name=to]', '-2'); await ok();
+    await G.click(`[data-att="${jinx}|c:kira|1"]`); await fill({ why: 'Kira uratowała jej brata' }); await ok();
+    const mk = async (arch, name, n) => { await G.click('#nGen'); await sl(200); await G.selectOption('#dlgB [data-w=arch]', arch); await G.fill('#dlgB [data-w=name]', name); await ok();
+      const id = await G.$$eval('#nL .npc', (l, nm) => l.find(e => e.querySelector('h3').textContent === nm).dataset.npc, name);
+      await G.click(`[data-ntok="${id}"]`); await sl(150); await G.fill('#dlgB [name=count]', String(n)); await G.fill('#dlgB [name=name]', name); await ok(); };
+    await mk('Gangster uliczny', 'Szczur', 3); await mk('Najemnik', 'Snajper', 1);
+    await G.$$eval('#nL details', d => d.forEach(x => x.open = true));
+    await G.locator('#t-adv').screenshot({ path: O + 'npc.png' });
+    await G.click('#advTabs [data-v=rel]'); await sl(300); await G.locator('#t-adv').screenshot({ path: O + 'relacje.png' });
+    await G.click('#advTabs [data-v=tree]'); await sl(200); });
+  // mapa: tło, osłony, żetony
+  await step('mapa', async () => {
+    const mk = await br.newPage({ viewport: { width: 1440, height: 960 } }); await mk.goto('file://' + MAPDEMO); await mk.screenshot({ path: M + 'mapa.png' }); await mk.close();
+    for (const p of [G, P, V]) await go(p, 'scene'); await G.$$eval('details.mgtools', d => d.forEach(x => x.open = true));
+    await G.click('#mapBg'); await sl(300); await G.setInputFiles('#mdF', M + 'mapa.png'); await sl(1800);
+    await G.fill('#mdW', '24'); await G.fill('#mdH', '16'); await G.fill('#mdM', '2'); await G.selectOption('#mdG', '1'); await ok(); await sl(800);
+    await G.fill('#scene', 'Doki – Magazyn 7'); await G.dispatchEvent('#scene', 'change'); await sl(300);
+    const cs = await G.$eval('#map .c', e => e.offsetWidth);
+    const at = async (x, y) => { const m = await G.$eval('#map', e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y }; }); return [m.x + x * cs + cs / 2, m.y + y * cs + cs / 2]; };
+    await G.$eval('#map', e => e.scrollIntoView());
+    const paint = async (b, cells) => { await G.click(`[data-b="${b}"]`); for (const [x, y] of cells) { const [a, c] = await at(x, y); await G.mouse.click(a, c); await sl(60); } };
+    await paint('p', [[3, 4], [4, 4], [6, 3], [7, 3], [7, 5], [4, 9], [5, 9], [6, 9], [4, 10], [5, 10], [6, 10], [8, 9], [9, 10]]);
+    await paint('f', [[20, 8], [20, 9], [20, 10]]);
+    await paint('w', [[1, 6], [2, 6], [3, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [9, 5], [9, 4]]);
+    await paint('h', [[12, 13], [13, 13]]);
+    await G.click('[data-b=""]');
+    for (const [p, ch] of [[P, 'kira'], [V, 'vex']]) { await go(p, 'sheet'); await p.selectOption('#pick', ch).catch(() => {}); await sl(200); await p.$eval('#tokC', b => b.click()); await sl(500); await go(p, 'scene'); }
+    const drag = async (name, x, y) => { await G.$eval('#map', e => e.scrollIntoView()); const box = await G.$eval(`.tok[title^="${name}"]`, e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      const [a, c] = await at(x, y); await G.mouse.move(box.x, box.y); await G.mouse.down(); await G.mouse.move(a, c, { steps: 6 }); await G.mouse.up(); await sl(300); };
+    await drag('Kira', 4, 5); await drag('Vex', 2, 4); await drag('Szczur 1', 5, 11); await drag('Szczur 2', 7, 10); await drag('Szczur 3', 10, 8); await drag('Snajper', 21, 9);
+    await card(G, '#map').screenshot({ path: O + 'mapa-mg.png' }); });
+  // mgła
+  await step('mgla', async () => {
+    await G.click('#fogT'); await sl(500); await G.click('#fogPc'); await sl(500);
+    await G.click('[data-b=R]'); const cs = await G.$eval('#map .c', e => e.offsetWidth); const m = await G.$eval('#map', e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y }; });
+    const c = (x, y) => [m.x + x * cs + cs / 2, m.y + y * cs + cs / 2];
+    await G.keyboard.down('Shift'); let [a, b] = c(1, 7); await G.mouse.move(a, b); await G.mouse.down(); [a, b] = c(10, 12); await G.mouse.move(a, b, { steps: 6 }); await G.mouse.up(); await G.keyboard.up('Shift'); await sl(500);
+    await G.click('[data-b=""]'); await sl(300);
+    await card(G, '#map').screenshot({ path: O + 'mgla-mg.png' }); await P.$eval('#map', e => e.scrollIntoView()); await card(P, '#map').screenshot({ path: O + 'mgla-gracz.png' }); });
+  // linijka i ping
+  await step('linijka', async () => {
+    await P.$eval('#map', e => e.scrollIntoView()); await P.click('#rulB'); const cs = await P.$eval('#map .c', e => e.offsetWidth); const m = await P.$eval('#map', e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y }; });
+    await P.mouse.move(m.x + 4.5 * cs, m.y + 5.5 * cs); await P.mouse.down(); await P.mouse.move(m.x + 10.5 * cs, m.y + 8.5 * cs, { steps: 8 }); await sl(400);
+    await V.$eval('#map', e => e.scrollIntoView()); const mv = await V.$eval('#map', e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y }; }); await V.mouse.dblclick(mv.x + 6.5 * cs, mv.y + 11.5 * cs); await sl(250);
+    await G.$eval('#map', e => e.scrollIntoView()); await G.locator('.mapwrap').screenshot({ path: O + 'linijka-ping.png' });
+    await P.mouse.up(); await P.click('#rulB'); });
+  // inicjatywa
+  await step('inicjatywa', async () => { await G.click('#tabs [data-t=init]'); await G.click('#deal'); await sl(500); await G.locator('#t-init').screenshot({ path: O + 'inicjatywa.png' }); });
+  // walka
+  await step('walka', async () => {
+    await G.click('#tabs [data-t=fight]'); await sl(300);
+    const kid = await G.$eval('.tok[title^="Kira"]', e => e.dataset.id), tid = await G.$eval('.tok[title^="Szczur 1"]', e => e.dataset.id);
+    await G.click(`[data-fg="${kid}"]`); await sl(300); const gp = await G.$$eval('#gP option', l => l.map(o => o.value || o.textContent));
+    await G.selectOption('#gP', gp.find(x => /karabin/i.test(x)) || gp[1]); await G.click('#gAdd'); await sl(150); const ga = await G.$$eval('#gA option', l => l.map(o => o.value || o.textContent)); await G.selectOption('#gA', ga.find(x => /lekki|kurtka/i.test(x)) || ga[1]); await G.click('#gAA'); await ok(); await sl(300);
+    await G.selectOption('#fA', kid); await sl(200); await G.selectOption('#fT', tid); await sl(300);
+    if (await G.$('#fW option')) await G.selectOption('#fW', { index: 0 }); await sl(200);
+    await G.click('#fGo', { timeout: 3000 }); await sl(700);
+    await G.locator('#t-fight').screenshot({ path: O + 'walka.png' });
+    await go(G, 'scene'); await G.$eval('#map', e => e.scrollIntoView()); await G.locator('.mapwrap').screenshot({ path: O + 'walka-mapa.png' }); await go(G, 'fight');
+    await G.click('#fApply'); await sl(800); });
+  // tacka z kośćmi i dziennik
+  await step('kosci', async () => {
+    await go(P, 'scene'); await P.$eval('#who', s => { s.value = 'kira'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await P.click('#trayB'); await sl(300);
+    await P.selectOption('#rA', 'Refleks'); await P.selectOption('#rS', 'Strzelanie'); await sl(200);
+    await P.click('#roll'); await sl(5200); await P.locator('#tray').screenshot({ path: O + 'kosci.png' }); await P.click('#trayX'); await sl(200); });
+  // karta postaci z dragiem
+  await step('karta', async () => {
+    const i = await P.$$eval('#sheet [data-it$="|n"]', l => l.findIndex(x => x.value === 'Nitro'));
+    if (i >= 0) { await P.$eval(`#sheet [data-take="${i}"]`, b => b.click()); await sl(1300); if (await P.$('#dlg[open]')) await ok(P); }
+    await sl(5000); await go(P, 'sheet'); await P.locator('#t-sheet').screenshot({ path: O + 'karta.png' }); });
+  // testy specjalne
+  await step('testy', async () => { await P.click('#tabs [data-t=tools]'); await sl(300); await P.locator('#t-tools').screenshot({ path: O + 'testy.png' }); });
+  // handouty
+  await step('handout', async () => {
+    await G.click('#tabs [data-t=hand]'); await sl(300); await G.selectOption('#hTpl', 'corp'); await sl(200); await G.click('#hEx'); await sl(300);
+    await G.locator('#hForm').screenshot({ path: O + 'handout-form.png' });
+    await G.click('#hShow'); await sl(1200);
+    const w = P.locator('.hwin').first(); await w.screenshot({ path: O + 'handout-okno.png' });
+    await G.selectOption('#hTpl', 'wanted'); await G.click('#hEx'); await sl(200); await G.fill('#hDir', 'Dowody'); await G.click('#hSend'); await sl(500);
+    await G.selectOption('#hTpl', 'hack'); await G.click('#hEx'); await sl(200); await G.fill('#hDir', 'Dowody'); await G.click('#hSend'); await sl(500);
+    await G.selectOption('#hTpl', 'news'); await G.click('#hEx'); await sl(200); await G.fill('#hDir', 'Wiadomości'); await G.click('#hSend'); await sl(700);
+    await P.keyboard.press('Escape'); await sl(200); await P.click('#hFolder'); await sl(400); await P.locator('#t-hand').screenshot({ path: O + 'teczka.png' }); });
+  // czat
+  await step('czat', async () => {
+    await P.click('#chatB'); for (const t of ['Widzę snajpera na dachu biura Helix!', '/me przykuca za kontenerem i przeładowuje', '/mg Mam w bucie ukryty nóż – nikt o nim nie wie.']) { await P.fill('#chatIn', t); await P.press('#chatIn', 'Enter'); await sl(250); }
+    await V.click('#chatB'); await V.fill('#chatIn', 'Daj mi 30 sekund, wchodzę w ich sieć.'); await V.press('#chatIn', 'Enter'); await sl(250);
+    await G.click('#chatB'); await G.selectOption('#chatTo', { label: 'szept do: Ola' }).catch(async () => G.selectOption('#chatTo', { index: 1 })); await G.fill('#chatIn', 'Czujesz zapach ozonu. Coś iskrzy pod podłogą – tylko ty to zauważasz.'); await G.press('#chatIn', 'Enter');
+    await G.selectOption('#chatTo', ''); await G.fill('#chatIn', 'Z oddali słychać syreny. Macie dwie minuty.'); await G.press('#chatIn', 'Enter'); await sl(700);
+    await P.locator('#chat').screenshot({ path: O + 'czat.png' }); for (const p of [P, V, G]) await p.click('#chatX'); });
+  // świat i kronika
+  await step('swiat', async () => {
+    await G.click('#tabs [data-t=world]'); await sl(200);
+    const add = async (title, kind, status, text) => { await G.click('#wAdd'); await sl(200); await G.fill('#dlgB [name=title]', title); await G.selectOption('#dlgB [name=kind]', kind); await G.fill('#dlgB [name=status]', status); await G.fill('#dlgB [name=text]', text); await ok(); };
+    await add('Bar Neon Pit', 'Lokacja', 'otwarty, pod ochroną Szczurów', 'Najgłośniejsza speluna w dokach. Tu załatwia się zlecenia i kupuje informacje.');
+    await add('Helix Dynamics', 'Frakcja', 'aktywna, szuka przecieku', 'Korporacja biotechnologiczna. Ma biuro w porcie i własną ochronę.');
+    await add('Szczury Portowe', 'Frakcja', 'osłabieni po strzelaninie', 'Gang przemytników. Kontrolują kanały i część nabrzeża.');
+    await P.click('#tabs [data-t=world]'); await sl(300); await P.locator('#t-world').screenshot({ path: O + 'swiat.png' }); });
+  // notatki
+  await step('notatki', async () => {
+    await P.click('#tabs [data-t=notes]'); await sl(200); await P.fill('#bookF [name=title]', 'Sesja 4 – Doki');
+    await P.fill('#bookF [name=text]', 'Jinx dała nam zlecenie na przesyłkę z Magazynu 7. Vex skopiował dane z jej czipu: przesyłka należy do Helix Dynamics.\nW magazynie czekała zasadzka – trzech Szczurów i snajper na dachu biura.');
+    await P.click('#bookF button.pri'); await sl(500); await P.fill('#myNote', 'Nie ufać Jinx. Sprawdzić, kto płaci za ochronę Neon Pit.').catch(() => {}); await sl(300);
+    await P.locator('#t-notes').screenshot({ path: O + 'notatki.png' }); });
+  await step('kampania', async () => { await G.click('#tabs [data-t=camp]'); await sl(300); await G.locator('#t-camp').screenshot({ path: O + 'kampania.png' }); await G.locator('.card:has(#invL)').screenshot({ path: O + 'zapros.png' }); });
+  await step('zasady', async () => { await P.click('#tabs [data-t=rules]'); await sl(300); await P.locator('#t-rules').screenshot({ path: O + 'zasady.png' }); });
+  await step('inicjatywa-2', async () => { await go(G, 'init'); await sl(300); await G.locator('#t-init').screenshot({ path: O + 'inicjatywa.png' }); });
+  await step('caly-ekran', async () => { await G.click('#tabs [data-t=scene]'); await G.evaluate(() => scrollTo(0, 0)); await sl(300); await G.screenshot({ path: O + 'ekran-mg.png' }); });
+  await step('telefon', async () => { const T = await mkPage(ks, { ...devices['iPhone 13'] }); delete T.deviceScaleFactor; await open(T); await sl(800); await T.keyboard.press('Escape'); await T.$$eval('.hwin [data-hwx]', b => b.forEach(x => x.click())).catch(()=>{}); await sl(500); await T.screenshot({ path: O + 'telefon.png' }); });
+  console.log('fails', fails); console.log('errs', G.errs, P.errs, V.errs);
+  await br.close(); srv.kill(); await sl(600); try { fs.rmSync(D, { recursive: true, force: true }); } catch (e) {} process.exit(fails.length ? 1 : 0);
+})().catch(e => { console.error(e); srv.kill(); process.exit(1); });

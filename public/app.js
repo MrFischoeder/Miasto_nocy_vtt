@@ -1191,7 +1191,7 @@ $('#tAdd').onclick=async()=>{const r=await form('Nowa drużyna',[['name','Nazwa'
 
 /* ---------- zakładki ---------- */
 function tab(n,anim){if(anim&&!$('#t-'+n)?.classList.contains('on'))setTimeout(()=>FX.boot($('#t-'+n)));{const hn=({cat:'ks',chron:'world'})[n]||n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===hn))}$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
-$$('#tabs button').forEach(b=>b.onclick=()=>{tab(b.dataset.t,1);scrollTo({top:0});if(b.dataset.t==='city')requestAnimationFrame(renderCity);if(b.dataset.t==='scene')requestAnimationFrame(renderMap)});
+$$('#tabs button[data-t]').forEach(b=>b.onclick=()=>{tab(b.dataset.t,1);scrollTo({top:0});if(b.dataset.t==='city')requestAnimationFrame(renderCity);if(b.dataset.t==='scene')requestAnimationFrame(renderMap)});
 /* przejścia między połączonymi widokami (Księga ↔ lista, Świat ↔ kronika) */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const n=b.dataset.go;tab(n,1);scrollTo({top:0})});
 /* panel kości: wysuwany z prawej, dostępny z każdego widoku */
@@ -1371,7 +1371,7 @@ function roleUI(){$$('.gmonly').forEach(e=>e.classList.toggle('hide',!GM));if(!G
 /* ---------- ekrany: logowanie, lobby, gra ---------- */
 let lastScreen='';
 function showScreen(n){if(n!==lastScreen){lastScreen=n;setTimeout(()=>FX.boot($('#'+n)))}$('#auth').classList.toggle('hide',n!=='auth');$('#lobby').classList.toggle('hide',n!=='lobby');$('#game').classList.toggle('hide',n!=='game');
- document.body.classList.toggle('lob',n!=='game');$('#userN').classList.toggle('hide',n==='auth');$('#logout').classList.toggle('hide',n==='auth');
+ document.body.classList.toggle('lob',n!=='game');if(n!=='auth')setTimeout(()=>window.Samouczek?.hint(),1500);$('#userN').classList.toggle('hide',n==='auth');$('#logout').classList.toggle('hide',n==='auth');
  const sh=$('#t-sheet');if(n==='lobby'){$('#lobbySheet').append(sh);sh.classList.add('on')}else if(n==='game'&&sh.parentElement.id==='lobbySheet'){$('#t-init').before(sh);tab('sheet')}}
 let ACC=null;
 const MSG={'blad-google-anulowano':'Logowanie przez Google zostało przerwane.','blad-google-stan':'Sesja logowania wygasła – spróbuj jeszcze raz.',

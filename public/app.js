@@ -156,38 +156,116 @@ function lvlSel(v,path,empty){return`<select data-k="${path}">${empty?'<option v
 let sheetDirty=false;$('#sheet').addEventListener('focusout',()=>setTimeout(()=>{if(sheetDirty&&!$('#sheet').contains(document.activeElement)){sheetDirty=false;renderSheet()}},50));
 function renderSheet(){const ae=document.activeElement;if(ae&&$('#sheet').contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.type!=='checkbox'){sheetDirty=true;return}const c=byId(cur);
  $('#delC').disabled=!c||!mineC(c);$('#tokC').classList.toggle('hide',!GAME);
- if(!c){$('#sheet').innerHTML='<p class="mut">Utwórz pierwszą postać przyciskiem „nowa postać”.</p>';return}
+ if(!c){$('#editC').classList.add('hide');$('#sheet').innerHTML=`<div class="card wzempty"><h2>Zacznij tutaj</h2><p>Nie masz jeszcze postaci. Kreator przeprowadzi cię przez 5 krótkich kroków: imię i rola, cechy, umiejętności, specjalności i podsumowanie.</p><button class="pri" data-wizgo>+ stwórz postać</button></div>`;return}
  const used=Object.values(c.skills||{}).reduce((n,l)=>n+(l?LV.indexOf(l)+1:0),0);const mh=maxH(c),ms=maxS(c),cp=cufPool(c);
  $('#sheet').innerHTML=`<div class="row">
  <div><label>Imię / ksywa</label><input data-k="name" value="${esc(c.name)}"></div>
  <div><label>Rola</label><select data-k="role">${ROLES.map(r=>`<option ${r===c.role?'selected':''}>${r}</option>`).join('')}</select></div>
- <div class="f0"><label>Kolor</label><input data-k="color" type="color" value="${esc(c.color)}" style="width:60px;padding:2px"></div>
+ <div class="f0 edonly"><label>Kolor</label><input data-k="color" type="color" value="${esc(c.color)}" style="width:60px;padding:2px"></div>
  <div class="f0"><label>PD</label><input data-k="xp" type="number" value="${esc(c.xp)}" style="width:90px"></div>
  <div class="f0"><label>Reputacja</label><input data-k="rep" type="number" min="0" value="${esc(c.rep)}" style="width:80px"></div>
  <div class="f0"><label>Kasa (e$)</label><input data-k="cash" type="number" value="${esc(+c.cash||0)}" style="width:120px"></div></div>
  <div class="sheet" style="margin-top:12px">${Object.entries(ATTR).map(([k,n])=>`<div class="attr"><h3>${n} ${lvlSel(c.attr[k],'attr.'+k)}</h3>
- ${SK[k].map(s=>`<div class="sk"><span>${s}</span><span>${lvlSel(c.skills?.[s]||'','skills.'+s,true)} <button class="sm" data-r="${k}|${s}" title="Rzuć">k</button></span></div>`).join('')}</div>`).join('')}</div>
- <p class="mut">Podniesienia umiejek: <b>${used}</b> / 16 przy tworzeniu.</p>
+ ${SK[k].map(s=>`<div class="sk"><span class="skn" data-r="${k}|${s}" title="Kliknij, żeby rzucić">${s}</span><span>${lvlSel(c.skills?.[s]||'','skills.'+s,true)} <button class="sm skr" data-r="${k}|${s}" title="Rzuć na ${s}">🎲</button></span></div>`).join('')}</div>`).join('')}</div>
+ <p class="mut edonly">Podniesienia umiejek: <b>${used}</b> / 16 przy tworzeniu.</p>
  <div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
  <div class="card"><h3>Obrażenia ${mh-c.dmg}/${mh}</h3><div class="meter" data-m="dmg">${Array.from({length:mh},(_, i)=>`<i class="${i<c.dmg?'x':''}" data-i="${i}" title="rana"></i>`).join('')}</div>
  <h3 style="margin-top:10px">Stres ${ms-c.stress}/${ms}</h3><div class="meter" data-m="stress">${Array.from({length:ms},(_, i)=>`<i class="${i<c.stress?'x':''}" data-i="${i}"></i>`).join('')}</div>
- <div class="row" style="margin-top:8px"><div><label>± borgizacje (obr.)</label><input data-k="hitsMod" type="number" value="${esc(c.hitsMod)}"></div><div><label>± stres</label><input data-k="stressMod" type="number" value="${esc(c.stressMod)}"></div></div></div>
+ <div class="row edonly" style="margin-top:8px"><div><label>± borgizacje (obr.)</label><input data-k="hitsMod" type="number" value="${esc(c.hitsMod)}"></div><div><label>± stres</label><input data-k="stressMod" type="number" value="${esc(c.stressMod)}"></div></div></div>
  <div class="card"><h3>CUF: ${cp.dice.join('+')||'–'}${cp.x?(cp.x>0?'+':'')+cp.x:''}</h3><p class="mut">Spadki CUF po przygwożdżeniu: <b>${esc(c.cufPen||0)}</b></p>
  <div class="tools"><button class="sm" data-cuf="1">−1 poziom</button><button class="sm" data-cuf="-1">+1 poziom</button><button class="sm" data-cuf="0">odnów</button></div>
  <p class="mut">Reputacja w tej sesji: wydane ${esc(c.repUsed||0)} z ${esc(c.rep||0)}</p></div>
- <div class="card"><h3>Talenty</h3><p class="mut">Talent dodaje poziomy do rzutu na wskazaną umiejkę (zaznaczasz go na tacce).</p>
- <table>${(c.talents||[]).map((t,i)=>`<tr><td><input data-t="${i}|name" value="${esc(t.name)}"></td><td style="width:70px"><input data-t="${i}|lvl" type="number" value="${esc(t.lvl)}"></td><td><select data-t="${i}|skill"><option value="">—</option>${Object.values(SK).flat().map(s=>`<option ${s===t.skill?'selected':''}>${s}</option>`).join('')}</select></td><td><button class="sm" data-tx="${i}">×</button></td></tr>`).join('')}</table>
+ <div class="card" ${(c.talents||[]).length?'':'data-empty'}><h3>Talenty i specjalności</h3><p class="mut edonly">Talent dodaje poziomy do rzutu na wskazaną umiejkę (zaznaczasz go na tacce).</p>
+ ${!sheetEdit?`<ul class="tlist">${(c.talents||[]).map(t=>`<li><b>${esc(t.name)}</b> <span class="chip">+${esc(t.lvl||1)}</span>${t.skill?` <span class="mut">→ ${esc(t.skill)}</span>`:''}</li>`).join('')}</ul>`:''}
+ <table class="edonly">${(c.talents||[]).map((t,i)=>`<tr><td><input data-t="${i}|name" value="${esc(t.name)}"></td><td style="width:70px"><input data-t="${i}|lvl" type="number" value="${esc(t.lvl)}"></td><td><select data-t="${i}|skill"><option value="">—</option>${Object.values(SK).flat().map(s=>`<option ${s===t.skill?'selected':''}>${s}</option>`).join('')}</select></td><td><button class="sm" data-tx="${i}">×</button></td></tr>`).join('')}</table>
  <button class="sm" id="addT" style="margin-top:6px">+ talent</button></div>
  ${fxCard(c)}
- <div class="card" style="grid-column:1/-1"><h3>Cybernetyka <span class="mut" title="suma punktów cyberpsychozy wszczepów">· cbrps ${(c.cyber||[]).reduce((n,x)=>n+(+x.p||0),0)}</span></h3><table>${(c.cyber||[]).map((t,i)=>`<tr title="${esc(catl.find(e=>e.id===t.ref)?.eff||'')}"><td style="width:60%"><input data-c="${i}|name" value="${esc(t.name)}"></td><td style="width:80px"><input data-c="${i}|p" type="number" title="punkty cyberpsychozy" value="${esc(t.p)}"></td><td><button class="sm" data-cp="${i}" title="Test cyberpsychozy">test</button></td><td><button class="sm" data-cx="${i}">×</button></td></tr>`).join('')}</table>
+ <div class="card" style="grid-column:1/-1" ${(c.cyber||[]).length?'':'data-empty'}><h3>Cybernetyka <span class="mut" title="suma punktów cyberpsychozy wszczepów">· cbrps ${(c.cyber||[]).reduce((n,x)=>n+(+x.p||0),0)}</span></h3><table>${(c.cyber||[]).map((t,i)=>`<tr title="${esc(catl.find(e=>e.id===t.ref)?.eff||'')}"><td style="width:60%"><input data-c="${i}|name" value="${esc(t.name)}"></td><td style="width:80px"><input data-c="${i}|p" type="number" title="punkty cyberpsychozy" value="${esc(t.p)}"></td><td><button class="sm" data-cp="${i}" title="Test cyberpsychozy">test</button></td><td><button class="sm" data-cx="${i}">×</button></td></tr>`).join('')}</table>
  <div class="tools"><button class="sm" id="addCy">+ wszczep</button><button class="sm" data-cat="cyber">+ z katalogu</button></div></div>
- <div class="card" style="grid-column:1/-1"><h3>Ekwipunek</h3><table>${(c.items||[]).map((t,i)=>`<tr><td style="width:40%"><input data-it="${i}|n" value="${esc(t.n)}"></td><td style="width:64px"><input data-it="${i}|q" type="number" min="0" value="${esc(t.q??1)}" title="ilość"></td><td><input data-it="${i}|note" value="${esc(t.note||'')}" placeholder="uwagi"></td><td style="white-space:nowrap">${(e=>e&&(e.fx||e.kind==='drug'))(catl.find(x=>x.id===t.ref))?`<button class="sm pri" data-take="${i}" title="${esc(fxSum(catl.find(x=>x.id===t.ref).fx)||'')}">zażyj</button>`:''}<button class="sm" data-ix="${i}">×</button></td></tr>`).join('')}</table>
+ <div class="card" style="grid-column:1/-1" ${(c.items||[]).length?'':'data-empty'}><h3>Ekwipunek</h3><table>${(c.items||[]).map((t,i)=>`<tr><td style="width:40%"><input data-it="${i}|n" value="${esc(t.n)}"></td><td style="width:64px"><input data-it="${i}|q" type="number" min="0" value="${esc(t.q??1)}" title="ilość"></td><td><input data-it="${i}|note" value="${esc(t.note||'')}" placeholder="uwagi"></td><td style="white-space:nowrap">${(e=>e&&(e.fx||e.kind==='drug'))(catl.find(x=>x.id===t.ref))?`<button class="sm pri" data-take="${i}" title="${esc(fxSum(catl.find(x=>x.id===t.ref).fx)||'')}">zażyj</button>`:''}<button class="sm" data-ix="${i}">×</button></td></tr>`).join('')}</table>
  <div class="tools"><button class="sm" id="addIt">+ przedmiot</button><button class="sm" data-cat="">+ z katalogu</button></div></div>
- <div class="card"><h3>Sprzęt – notatki</h3><textarea data-k="gear">${esc(c.gear)}</textarea></div>
- <div class="card"><h3>Notatki, fobie, uzależnienia</h3><textarea data-k="notes">${esc(c.notes)}</textarea></div>
+ <div class="card" ${c.gear?'':'data-empty'}><h3>Sprzęt – notatki</h3><textarea data-k="gear">${esc(c.gear)}</textarea></div>
+ <div class="card" ${c.notes?'':'data-empty'}><h3>Notatki, fobie, uzależnienia</h3><textarea data-k="notes">${esc(c.notes)}</textarea></div>
  <div class="card" style="grid-column:1/-1"><h3>Znajomi z przeszłości (NPC)</h3><div id="npSheet"></div></div></div>`;
  const info2=`<p class="mut">Właściciel: <b>${esc(c.ownerLogin)}</b> · ${c.game?`gra „${esc(c.gameName)}”, drużyna „${esc(c.groupName||'—')}”`:'nieprzydzielona do żadnej gry'}${editable(c)?'':' · tylko podgląd'}</p>`;
- $('#sheet').innerHTML=info2+`<fieldset class="ro" ${editable(c)?'':'disabled'}>`+$('#sheet').innerHTML+'</fieldset>';renderNpSheet()}
+ const ed=editable(c)&&sheetEdit,empt=!(c.talents||[]).length&&!(c.cyber||[]).length&&!(c.items||[]).length;
+ $('#editC').classList.toggle('hide',!editable(c));$('#editC').textContent=sheetEdit?'✔ gotowe':'✏ edytuj kartę';$('#editC').classList.toggle('pri',sheetEdit);
+ $('#sheet').innerHTML=info2+(editable(c)&&!sheetEdit&&empt?`<p class="mut">Karta w trybie podglądu – kliknij umiejkę, żeby rzucić. Sprzęt i wszczepy kupisz w <a href="#" data-goks>Księdze</a>, a „✏ edytuj kartę” pozwala zmieniać wartości.</p>`:'')
+  +`<fieldset class="ro ${ed?'':'view'}" ${editable(c)?'':'disabled'}>`+$('#sheet').innerHTML+'</fieldset>';renderNpSheet()}
+/* ---------- kreator postaci krok po kroku + karta w trybie podglądu ----------
+   Zasady tworzenia (z zasad grupy): cechy A, B, B, C; 16 podniesień umiejek (D=1 … A=4);
+   dwie specjalności zawodowe roli i dwie ogólne, każda na +1. Poniżej tylko nazwy i umiejka, do której się dodają. */
+const RINFO={
+ Nomada:{lead:'Umysl',sec:'Refleks',spec:[['Drifter','Kierowanie'],['Znajomość pojazdów','Wiedza'],['Tabor rodzinny','Przetrwanie'],['Mechanik plemienia','Technika'],['Człowiek plemienia','Charyzma'],['Człowiek z Badlands','Wytrzymałość'],['Ranger','Przetrwanie']]},
+ Solo:{lead:'Refleks',sec:'Cialo',spec:[['Wyczucie zagrożenia','Przetrwanie'],['Wykrycie słabości',''],['Błyskawiczna reakcja','Szybkość'],['Precyzyjny atak','Strzelanie'],['Wyjście z opresji','Sprawność'],['Mistrz taktyki','Wiedza']]},
+ Fixer:{lead:'Psyche',sec:'Umysl',spec:[['Układy i klienci','Wiedza'],['Targowanie się','Charyzma'],['Horyzont możliwości','Empatia'],['Wazeliniarz','Charyzma'],['Zaopatrzeniowiec','Wiedza'],['Paser','Przetrwanie'],['Dyktator','Siła Woli']]},
+ Technik:{lead:'Umysl',sec:'Refleks',spec:[['Złomiarz','Technika'],['Wytwórca','Technika'],['Wynalazca','Technika'],['Ulepszacz','Technika'],['Serwisant','Technika']]},
+ Medtechnik:{lead:'Umysl',sec:'Psyche',spec:[['Diagnosta','Empatia'],['Chirurg','Technika'],['Farmaceuta','Technika'],['Techmed','Technika'],['Neurochirurg','Technika'],['Psychorekonstruktor','Empatia']]},
+ Korp:{lead:'Umysl',sec:'Psyche',spec:[['Bestia biznesu',''],['Dyplomata',''],['Technokrata',''],['Zasoby finansowe',''],['Zasoby HR',''],['Zasoby PMC',''],['Zasoby R&D','']]},
+ Glina:{lead:'Psyche',sec:'Umysl',spec:[['Karierowicz','Charyzma'],['Zły/dobry glina','Siła Woli'],['Szczur miejski','Przetrwanie'],['Śledczy','Percepcja'],['Wsparcie','Przetrwanie']]},
+ Punk:{lead:'Refleks',sec:'Psyche',spec:[['Bestia z Ulicy','Walka Wręcz'],['Człowiek Ulicy','Charyzma'],['Diler','Charyzma'],['Człowiek mafii','Charyzma'],['Siekacz','Walka Wręcz']]},
+ Netrunner:{lead:'Umysl',sec:'Refleks',spec:[['Nettechnik','Technika'],['Cybertechnik','Technika'],['Dektechnik','Technika'],['Programista','Technika'],['Interface','']]},
+ Rocker:{lead:'Psyche',sec:'Umysl',spec:[['Szarpidrut','Charyzma'],['Bestia sceniczna','Empatia'],['Charyzmatyk','Charyzma'],['Człowiek sceny','Opanowanie'],['Efekciarz','Technika'],['Twórca','Wiedza'],['Konstruktor','Technika']]},
+ Inna:{lead:'',sec:'',spec:[]}};
+const GSPEC={Atletyka:['Skoczek','Nurek'],Szybkość:['Sprinter'],Wytrzymałość:['Twardziel'],
+ Wiedza:['Taktyk','Biolmed','Znajomość Badlands','Znajomość Nomadów','Znajomość przestępczości','Znajomość paserstwa'],Percepcja:['Spostrzegawczy'],
+ Przetrwanie:['Bushcraft','Miejski szpicel','Myślistwo','Wędkarstwo'],Technika:['Chemik','Cybernetyk','Mikroelektronik','Mechanik AV','Mechanik samochodowy','Pierwsza pomoc','Prowizorka','Ratownictwo medyczne'],
+ Charyzma:['Handlarz','Cwaniak','Dyplomata','Aktorstwo','Grypsera'],Empatia:['Empata','Współczujący'],Opanowanie:['Zimne nerwy','Zabójca'],'Siła Woli':['Przesłuchiwanie','Zastraszanie','Blefowanie'],
+ Kierowanie:['Krosowiec'],Sprawność:['Zręczne palce','Skradanie się'],Strzelanie:['Grenadier','Łucznik','Rewolwerowiec','Snajper','Strzelec','Szkolenie plot','Szkolenie ppanc'],'Walka Wręcz':['Aikido','Nożownik','Rozrabiaka']};
+const SKPTS=16,lvCost=l=>l?LV.indexOf(l)+1:0;
+let WZ=null;
+function wizStart(){const b=blank();WZ={step:1,c:{...b,name:'',attr:{Cialo:'',Refleks:'',Umysl:'',Psyche:''}},prof:[],gen:[]};$('#wiz').classList.remove('hide');$('#sheetWrap').classList.add('hide');renderWiz()}
+function wizClose(){WZ=null;$('#wiz').classList.add('hide');$('#sheetWrap').classList.remove('hide')}
+function wizAttrLeft(){const want={A:1,B:2,C:1},a=WZ.c.attr;for(const v of Object.values(a))if(v)want[v]--;return want}
+function wizSkUsed(){return Object.values(WZ.c.skills).reduce((n,l)=>n+lvCost(l),0)}
+function wizOk(step){const c=WZ.c;
+ if(step===1)return c.name.trim()?'':'Wpisz imię albo ksywę postaci.';
+ if(step===2){const l=wizAttrLeft();return Object.values(l).every(v=>v===0)?'':'Rozdaj wszystkie cechy: jedna A, dwie B, jedna C.'}
+ if(step===3){const u=wizSkUsed();return u<=SKPTS?'':'Wydałeś za dużo podniesień.'}
+ if(step===4){const n=RINFO[c.role]?.spec.length?2:0;return WZ.prof.length===n&&WZ.gen.length===2?'':`Wybierz ${n?'2 specjalności zawodowe i ':''}2 ogólne.`}
+ return ''}
+function renderWiz(){const c=WZ.c,st=WZ.step,R=RINFO[c.role]||RINFO.Inna,steps=['Kim jesteś','Cechy','Umiejętności','Specjalności','Gotowe'];
+ let h=`<div class="wzsteps">${steps.map((s,i)=>`<span class="${i+1===st?'on':i+1<st?'done':''}">${i+1}. ${s}</span>`).join('')}</div>`;
+ if(st===1)h+=`<h2>Kim jest twoja postać?</h2><div class="row"><div><label>Imię / ksywa</label><input id="wzN" value="${esc(c.name)}" placeholder="np. Kira „Iskra”" autofocus></div>
+  <div class="f0"><label>Kolor tokenu</label><input id="wzCol" type="color" value="${esc(c.color)}" style="width:70px;padding:2px"></div></div>
+  <p class="mut" style="margin-top:14px">Wybierz rolę. Rola daje specjalności zawodowe i podpowiada, która cecha jest najważniejsza.</p>
+  <div class="wztiles">${ROLES.map(r=>{const i=RINFO[r]||{};return`<button type="button" class="wzt ${r===c.role?'on':''}" data-wr="${esc(r)}"><b>${esc(r)}</b>${i.lead?`<small>wiodąca: ${esc(ATTR[i.lead])}<br>druga: ${esc(ATTR[i.sec])}</small>`:'<small>własna rola</small>'}</button>`}).join('')}</div>`;
+ if(st===2){const l=wizAttrLeft();h+=`<h2>Cechy</h2><p class="mut">Każda cecha dostaje kość: <b>A</b> (k12, najlepsza), <b>B</b> (k10) albo <b>C</b> (k8). Do rozdania: jedna A, dwie B, jedna C.</p>
+  <p>Zostało: ${['A','B','C'].map(v=>`<span class="chip ${l[v]?'warn':''}">${v} × ${l[v]}</span>`).join(' ')} ${R.lead?`<button type="button" class="sm" id="wzAuto">ustaw wg roli (${esc(c.role)})</button>`:''}</p>
+  <div class="wzattr">${Object.entries(ATTR).map(([k,n])=>`<div class="wza ${k===R.lead?'lead':''}"><b>${n}</b><small>${SK[k].join(', ')}</small><div class="wzseg">${['A','B','C'].map(v=>`<button type="button" class="${c.attr[k]===v?'on':''}" data-wa="${k}|${v}" ${!l[v]&&c.attr[k]!==v?'disabled':''}>${v}</button>`).join('')}</div>${k===R.lead?'<small class="wzhint">cecha wiodąca roli</small>':k===R.sec?'<small class="wzhint">cecha druga roli</small>':''}</div>`).join('')}</div>`}
+ if(st===3){const u=wizSkUsed();h+=`<h2>Umiejętności</h2><p class="mut">Masz <b>${SKPTS}</b> podniesień. Poziom D kosztuje 1, C – 2, B – 3, A – 4. Umiejka bez poziomu też działa (rzucasz samą cechą).</p>
+  <p class="wzleft ${u>SKPTS?'bad':''}">Zostało: <b>${SKPTS-u}</b> z ${SKPTS}</p>
+  <div class="sheet">${Object.entries(ATTR).map(([k,n])=>`<div class="attr"><h3>${n} <span class="chip">${esc(c.attr[k]||'–')}</span></h3>${SK[k].map(s=>{const v=c.skills[s]||'';return`<div class="sk wzsk"><span>${s}</span><span class="wzpm"><button type="button" class="sm" data-ws="${esc(s)}|-1" ${v?'':'disabled'}>−</button><b>${v||'–'}</b><button type="button" class="sm" data-ws="${esc(s)}|1" ${v==='A'||u-lvCost(v)+lvCost(LV[LV.indexOf(v)+1]||'A')>SKPTS?'disabled':''}>+</button></span></div>`}).join('')}</div>`).join('')}</div>`}
+ if(st===4){h+=`<h2>Specjalności</h2><p class="mut">Specjalność to +1 do rzutu na swoją umiejkę w pasującej sytuacji. Wybierz ${R.spec.length?'<b>2 zawodowe</b> (z roli) i ':''}<b>2 ogólne</b>.</p>`;
+  if(R.spec.length)h+=`<h3>Zawodowe – ${esc(c.role)} <span class="chip ${WZ.prof.length===2?'':'warn'}">${WZ.prof.length}/2</span></h3><div class="wztiles">${R.spec.map(([n,s])=>`<button type="button" class="wzt ${WZ.prof.includes(n)?'on':''}" data-wp="${esc(n)}"><b>${esc(n)}</b><small>${s?'+1 do: '+esc(s):'specjalna – opis u MG'}</small></button>`).join('')}</div>`;
+  h+=`<h3 style="margin-top:14px">Ogólne <span class="chip ${WZ.gen.length===2?'':'warn'}">${WZ.gen.length}/2</span></h3><div class="wzgen">${Object.entries(GSPEC).map(([s,l])=>`<div><small class="mut">${esc(s)}</small>${l.map(n=>`<button type="button" class="sm ${WZ.gen.some(g=>g[0]===n&&g[1]===s)?'on':''}" data-wg="${esc(n)}|${esc(s)}">${esc(n)}</button>`).join('')}</div>`).join('')}</div>`}
+ if(st===5){h+=`<h2>${esc(c.name)} – ${esc(c.role)}</h2><div class="wzsum"><p><b>Cechy:</b> ${Object.entries(ATTR).map(([k,n])=>`${n} ${c.attr[k]}`).join(' · ')}</p>
+  <p><b>Umiejętności:</b> ${Object.entries(c.skills).filter(([,v])=>v).map(([s,v])=>`${esc(s)} ${v}`).join(', ')||'brak'}${SKPTS-wizSkUsed()?` <span class="chip warn">niewydane: ${SKPTS-wizSkUsed()}</span>`:''}</p>
+  <p><b>Specjalności:</b> ${[...WZ.prof.map(n=>n),...WZ.gen.map(g=>g[0])].map(esc).join(', ')||'brak'}</p>
+  <p class="mut">Po utworzeniu postaci kupisz sprzęt i wszczepy w <b>Księdze</b>. Obrażenia, stres i CUF karta policzy sama.</p></div>`}
+ const err=st<5?wizOk(st):'';
+ h+=`<div class="tools wznav"><button type="button" id="wzBack">${st===1?'Anuluj':'← Wstecz'}</button>${st<5?`<button type="button" class="pri" id="wzNext" ${err?'disabled':''}>Dalej →</button>`:'<button type="button" class="pri" id="wzDone">Utwórz postać</button>'}<span class="mut">${esc(err)}</span></div>`;
+ $('#wiz').innerHTML=h;if(st===1)setTimeout(()=>$('#wzN')?.focus())}
+$('#wiz').addEventListener('input',e=>{if(!WZ)return;if(e.target.id==='wzN'){WZ.c.name=e.target.value;const b=$('#wzNext'),err=wizOk(1);b.disabled=!!err;b.nextElementSibling.textContent=err}if(e.target.id==='wzCol')WZ.c.color=e.target.value});
+$('#wiz').addEventListener('click',async e=>{if(!WZ)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset,c=WZ.c;
+ if(d.wr){if(c.role!==d.wr){c.role=d.wr;WZ.prof=[]}}
+ else if(d.wa){const[k,v]=d.wa.split('|');c.attr[k]=c.attr[k]===v?'':v}
+ else if(b.id==='wzAuto'){const R=RINFO[c.role],rest=Object.keys(ATTR).filter(k=>k!==R.lead&&k!==R.sec);c.attr={[R.lead]:'A',[R.sec]:'B',[rest[0]]:'B',[rest[1]]:'C'}}
+ else if(d.ws){const[s,dv]=d.ws.split('|'),v=c.skills[s]||'',i=v?LV.indexOf(v):-1,ni=i+(+dv);c.skills[s]=ni<0?'':LV[Math.min(3,ni)]}
+ else if(d.wp){const i=WZ.prof.indexOf(d.wp);if(i>=0)WZ.prof.splice(i,1);else if(WZ.prof.length<2)WZ.prof.push(d.wp);else return toast('Masz już 2 specjalności zawodowe – odznacz jedną.')}
+ else if(d.wg){const[n,s]=d.wg.split('|'),i=WZ.gen.findIndex(g=>g[0]===n&&g[1]===s);if(i>=0)WZ.gen.splice(i,1);else if(WZ.gen.length<2)WZ.gen.push([n,s]);else return toast('Masz już 2 specjalności ogólne – odznacz jedną.')}
+ else if(b.id==='wzBack'){if(WZ.step===1)return wizClose();WZ.step--}
+ else if(b.id==='wzNext'){if(wizOk(WZ.step))return;WZ.step++}
+ else if(b.id==='wzDone'){const R=RINFO[c.role]||RINFO.Inna;
+  c.talents=[...WZ.prof.map(n=>({name:n,lvl:1,skill:(R.spec.find(x=>x[0]===n)||[])[1]||''})),...WZ.gen.map(([n,s])=>({name:n,lvl:1,skill:s}))];
+  c.skills=Object.fromEntries(Object.entries(c.skills).filter(([,v])=>v));c.name=c.name.trim();
+  const id=rid();cur=id;wizClose();await S.put('chars/'+id,c);sheetEdit=false;
+  toast(GAME&&!GM?'Postać utworzona. Poproś MG o przydział do drużyny.':'Postać utworzona.');return}
+ renderWiz()});
+/* karta: tryb podglądu (domyślny) i edycji */
+let sheetEdit=false;
+$('#editC').onclick=()=>{sheetEdit=!sheetEdit;renderSheet()};
+
 function save(c){if(!editable(byId(c.id))&&byId(c.id))return toast('To nie twoja postać.');S.put('chars/'+c.id,(({id,...r})=>r)(c))}
 const clone=c=>JSON.parse(JSON.stringify(c));
 $('#sheet').addEventListener('change',e=>{const c=clone(byId(cur));if(!c)return;const t=e.target;
@@ -195,7 +273,7 @@ $('#sheet').addEventListener('change',e=>{const c=clone(byId(cur));if(!c)return;
  else if(t.dataset.t){const[i,k]=t.dataset.t.split('|');c.talents[i][k]=k==='lvl'?+t.value:t.value}
  else if(t.dataset.c){const[i,k]=t.dataset.c.split('|');c.cyber[i][k]=k==='p'?+t.value:t.value}
  else if(t.dataset.it){const[i,k]=t.dataset.it.split('|');c.items[i][k]=k==='q'?+t.value:t.value}else return;save(c)});
-$('#sheet').addEventListener('click',e=>{const t=e.target,c0=byId(cur);if(!c0||t.closest('fieldset[disabled]'))return;const c=clone(c0);
+$('#sheet').addEventListener('click',e=>{const t=e.target,c0=byId(cur);if(t.dataset.goks!==undefined){e.preventDefault();return tab('ks',1)}if(!c0||t.closest('fieldset[disabled]'))return;const c=clone(c0);
  const m=t.closest('[data-m]');if(m&&t.dataset.i){const k=m.dataset.m,i=+t.dataset.i;c[k]=c[k]===i+1?i:i+1;return save(c)}
  if(t.dataset.r){const[a,s]=t.dataset.r.split('|');$('#who').value=c.id;$('#rA').value=a;fillSkills();$('#rS').value=s;talentHint();$('#rL').value='';openTray();$('#roll').focus();return}
  if(t.dataset.cuf!==undefined){const v=+t.dataset.cuf;c.cufPen=v?Math.max(0,(c.cufPen||0)+v):0;return save(c)}
@@ -208,7 +286,9 @@ $('#sheet').addEventListener('click',e=>{const t=e.target,c0=byId(cur);if(!c0||t
  if(t.dataset.tx){c.talents.splice(+t.dataset.tx,1);return save(c)}
  if(t.dataset.cx){c.cyber.splice(+t.dataset.cx,1);return save(c)}
  if(t.dataset.cp){$('#who').value=c.id;$('#cpP').value=c.cyber[+t.dataset.cp].p;cyberTest(c.cyber[+t.dataset.cp].name)}});
-$('#newC').onclick=async()=>{const c={...blank(),id:rid()};cur=c.id;await S.put('chars/'+c.id,(({id,...r})=>r)(c));if(GAME&&!GM)toast('Postać utworzona. Poproś MG o przydział do drużyny.')};
+$('#newC').onclick=()=>wizStart();
+$('#t-sheet').addEventListener('click',e=>{if(e.target.closest('[data-wizgo]'))wizStart()});
+$('#newBlank').onclick=async()=>{const c={...blank(),id:rid()};cur=c.id;sheetEdit=true;await S.put('chars/'+c.id,(({id,...r})=>r)(c));if(GAME&&!GM)toast('Postać utworzona. Poproś MG o przydział do drużyny.')};
 $('#delC').onclick=async()=>{const c=byId(cur);if(c&&mineC(c)&&await ask('Usunąć postać?',`„${esc(c.name)}” zostanie skasowana na zawsze.`))S.del('chars/'+c.id)};
 $('#tokC').onclick=()=>{const c=byId(cur);if(!c||noTeam())return;if(!inTeam(c))return info('Poza drużyną','Ta postać nie jest przydzielona do tej drużyny.');if(toks.some(t=>t.char===c.id))return info('Token już stoi','Ta postać ma już token na mapie.');
  const id=rid();S.put(tp('toks/')+id,{char:c.id,name:c.name,x:1+toks.length%W,y:1,color:c.color})};
@@ -823,7 +903,7 @@ async function therapyTest(cid,fid){const c0=byId(cid),f=c0?.fx?.find(x=>x.id===
  if(o?.w==='s'){c.stressMod=(+c.stressMod||0)+1;note+=': +1 maks. stresu'}else if(o?.w?.startsWith('a|')){const a=c.addict.find(a=>a.k===o.w.slice(2)&&!a.dep);if(a){a.lvl--;note+=`: uzależnienie od ${a.n} → ${a.lvl}`}}else note+=': cecha / fobia (ręcznie)';
  c.addict=(c.addict||[]).filter(a=>+a.lvl>0);save(c);log({who:c.name,kind:'info',label:'Terapia',vals:[],x:0,s:0,f:0,note})}
 function fxCard(c){const now=clock.s||0,m=fxMods(c),fx=c.fx||[],ad=c.addict||[];const calm=fx.some(f=>f.ph==='main'&&f.nw);const ed=editable(c);
- return`<div class="card" style="grid-column:1/-1"><h3>Dragi i leki <span class="mut">· ${esc(fmtClock(now))}</span></h3>
+ return`<div class="card" style="grid-column:1/-1" ${fx.length||ad.length?'':'data-empty'}><h3>Dragi i leki <span class="mut">· ${esc(fmtClock(now))}</span></h3>
  ${Object.keys(m).length?`<p class="fxnow"><b>Teraz działa na rzuty:</b> ${esc(modTxt(m))} <span class="mut">(liczone automatycznie)</span></p>`:''}
  ${fx.length?`<table>${fx.map(f=>`<tr><td><b>${esc(f.n)}</b> <span class="chip ${f.ph==='down'?'bad':'ok'}">${f.ph==='down'?'zjazd':'działa'}</span> <span class="mut">jeszcze ${esc(fmtDur(f.end-now))}</span>
   <div class="mut">${esc(modTxt(f.ph==='down'?f.dm:f.m)||'bez modyfikatorów')}${(f.ph==='down'?f.dn:f.note)?' · '+esc(f.ph==='down'?f.dn:f.note):''}${f.ph==='main'&&f.dt?` · potem zjazd ${esc(fmtDur(f.dt))}`:''}</div></td>

@@ -224,6 +224,33 @@ body:not(.lob) header{padding:8px max(2vw,12px)}body:not(.lob) header h1{font-si
   header .hl{display:none}
 }
 section.tab{padding:18px max(3vw,14px) 48px;display:none}section.tab.on{display:block}
+/* kreator postaci i tryb podglądu karty */
+.wiz{max-width:1100px}.wiz h2{margin:10px 0}.wiz h3{margin:6px 0}
+.wzsteps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.wzsteps span{padding:4px 10px;border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.wzsteps span.on{border-color:var(--acc);color:#fff;background:color-mix(in srgb,var(--acc) 20%,transparent)}.wzsteps span.done{color:var(--acc2);border-color:color-mix(in srgb,var(--acc2) 40%,transparent)}
+.wztiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wzt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:72px;text-align:left;padding:10px 12px}.wzt b{font-size:17px}.wzt small{color:var(--mut);font-size:12px;line-height:1.3}
+.wzt.on,.wzgen .on,.wzseg .on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent);color:#fff}
+.wzattr{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.wza{border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--pan3)}.wza.lead{border-color:var(--acc2)}.wza b{font:700 18px "Orbitron",sans-serif}.wza small{color:var(--mut)}
+.wzseg{display:flex;gap:6px}.wzseg button{flex:1;min-height:48px;font:700 20px "Orbitron",sans-serif}.wzhint{color:var(--acc2)!important}
+.wzpm{display:flex;align-items:center;gap:6px}.wzpm b{width:22px;text-align:center;font-family:"Orbitron",sans-serif}.wzpm .sm{min-width:36px}
+.wzleft{font-size:18px}.wzleft.bad{color:#ff6a8d}
+.wzgen{columns:230px 4;column-gap:18px}.wzgen div{break-inside:avoid;display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:12px}.wzgen small{width:100%}
+.wznav{margin-top:18px;align-items:center}.wznav .pri{min-width:160px}
+.wzsum p{margin:6px 0}.wzempty{max-width:640px}.wzempty .pri{margin-top:10px;min-height:52px;font-size:17px}
+.ro.view select,.ro.view input:not([type=color]):not([type=checkbox]),.ro.view textarea{appearance:none;-webkit-appearance:none;border-color:transparent;background:none;pointer-events:none;box-shadow:none}
+.ro.view .attr select{font:700 18px "Orbitron",sans-serif;color:var(--acc2);width:auto;padding:0 4px;text-align:right}
+.ro.view .sk select{font:700 16px "Orbitron",sans-serif;color:var(--ink);width:auto;padding:0 4px}
+.ro.view .edonly,.ro.view .card[data-empty],.ro.view #addT,.ro.view #addCy,.ro.view #addIt,.ro.view [data-tx],.ro.view [data-cx],.ro.view [data-ix],.ro.view [data-cat],.ro.view input[type=color]{display:none!important}
+.ro.view textarea{resize:none;min-height:0;height:auto}
+.tlist{list-style:none;padding:0;margin:6px 0}.tlist li{padding:4px 0;border-bottom:1px solid var(--line)}
+.ro.view [data-k=name]{font:700 20px "Orbitron",sans-serif}
+.skn{cursor:pointer}.skn:hover{color:var(--acc2);text-decoration:underline}
+.sk .skr{min-height:30px;padding:0 6px;font-size:15px}
+details.more{position:relative}details.more summary{list-style:none;cursor:pointer;min-height:40px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--line);background:var(--btn)}
+details.more summary::-webkit-details-marker{display:none}
+details.more .morep{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:6px;padding:10px;width:250px;background:var(--pan);border:1px solid var(--line);box-shadow:0 10px 30px #000c}
 .sheet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:700px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .attr{background:var(--pan3);padding:10px;border:1px solid var(--line);border-top:2px solid var(--acc2);box-shadow:0 -6px 14px -10px var(--acc2)}
@@ -621,13 +648,19 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 
 
 <section class="tab on" id="t-sheet">
-  <div class="row" style="align-items:center;margin-bottom:12px">
+  <div id="wiz" class="card wiz hide"></div>
+  <div id="sheetWrap">
+  <div class="row" style="align-items:end;margin-bottom:12px">
     <div><label for="pick">Postać</label><select id="pick"></select></div>
-    <div class="f0"><button id="newC">+ nowa postać</button></div>
-    <div class="f0"><button id="tokC">Postaw token</button></div>
-    <div class="f0"><button id="delC">Usuń</button></div>
+    <div class="f0"><button id="editC" class="hide">✏ edytuj kartę</button></div>
+    <div class="f0"><button id="newC" class="pri">+ nowa postać</button></div>
+    <details class="f0 more"><summary class="sm" title="Więcej">⋯</summary><div class="morep">
+      <button class="sm" id="newBlank" title="Bez kreatora – np. dla NPC">pusta karta (bez kreatora)</button>
+      <button class="sm" id="tokC">postaw token na mapie</button>
+      <button class="sm" id="delC">usuń postać</button></div></details>
   </div>
-  <div id="sheet"><p class="mut">Utwórz pierwszą postać przyciskiem „nowa postać”.</p></div>
+  <div id="sheet"></div>
+  </div>
 </section>
 
 <section class="tab" id="t-init">

@@ -71,6 +71,13 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   **Pakiety wczytują się same:** każda gra (istniejąca i nowa) dostaje raz wszystkie pakiety z `public/katalog/`
   (Broń i pancerze, Dragi i leki, Nowe wszczepy) oraz prywatne pakiety z serwera (`/var/lib/miasto-nocy/pakiet-katalog`,
   wgrywane przez `deploy/pakiet.sh`). Dopisuje tylko pozycje, których w katalogu jeszcze nie ma; usunięte przez MG nie wracają.
+- **Układ.** Boczne menu z ikonami w grupach Postać, Stół, Świat, Zasady i MG (na telefonie dolny pasek).
+  Gra otwiera się na karcie postaci. Kości są w panelu wysuwanym z prawej (przycisk 🎲 albo klawisz R),
+  a rzadkie opcje rzutu leżą pod „więcej opcji”. Lobby, „gram jako”, paleta i wylogowanie są w menu konta (☰).
+  Katalog otwiera się z Księgi (🛒 lista i sklep), Kronika zmian ze Świata, a narzędzia MG pod mapą są zwinięte.
+- **Kreator postaci.** „+ nowa postać” prowadzi przez 5 kroków: imię i rola, cechy (A/B/B/C, przycisk „wg roli”),
+  umiejętności z licznikiem 16 podniesień, specjalności zawodowe i ogólne oraz podsumowanie. Karta otwiera się
+  w trybie podglądu (kliknięcie umiejki rzuca kośćmi), a „✏ edytuj kartę” włącza edycję.
 - **Palety kolorów.** W nagłówku jest wybór palety całego systemu: **Neon** (domyślna), **Terminal** (zielony
   fosfor i bursztyn), **Krwawy chrom** (czerwień i złoto) i **Lód** (chłodny błękit). Każdy gracz wybiera ją u siebie,
   przeglądarka ją zapamiętuje.

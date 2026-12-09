@@ -1180,8 +1180,10 @@ $('#tAdd').onclick=async()=>{const r=await form('Nowa drużyna',[['name','Nazwa'
  if(r&&r!=='del'&&r.name.trim()){const id=rid();await S.put('groups/'+id,{name:r.name,day:r.day,color:COLORS[teamList().length%COLORS.length],note:'',created:Date.now()})}};
 
 /* ---------- zakładki ---------- */
-function tab(n,anim){if(anim&&!$('#t-'+n)?.classList.contains('on'))setTimeout(()=>FX.boot($('#t-'+n)));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
+function tab(n,anim){if(anim&&!$('#t-'+n)?.classList.contains('on'))setTimeout(()=>FX.boot($('#t-'+n)));{const hn=({cat:'ks',chron:'world'})[n]||n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===hn))}$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+n))}
 $$('#tabs button').forEach(b=>b.onclick=()=>{tab(b.dataset.t,1);scrollTo({top:0});if(b.dataset.t==='city')requestAnimationFrame(renderCity);if(b.dataset.t==='scene')requestAnimationFrame(renderMap)});
+/* przejścia między połączonymi widokami (Księga ↔ lista, Świat ↔ kronika) */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const n=b.dataset.go;tab(n,1);scrollTo({top:0})});
 /* panel kości: wysuwany z prawej, dostępny z każdego widoku */
 function openTray(){$('#tray').classList.add('open');document.body.classList.add('trayopen')}
 function closeTray(){$('#tray').classList.toggle('open',false);document.body.classList.toggle('trayopen',false)}

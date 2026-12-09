@@ -243,6 +243,7 @@ section.tab{padding:18px max(3vw,14px) 48px;display:none}section.tab.on{display:
 .ro.view .attr select{font:700 18px "Orbitron",sans-serif;color:var(--acc2);width:auto;padding:0 4px;text-align:right}
 .ro.view .sk select{font:700 16px "Orbitron",sans-serif;color:var(--ink);width:auto;padding:0 4px}
 .ro.view .edonly,.ro.view .card[data-empty],.ro.view #addT,.ro.view #addCy,.ro.view #addIt,.ro.view [data-tx],.ro.view [data-cx],.ro.view [data-ix],.ro.view [data-cat],.ro.view input[type=color]{display:none!important}
+details.mgtools{margin-top:10px;border:1px solid var(--line);padding:6px 10px}details.mgtools summary{cursor:pointer;font-weight:600;color:var(--acc2)}
 .ro.view textarea{resize:none;min-height:0;height:auto}
 .tlist{list-style:none;padding:0;margin:6px 0}.tlist li{padding:4px 0;border-bottom:1px solid var(--line)}
 .ro.view [data-k=name]{font:700 20px "Orbitron",sans-serif}
@@ -594,13 +595,13 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <div class="sg">Świat</div>
   <button data-t="city"><i>🌃</i><span class="lb">Miasto</span></button>
   <button data-t="world"><i>🌐</i><span class="lb">Świat</span></button>
-  <button data-t="chron"><i>📜</i><span class="lb">Kronika zmian</span></button>
+  <button data-t="chron" class="hide"><i>📜</i><span class="lb">Kronika zmian</span></button>
   <button data-t="camp"><i>🎬</i><span class="lb">Kampania</span></button>
   <button data-t="hand"><i>📁</i><span class="lb">Teczka</span></button>
   <button data-t="notes"><i>📝</i><span class="lb">Notatki</span></button>
   <div class="sg">Zasady</div>
   <button data-t="ks"><i>📖</i><span class="lb">Księga</span></button>
-  <button data-t="cat"><i>🛒</i><span class="lb">Katalog</span></button>
+  <button data-t="cat" class="hide"><i>🛒</i><span class="lb">Katalog</span></button>
   <button data-t="rules"><i>❔</i><span class="lb">Ściąga zasad</span></button>
   <div class="sg gmonly">Mistrz gry</div>
   <button data-t="adv" class="gmonly"><i>🎭</i><span class="lb">Przygoda (MG)</span></button>
@@ -618,7 +619,9 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     <div class="tools">
       <span class="mut">Przeciągnij token, aby go przesunąć. Dwuklik w puste pole (na telefonie: przytrzymaj) – ping.</span>
       <button class="sm" id="rulB" title="Mierzy odległość w polach; widzą ją wszyscy w drużynie">📏 linijka</button>
-      <span class="gmonly tools" style="margin:0">
+    </div>
+    <details class="gmonly mgtools"><summary>🛠 Narzędzia MG: teren, tło, tokeny, mgła wojny</summary>
+      <div class="tools">
         <span class="mut">Pędzel MG:</span>
         <button class="sm" data-b="-">brak</button>
         <button class="sm" data-b="p">osłona częściowa</button>
@@ -630,8 +633,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <button class="sm" id="mapLib" title="Zapisz mapę jako projekt albo wczytaj zapisaną">biblioteka map</button>
         <button class="sm" id="addTok">+ token NPC</button>
         <button class="sm" id="clrMap">wyczyść teren</button>
-      </span>
-    </div>
+      </div>
     <div class="tools gmonly fogbar">
       <span class="mut">Mgła wojny:</span>
       <button class="sm" id="fogT" title="Włącza i wyłącza mgłę u graczy. Odsłonięte pola pamiętają się także po wyłączeniu.">🌫 mgła: wyłączona</button>
@@ -643,6 +645,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
       <button class="sm" id="fogNone">zasłoń wszystko</button>
       <span class="mut">Shift + przeciągnięcie = prostokąt. Shift + dwuklik = ping, który przyciąga widok graczy.</span>
     </div>
+    </details>
   </div>
 </section>
 
@@ -737,6 +740,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     <div class="row" style="align-items:end">
       <div><label for="ksQ">Szukaj w Księdze</label><input id="ksQ" placeholder="np. sandevistan, strzelba, cyberoko"></div>
       <div><label for="ksFor">Kupuję dla postaci</label><select id="ksFor"></select></div>
+      <div class="f0"><button class="sm" data-go="cat" title="Lista z filtrami, ceną, testem dostępności; MG tu dodaje i edytuje pozycje">🛒 lista i sklep</button></div>
       <div class="f0"><button class="sm" id="ksPrint" title="Wydruk albo zapis do PDF z przeglądarki">drukuj / PDF</button></div>
     </div>
     <p class="mut" style="margin:6px 0 0">Księga to katalog gry ułożony jak podręcznik. Pozycje dodaje i poprawia MG w zakładce Katalog; ilustrację rodziny ustawia w edycji pozycji.</p>
@@ -745,6 +749,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 </section>
 
 <section class="tab" id="t-cat">
+  <div class="tools" style="margin:0 0 10px"><button class="sm" data-go="ks">← wróć do Księgi</button></div>
   <div class="card">
     <div class="row" style="align-items:end">
       <div><label for="kQ">Szukaj</label><input id="kQ" placeholder="np. cyberoko, pancerz, +1 do strzelania"></div>
@@ -856,6 +861,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
     <div><label for="wQ">Szukaj</label><input id="wQ" placeholder="nazwa lub opis"></div>
     <div><label for="wK">Rodzaj</label><select id="wK"></select></div>
     <div class="f0"><button id="wProp">Zgłoś zmianę w świecie</button></div>
+    <div class="f0"><button data-go="chron" title="Historia zmian zgłoszonych przez drużyny">📜 kronika zmian</button></div>
     <div class="f0 gmonly"><button class="pri" id="wAdd">+ wpis świata</button></div>
   </div>
   <p class="mut">Wspólny świat kampanii dla wszystkich drużyn. Gracze zgłaszają zmiany (np. „spaliliśmy magazyn”), MG je zatwierdza i wtedy trafiają do historii wpisu z podpisem drużyny.</p>
@@ -863,6 +869,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 </section>
 
 <section class="tab" id="t-chron">
+  <div class="tools" style="margin:0 0 10px"><button class="sm" data-go="world">← wróć do Świata</button></div>
   <div class="row" style="margin-bottom:14px">
     <div><label for="cT">Drużyna</label><select id="cT"></select></div>
     <div><label for="cS">Stan</label><select id="cS"><option value="">wszystkie</option><option>oczekuje</option><option>zatwierdzona</option><option>odrzucona</option></select></div>

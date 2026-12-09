@@ -222,7 +222,7 @@ bash install.sh
 Skrypt pyta o domenę (rekord A domeny musi już wskazywać na IP serwera), e-mail do certyfikatu, kod rejestracji
 i dane skrzynki SMTP. Instaluje Node.js, nginx, certyfikat HTTPS (Let's Encrypt), zaporę i codzienne kopie bazy
 (`/var/backups/miasto-nocy`, 14 dni), a na końcu może wysłać list testowy. Ustawienia trafiają do
-`/etc/miasto-nocy/env` (tylko root). Aktualizacja gry: `bash /opt/miasto-nocy/deploy/update.sh`. Automatyczne aktualizacje (co 5 minut z GitHuba, jednorazowo): `bash /opt/miasto-nocy/deploy/autoupdate-on.sh`; wyłączenie: `systemctl disable --now miasto-nocy-update.timer`. List testowy
+`/etc/miasto-nocy/env` (tylko root). Aktualizacja gry: `bash /opt/miasto-nocy/deploy/update.sh`. Zmiana adresu gry (Caddy; stary adres przekierowuje na nowy): `bash /opt/miasto-nocy/deploy/domena.sh nowy.adres.pl`. Automatyczne aktualizacje (co 5 minut z GitHuba, jednorazowo): `bash /opt/miasto-nocy/deploy/autoupdate-on.sh`; wyłączenie: `systemctl disable --now miasto-nocy-update.timer`. List testowy
 później: `node /opt/miasto-nocy/deploy/test-mail.js adres@przyklad.pl`.
 
 **Domyślna mapa miasta.** Prywatny pakiet mapy (ZIP z `pakiet.json` i obrazkami, ten sam format co przy imporcie

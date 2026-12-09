@@ -309,7 +309,7 @@ function renderMap(){const m=$('#map'),box=m.parentElement.clientWidth||700;CS=M
  if(document.activeElement!==$('#fCov'))$('#fCov').value=coverAr();renderFight()}
 let drag=null,paint=null;
 $('#map').addEventListener('pointerdown',e=>{const t=e.target.closest('.tok'),r=$('#map').getBoundingClientRect();
- if(FS.pick){if(t)fightPick(t.dataset.id);else{FS.pick=null;$('#map').classList.remove('picking')}return}
+ if(FS.pick){if(t)fightPick(t.dataset.id);else{FS.pick=null;if(FS.back){FS.back=0;tab('fight')}$('#map').classList.remove('picking')}return}
  if(RUL){const c=cellOf(e,r);rul={x:c.x,y:c.y,x2:c.x,y2:c.y};$('#map').setPointerCapture(e.pointerId);rulers.set(ME.id,{...rul,name:ME.login,gm:GM,t:Date.now()});drawRulers();castRul();return}
  if(!t&&!(GM&&brush)&&e.pointerType!=='mouse'){const x0=e.clientX,y0=e.clientY;lp={x0,y0,tm:setTimeout(()=>{lp=null;doPing((x0-r.left)/CS,(y0-r.top)/CS,false)},600)}}
  if(GM&&fogBrush()){const c=cellOf(e,r);const a=fogs().split('');fogP={a,base:a.slice(),sx:c.x,sy:c.y};paintAt(e,r);$('#map').setPointerCapture(e.pointerId);return}
@@ -414,10 +414,16 @@ const tokName=id=>{const t=toks.find(t=>t.id===id);return t?(t.char?byId(t.char)
 function joinIni(){const l=ini.list||[];if(!GM||!l.length)return;const miss=toks.filter(t=>!ti(t).incap&&!l.some(x=>x.id===t.id));if(!miss.length)return;
  const nl=clone(l);let cur=ini.cur;const cid=l[cur]?.id;miss.forEach(t=>nl.push({id:t.id,card:1+Math.floor(Math.random()*10),alt:null,two:false}));
  nl.sort((a,b)=>a.card-b.card);cur=Math.max(0,nl.findIndex(x=>x.id===cid));S.put(tp('table/init'),{...ini,list:nl,cur})}
-function renderIni(){setTimeout(joinIni);const l=ini.list||[];$('#rnd').textContent=l.length?'Runda '+ini.round:'Brak walki';
- $('#initL').innerHTML=l.map((x,i)=>`<li class="${i===ini.cur?'cur':''} ${T(x.id)&&ti(T(x.id)).incap?'mut':''}"><span class="cardv">${esc(x.card)}</span><span style="flex:1">${esc(tokName(x.id))}${T(x.id)?.sup?' <span class="chip bad">przygwożdżony – traci turę</span>':''}${T(x.id)&&ti(T(x.id)).incap?' <span class="chip">obezwładniony</span>':''}${x.alt?` <span class="mut">(odrzucona ${esc(x.alt)})</span>`:''}</span>
- <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-two="${i}" ${x.two?'checked':''} style="width:auto;min-height:0">2 karty</label>
- ${i<l.length-1?`<button class="sm" data-sw="${i}">zamień ↓</button>`:''}</li>`).join('')||'<li class="mut">Postaw tokeny na mapie, potem rozdaj karty.</li>';renderMapAct();renderFight()}
+function renderIni(){setTimeout(joinIni);const l=ini.list||[],on=!!l.length;
+ $('#rnd').textContent=on?'Runda '+ini.round+' · kolejność':'';$('#rnd').hidden=!on;
+ ['#next','#iniAtk','#iniEd','#endI'].forEach(s=>$(s).hidden=!on);$('#deal').textContent=on?'Rozdaj od nowa':'🂠 Rozdaj karty i zacznij walkę';$('#deal').className=on?'sm':'pri big';
+ const c=l[ini.cur],ct=c&&T(c.id);let nx=null;for(let k=1;k<l.length;k++){const y=l[(ini.cur+k)%l.length];if(T(y.id)&&!ti(T(y.id)).incap){nx=y;break}}
+ $('#iniNow').className='ininow'+(on?'':' empty');
+ $('#iniNow').innerHTML=on&&c?`<span class="cardv">${esc(c.card)}</span><div><div class="lbl">Runda ${esc(ini.round)} · teraz działa</div><div class="nm">${esc(tokName(c.id))}</div>${ct?.sup?'<span class="chip bad">przygwożdżony – traci turę</span>':''}${nx?`<div class="mut">potem: ${esc(tokName(nx.id))}</div>`:''}</div>`
+  :`<h2 style="margin:0">Brak walki</h2><div class="mut">${toks.length?`Na scenie jest ${toks.length} tokenów. Rozdaj karty, żeby ustalić kolejność.`:'Najpierw postaw tokeny na scenie (zakładka „Scena”), potem rozdaj karty.'}</div>`;
+ $('#initL').innerHTML=l.map((x,i)=>`<li class="${i===ini.cur?'cur':''} ${T(x.id)&&ti(T(x.id)).incap?'mut':''}"><span class="cardv">${esc(x.card)}</span><span class="who">${esc(tokName(x.id))}${T(x.id)?.sup?' <span class="chip bad">przygwożdżony</span>':''}${T(x.id)&&ti(T(x.id)).incap?' <span class="chip">obezwładniony</span>':''}${x.alt?` <span class="mut">(odrzucona ${esc(x.alt)})</span>`:''}${x.two?' <span class="chip">2 karty</span>':''}</span>
+ <label class="iex" style="gap:4px;align-items:center"><input type="checkbox" data-two="${i}" ${x.two?'checked':''} style="width:auto;min-height:0">2 karty</label>
+ ${i<l.length-1?`<button class="sm iex" data-sw="${i}">zamień ↓</button>`:''}</li>`).join('');renderMapAct();renderFight()}
 function renderMapAct(){const a=ini.list?.[ini.cur]?.id;$$('.tok').forEach(t=>t.classList.toggle('act',t.dataset.id===a))}
 function deal(prev){const two=new Set((prev||[]).filter(x=>x.two).map(x=>x.id));let deck=[];const draw=()=>{if(!deck.length)deck=[1,2,3,4,5,6,7,8,9,10].sort(()=>Math.random()-.5);return deck.pop()};
  return toks.filter(t=>!ti(t).incap).map(t=>{const fi=t.char?Math.sign(fxMods(byId(t.char)).INI||0):0;let c=draw(),alt=null;if(two.has(t.id)||fi>0){const c2=draw();alt=Math.max(c,c2);c=Math.min(c,c2)}else if(fi<0){const c2=draw();alt=Math.min(c,c2);c=Math.max(c,c2)}return{id:t.id,card:c,alt,two:two.has(t.id)}}).sort((a,b)=>a.card-b.card)}
@@ -426,7 +432,8 @@ $('#next').onclick=()=>{const l=ini.list||[];if(!l.length)return;
  const done=T(l[ini.cur]?.id);if(done?.sup&&ini.round*100+ini.cur+1>+done.sup)putTok(done.id,{sup:0});
  let c=ini.cur,r=ini.round;for(let k=0;k<=l.length;k++){c++;if(c>=l.length){c=0;r++}const t=T(l[c].id);if(t&&!ti(t).incap)break}
  S.put(tp('table/init'),{...ini,cur:c,round:r})};
-$('#endI').onclick=()=>S.put(tp('table/init'),{list:[],cur:-1,round:0});
+$('#iniEd').onclick=()=>{const o=$('#initL').classList.toggle('ed');$('#iniEd').classList.toggle('on',o)};
+$('#endI').onclick=async()=>(await ask('Zakończyć walkę?','Kolejność i karty inicjatywy zostaną wyczyszczone.'))&&S.put(tp('table/init'),{list:[],cur:-1,round:0});
 $('#initL').addEventListener('click',e=>{const t=e.target;const l=clone(ini.list||[]);
  if(t.dataset.sw){const i=+t.dataset.sw;const a=l[i].card;l[i].card=l[i+1].card;l[i+1].card=a;[l[i],l[i+1]]=[l[i+1],l[i]];S.put(tp('table/init'),{...ini,list:l})}
  if(t.dataset.two!==undefined){l[+t.dataset.two].two=t.checked;S.put(tp('table/init'),{...ini,list:l})}});
@@ -492,7 +499,7 @@ const seqNow=()=>ini.list?.length?ini.round*100+ini.cur+1:0;
 
 let FS={a:null,t:null,pick:null,res:null};
 function fightPick(id){if(FS.pick==='a'){if(!canAct(T(id)))return toast('Nie możesz atakować tym tokenem.');FS.a=id}else{FS.t=id;if(FS.a&&canAct(T(FS.a)))putTok(FS.a,{tg:id})}
- FS.pick=null;$('#map').classList.remove('picking');FS.res=null;renderMap();toast('Wybrano: '+ti(T(id)).name)}
+ FS.pick=null;$('#map').classList.remove('picking');FS.res=null;renderMap();toast('Wybrano: '+ti(T(id)).name);if(FS.back){FS.back=0;tab('fight')}}
 function calc(){const at=T(FS.a),tt=T(FS.t);if(!at)return{why:'Wybierz atakującego.'};const A=ti(at);const w=A.cb.w?.[+$('#fW').value||0];
  if(!w)return{A,why:'Atakujący nie ma broni – dodaj ją w „Broń i pancerz”.'};if(!tt)return{A,w,why:'Wybierz cel.'};const B=ti(tt);
  if(at.id===tt.id)return{A,w,B,why:'Nie można zaatakować samego siebie.'};
@@ -529,6 +536,7 @@ function renderFight(){if(!$('#t-fight'))return;const ae=document.activeElement;
   ${w?` · ${esc(w.n)}: obr. <b>${esc(w.d)}</b>, próg kryt. <b>${esc(w.c)}</b>${w.k!=='melee'?`, zasięg ${esc(w.r)} pól`:''}${w.k==='gun'?`, szybkostrzelność ${esc(w.rof)}, magazynek <b>${esc(w.a)}/${esc(w.mag)}</b>, zapas ${esc(w.mags||0)}`:''}${w.jam?' <span class="chip bad">zacięta</span>':''}`:''}</div>`:'',
   r.B?`<div>Cel: <b>${esc(r.B.name)}</b> (${esc(r.B.dm)}/${esc(r.B.mh)} ran) · pancerz: ${arT(r.B)} · odległość ${r.d} pól${r.band?' ('+r.band+')':''}${r.cov?.length?` · osłona chroni: ${r.cov.map(k=>LOC[k]).join(', ')} (+${coverAr()})`:''}</div>`:'',
   r.why?`<div class="bad">${esc(r.why)}</div>`:`<div class="ok">Pula: <b>${atkPool(r.A,r.k,r.mod).dice.join('+')}${atkPool(r.A,r.k,r.mod).x?'+'+atkPool(r.A,r.k,r.mod).x:''}</b> (${esc(WSK[r.k])}; ${esc(modsTxt(r))})${r.k==='gun'?` · kości amunicji: maks. ${r.maxAmmo}`:''}</div>`].join('');
+ $('#fAmmoR').hidden=w?.k!=='gun';
  $('#fGo').disabled=!!r.why||!!FS.res||!canAct(T(FS.a));$('#fReload').disabled=!w||w.k==='melee'||!canAct(T(FS.a));
  renderRes();renderFList();renderCuf()}
 const coverAr=()=>+map.cov||2;
@@ -536,7 +544,7 @@ function renderFList(){$('#fList').innerHTML=toks.map(t=>{const i=ti(t);return`<
  <td>${GM||canAct(t)?`<select data-fs="${esc(t.id)}">${['pc','sojusznik','wróg'].map(s=>`<option ${s===i.side?'selected':''}>${s}</option>`).join('')}</select>`:esc(i.side)}</td>
  <td>${i.mh?`${i.dm}/${i.mh}`:'–'}${i.incap?' ✖':''}${t.pend?.length?` <button class="sm" data-fp="${esc(t.id)}" title="Obrażenia czekają na zapis przez właściciela lub MG">przyjmij ${t.pend.reduce((n,p)=>n+p,0)}</button>`:''}</td>
  <td><label class="ck"><input type="checkbox" data-fpr="${esc(t.id)}" ${t.pr?'checked':''}>leży</label> <label class="ck"><input type="checkbox" data-fsu="${esc(t.id)}" ${t.sup?'checked':''}>przygw.</label></td>
- <td>${t.tg&&T(t.tg)?'→ '+esc(ti(T(t.tg)).name):''}</td><td><button class="sm" data-fg="${esc(t.id)}">broń i pancerz</button></td></tr>`}).join('')||'<tr><td class="mut">Brak tokenów na mapie.</td></tr>'}
+ <td>${t.tg&&T(t.tg)?'→ '+esc(ti(T(t.tg)).name):''}</td><td><button class="sm" data-fg="${esc(t.id)}" title="Broń i pancerz">🛡</button></td></tr>`}).join('')||'<tr><td class="mut">Brak tokenów na mapie.</td></tr>'}
 function renderCuf(){const l=toks.filter(t=>t.cuf);$('#fCuf').innerHTML=l.length?'<h3>Test CUF po ostrzale</h3>'+l.map(t=>`<div class="tools" style="margin:4px 0"><b>${esc(ti(t).name)}</b>
  <button class="sm pri" data-fc="${esc(t.id)}" ${canAct(t)?'':'disabled'}>Testuj CUF</button>${GM?`<button class="sm" data-fcf="${esc(t.id)}">przygwożdżony bez rzutu</button>`:''}<button class="sm" data-fcx="${esc(t.id)}" ${canAct(t)?'':'disabled'}>pomiń</button></div>`).join(''):''}
 function renderRes(){const x=FS.res;if(!x){$('#fRes').innerHTML='';return}const s=Math.max(0,x.base.s-x.block),six=x.ammo.filter(v=>v.v===6).length;
@@ -638,8 +646,8 @@ $('#fA').onchange=()=>{FS.a=$('#fA').value||null;FS.t=null;FS.res=null;renderFig
 $('#fT').onchange=()=>{FS.t=$('#fT').value||null;FS.res=null;if(FS.a&&FS.t&&canAct(T(FS.a)))putTok(FS.a,{tg:FS.t});renderMap()};
 $('#fW').onchange=()=>{const at=T(FS.a);if(at&&canAct(at)){const A=ti(at);if(A.c?editable(A.c):true)saveCb(at,{...A.cb,sel:+$('#fW').value||0})}renderFight()};
 ['#fAim','#fCall','#fMov','#fDef','#fLight','#fHelp','#fMod','#fLoc','#fSix','#fAmmo'].forEach(s=>$(s).addEventListener('change',()=>renderFight()));
-$('#fPA').onclick=()=>{FS.pick='a';$('#map').classList.add('picking');toast('Kliknij token atakującego na mapie.')};
-$('#fPT').onclick=()=>{FS.pick='t';$('#map').classList.add('picking');toast('Kliknij token celu na mapie.')};
+$('#fPA').onclick=()=>{FS.pick='a';FS.back=1;tab('scene');$('#map').classList.add('picking');toast('Kliknij token atakującego na mapie.')};
+$('#fPT').onclick=()=>{FS.pick='t';FS.back=1;tab('scene');$('#map').classList.add('picking');toast('Kliknij token celu na mapie.')};
 $('#fGo').onclick=fightRoll;$('#fReload').onclick=fightReload;$('#fGear').onclick=()=>FS.a&&gearDlg(FS.a);
 $('#fClr').onclick=()=>toks.filter(t=>t.tg&&canAct(t)).forEach(t=>putTok(t.id,{tg:null}));
 $('#fRes').addEventListener('click',e=>{const id=e.target.id;if(id==='fApply')fightApply();if(id==='fPush')fightPush();if(id==='fBlock')fightBlock();if(id==='fCancel'){FS.res=null;renderFight()}});

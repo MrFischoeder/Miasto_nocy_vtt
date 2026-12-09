@@ -421,6 +421,31 @@ table.rel{width:100%;border-collapse:collapse}table.rel td{padding:4px 6px 4px 0
 body.lob #gameBar{display:none!important}
 fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 .hide{display:none!important}
+
+/* inicjatywa i walka – uproszczone */
+.ininow{display:flex;gap:16px;align-items:center;padding:6px 0 12px}
+.ininow .cardv{width:64px;height:88px;font-size:34px}
+.ininow .nm{font:800 26px "Orbitron",sans-serif;color:var(--acc);text-shadow:var(--glow);line-height:1.15}
+.ininow .lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.ininow.empty{flex-direction:column;align-items:flex-start;gap:8px}#deal.big{order:-1}
+.inibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.inibar .f1{flex:1}
+button.big{min-height:50px;font-size:17px;padding:0 22px}
+.inirnd{margin:12px 0 4px;font-size:15px;color:var(--acc2)}
+.init{list-style:none;padding:0;margin:0}.init .iex{display:none}.init.ed .iex{display:inline-flex}
+.init li .who{flex:1}
+details.hint{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}details.hint summary{cursor:pointer;color:var(--mut);font-size:13px}
+.fsteps{display:grid;gap:10px}
+.fstep{display:grid;grid-template-columns:32px 1fr;gap:2px 10px;align-items:center}
+.fstep label{grid-column:2;margin:0}.fstep .fnum{grid-row:1/3;width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--acc2);color:var(--acc2);font:800 16px "Orbitron",sans-serif}
+.frow{grid-column:2;display:flex;gap:6px}.frow select{flex:1;min-height:44px;font-size:16px}.frow button{min-width:48px;font-size:20px}.ftab select{min-height:36px;padding:0 6px}
+.fmods{margin:10px 0 4px;gap:8px}
+label.tgl{display:inline-flex;cursor:pointer}label.tgl input{position:absolute;opacity:0;pointer-events:none}
+label.tgl span{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;font-size:15px;border:1px solid var(--line);background:var(--btn);color:var(--mut);user-select:none}
+label.tgl input:checked+span{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 22%,var(--btn));box-shadow:0 0 10px color-mix(in srgb,var(--acc) 35%,transparent)}
+label.tgl input:focus-visible+span{outline:2px solid var(--acc2)}
+.fmods:not(:has(#fCall:checked)) #fLoc{display:none}
+[hidden]{display:none!important}
+button.fgo{width:100%;min-height:56px;font-size:20px;margin:12px 0 4px;letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -667,60 +692,61 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 </section>
 
 <section class="tab" id="t-init">
-  <div class="card">
-    <div class="row" style="align-items:center">
-      <h2 id="rnd">Runda —</h2>
-      <div class="f0"><button class="pri" id="deal">Rozdaj karty (wszystkie tokeny)</button></div>
-      <div class="f0"><button id="next">Następny</button></div>
-      <div class="f0"><button id="endI">Koniec walki</button></div>
+  <div class="card ini">
+    <div class="ininow" id="iniNow"></div>
+    <div class="inibar">
+      <button class="pri big" id="next">Następny ▶</button>
+      <button class="big" data-go="fight" id="iniAtk">⚔ Atak</button>
+      <span class="f1"></span>
+      <button class="sm" id="iniEd" title="Zamiana kart i dobieranie dwóch kart">⚙ korekty</button>
+      <button class="sm" id="deal">Rozdaj od nowa</button>
+      <button class="sm" id="endI">Koniec walki</button>
     </div>
-    <p class="mut">Karty 1–10, działa się od najniższej. Zaznacz „2 karty”, jeśli postać dobiera dwie i bierze lepszą (np. wszczep bojowy). „Zamień” – np. po udanym teście Mistrza taktyki.</p>
-    <ul class="init" id="initL" style="list-style:none;padding:0;margin:0"></ul>
+    <h3 id="rnd" class="inirnd">Brak walki</h3>
+    <ul class="init" id="initL"></ul>
+    <details class="hint"><summary>Jak działa inicjatywa?</summary><p class="mut">Każdy token na scenie dostaje kartę 1–10, działa się od najniższej. „Następny” przekazuje turę (obezwładnionych pomija). W „⚙ korekty” zaznaczysz „2 karty” (postać dobiera dwie i bierze lepszą, np. wszczep bojowy) albo zamienisz kolejność – np. po udanym teście Mistrza taktyki. Nowe tokeny dołączają do walki same.</p></details>
   </div>
 </section>
 
 <section class="tab" id="t-fight">
   <div class="grid2 fightg">
-    <div class="card">
-      <h2>Atak</h2>
-      <div class="row" style="align-items:end">
-        <div><label for="fA">Atakujący</label><select id="fA"></select></div>
-        <div class="f0"><button class="sm" id="fPA" title="Kliknij token na mapie">⌖ z mapy</button></div>
-        <div><label for="fT">Cel</label><select id="fT"></select></div>
-        <div class="f0"><button class="sm" id="fPT" title="Kliknij token na mapie">⌖ z mapy</button></div>
-      </div>
-      <div class="row" style="align-items:end;margin-top:6px">
-        <div><label for="fW">Broń</label><select id="fW"></select></div>
-        <div class="f0"><button class="sm" id="fGear">broń i pancerz</button></div>
-        <div class="f0"><button class="sm" id="fReload">przeładuj / odblokuj</button></div>
+    <div class="card fcard">
+      <div class="fsteps">
+        <div class="fstep"><span class="fnum">1</span><label for="fA">Kto atakuje</label><div class="frow"><select id="fA"></select><button class="sm" id="fPA" title="Wskaż token na scenie">⌖</button></div></div>
+        <div class="fstep"><span class="fnum">2</span><label for="fT">Cel</label><div class="frow"><select id="fT"></select><button class="sm" id="fPT" title="Wskaż token na scenie">⌖</button></div></div>
+        <div class="fstep"><span class="fnum">3</span><label for="fW">Broń</label><div class="frow"><select id="fW"></select><button class="sm" id="fReload" title="Przeładuj albo odblokuj zaciętą broń">↻</button></div></div>
       </div>
       <div id="fInfo" class="finfo"></div>
       <div class="fmods">
-        <label class="ck"><input type="checkbox" id="fAim" checked> celował (szybka akcja)</label>
-        <label class="ck"><input type="checkbox" id="fCall"> strzał / cios mierzony</label>
+        <label class="tgl"><input type="checkbox" id="fAim" checked><span>🎯 celował</span></label>
+        <label class="tgl"><input type="checkbox" id="fMov"><span>🏃 cel w ruchu</span></label>
+        <label class="tgl"><input type="checkbox" id="fDef"><span>😶 cel zaskoczony</span></label>
+        <label class="tgl"><input type="checkbox" id="fCall"><span>✛ strzał mierzony</span></label>
         <select id="fLoc" title="Lokacja przy strzale mierzonym"><option value="h">głowa</option><option value="t">tułów</option><option value="a">ręce</option><option value="l">nogi</option></select>
-        <label class="ck"><input type="checkbox" id="fMov"> cel w ruchu</label>
-        <label class="ck"><input type="checkbox" id="fDef"> cel bezbronny / zaskoczony</label>
       </div>
-      <div class="row" style="margin-top:6px">
-        <div><label for="fLight">Światło</label><select id="fLight"><option value="0">dobre</option><option value="-1">półmrok −1</option><option value="-2">ciemność −2</option></select></div>
-        <div><label for="fHelp">Pomocnicy NPC (+1, maks. 3)</label><input id="fHelp" type="number" min="0" max="3" value="0"></div>
-        <div><label for="fMod">Inne (poziomy)</label><input id="fMod" type="number" value="0" min="-6" max="6"></div>
-      </div>
-      <div class="row" style="margin-top:6px">
+      <div class="row fammo" id="fAmmoR">
         <div><label for="fAmmo">Kości amunicji (k6)</label><input id="fAmmo" type="number" value="0" min="0"></div>
         <div><label for="fSix">Szóstki amunicji</label><select id="fSix"><option value="dmg">+1 obrażenie każda</option><option value="spread">trafiają innych w tym polu</option></select></div>
       </div>
-      <div class="tools"><button class="pri" id="fGo">Atakuj</button><button class="sm" id="fClr">wyczyść strzałki</button></div>
+      <details class="hint fmore"><summary>więcej modyfikatorów</summary>
+        <div class="row" style="margin-top:6px">
+          <div><label for="fLight">Światło</label><select id="fLight"><option value="0">dobre</option><option value="-1">półmrok −1</option><option value="-2">ciemność −2</option></select></div>
+          <div><label for="fHelp">Pomocnicy NPC (+1, maks. 3)</label><input id="fHelp" type="number" min="0" max="3" value="0"></div>
+          <div><label for="fMod">Inne (poziomy)</label><input id="fMod" type="number" value="0" min="-6" max="6"></div>
+        </div>
+        <div class="tools"><button class="sm" id="fGear">broń i pancerz atakującego</button><button class="sm" id="fClr">wyczyść strzałki celów</button></div>
+      </details>
+      <button class="pri fgo" id="fGo">⚔ Atakuj</button>
       <div id="fRes"></div>
       <div id="fCuf"></div>
     </div>
     <div class="card">
       <h2>Uczestnicy</h2>
-      <p class="mut">Strona „wróg” oznacza przeciwników (czerwona obwódka i strzałki). Sojusznicy dają kość CUF, jeśli widzą przygwożdżanego. Tokeny NPC z kartoteki dostają cechy bojowe, broń i pancerz z karty.</p>
       <div style="overflow:auto"><table class="ftab" id="fList"></table></div>
-      <div class="row gmonly" style="margin-top:8px"><div><label for="fCov">Pancerz osłon na mapie (pkt)</label><input id="fCov" type="number" min="0" max="8" value="2"></div></div>
-      <details style="margin-top:10px"><summary>Jak to liczy?</summary><ul class="mut">
+      <details class="hint"><summary>Strony, osłony i jak to liczy</summary>
+        <p class="mut">Strona „wróg” oznacza przeciwników (czerwona obwódka i strzałki). Sojusznicy dają kość CUF, jeśli widzą przygwożdżanego. Tokeny NPC z kartoteki dostają cechy bojowe, broń i pancerz z karty.</p>
+        <div class="row gmonly"><div><label for="fCov">Pancerz osłon na scenie (pkt)</label><input id="fCov" type="number" min="0" max="8" value="2"></div></div>
+        <ul class="mut">
         <li>Pula ataku: Refleks + Strzelanie (broń palna), Walka Wręcz albo Sprawność (rzucana). Każdy modyfikator przesuwa kość o poziom.</li>
         <li>Zasięg w polach mapy: do zasięgu broni – bez kary, do ×2 −1, do ×4 −2, do ×8 −3, dalej nie da się strzelić. Ściana na linii blokuje strzał.</li>
         <li>Walka wręcz tylko z pola obok. Strzał do aktywnego wroga tuż obok: −1 (broń lekka) albo −2.</li>
@@ -730,7 +756,8 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
         <li>Obrażenia ≥ progu krytycznego broni → rana krytyczna (k10; co 2 punkty ponad próg dodatkowa k10, liczy się najwyższa).</li>
         <li>Trafienie z broni palnej albo szóstka amunicji przy pudle → cel testuje CUF. Porażka: leży, +1 stres, traci następną turę, CUF −1 poziom.</li>
         <li>Statysta: każde trafienie od razu przygwożdża, rana krytyczna wyłącza go z walki.</li>
-      </ul></details>
+      </ul>
+      </details>
     </div>
   </div>
 </section>

@@ -46,7 +46,7 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   zakłócenia, i reguluje siłę pasków CRT (0% = ostry, czysty obraz). Może też wysłać zakłócenie od razu.
   Każdy gracz może u siebie wyłączyć animacje, a przy systemowym „ogranicz ruch” są wyłączone automatycznie.
 - **Postacie należą do konta.** Gracz może mieć kilka postaci i edytuje je w lobby.
-- **Gry zakłada Mistrz Gry.** Kto założy grę, jest jej MG. MG dodaje graczy po e-mailu albo nazwie gracza.
+- **Gry zakłada Mistrz Gry.** Kto założy grę, jest jej MG. MG widzi listę graczy z kontem na serwerze (tylko nazwy; zwykli gracze tej listy nie widzą) i wysyła im zaproszenia. Gracz przyjmuje albo odrzuca zaproszenie w lobby („Moje gry”).
 - **Drużyny (grupy).** Gra może mieć kilka drużyn. Każda ma własną mapę, tokeny, inicjatywę i dziennik rzutów.
 - **Przydział postaci.** MG przydziela postacie graczy do drużyn w swojej grze. Postać gra naraz w jednej grze.
   Gracz widzi tylko drużyny, do których przydzielono jego postać.
@@ -328,7 +328,7 @@ Cały stan to jeden plik: `/var/lib/miasto-nocy/db.json`. Wystarczy go kopiować
 
 1. MG i gracze zakładają konta.
 2. Gracze tworzą postacie w lobby („+ nowa postać”) i podają MG swój e-mail albo nazwę gracza.
-3. MG zakłada grę, w zakładce **Kampania** dodaje graczy, tworzy drużyny i przydziela postacie.
+3. MG zakłada grę, w zakładce **Kampania** zaprasza graczy z listy kont na serwerze (gracz przyjmuje zaproszenie w lobby), tworzy drużyny i przydziela postacie.
 4. Gracze wchodzą do gry z lobby – widzą swoją drużynę, mapę, tackę z kośćmi i wspólny świat.
 
 ## Prawa autorskie

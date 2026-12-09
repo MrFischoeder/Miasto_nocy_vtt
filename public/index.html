@@ -446,6 +446,8 @@ label.tgl input:focus-visible+span{outline:2px solid var(--acc2)}
 .fmods:not(:has(#fCall:checked)) #fLoc{display:none}
 [hidden]{display:none!important}
 button.fgo{width:100%;min-height:56px;font-size:20px;margin:12px 0 4px;letter-spacing:.08em}
+.invl{max-height:420px;overflow:auto}.invl .on{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px}.invl .on.y{background:var(--good,#2bd67b);box-shadow:0 0 6px var(--good,#2bd67b)}
+#invG li{border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -535,6 +537,7 @@ button.fgo{width:100%;min-height:56px;font-size:20px;margin:12px 0 4px;letter-sp
   <div class="lgrid">
     <div class="card">
       <h2>Moje gry</h2>
+      <ul id="invG" class="list"></ul>
       <ul id="gamesL" class="list"></ul>
       <form id="newG" class="row">
         <div><label for="newGn">Nowa gra – zostaniesz jej Mistrzem Gry</label><input id="newGn" name="name" maxlength="60" required placeholder="np. Kampania: Doki"></div>
@@ -549,7 +552,7 @@ button.fgo{width:100%;min-height:56px;font-size:20px;margin:12px 0 4px;letter-sp
     </div>
     <div class="card" id="acct">
       <h2>Konto</h2>
-      <p class="mut">MG doda cię do gry po e-mailu albo po nazwie gracza.</p>
+      <p class="mut">MG zaprosi cię do gry – zaproszenie pojawi się w „Moje gry”.</p>
       <form id="profF" class="aform">
         <label>Nazwa gracza<input name="login" required minlength="3" maxlength="24" autocomplete="nickname"></label>
         <label>E-mail<input name="email" type="email" maxlength="254" autocomplete="email"></label>
@@ -913,9 +916,11 @@ button.fgo{width:100%;min-height:56px;font-size:20px;margin:12px 0 4px;letter-sp
   <div class="lgrid gmonly" style="margin-top:18px">
     <div class="card">
       <h2>Gracze w grze</h2>
-      <p class="mut">Dodaj gracza po e-mailu albo nazwie gracza. Potem przydziel jego postać do drużyny poniżej.</p>
       <ul id="memL" class="list"></ul>
-      <form id="memF" class="row"><div><label for="memIn">E-mail lub nazwa gracza</label><input id="memIn" name="login" required maxlength="254"></div><div class="f0"><button class="pri">Dodaj do gry</button></div></form>
+      <h3 style="margin-top:16px">Zaproś graczy z serwera</h3>
+      <p class="mut">Tę listę widzi tylko MG. Gracz dostaje zaproszenie w lobby i sam je przyjmuje; potem przydziel jego postać do drużyny.</p>
+      <div class="row" style="align-items:end"><div><label for="invQ">Szukaj gracza</label><input id="invQ" placeholder="nazwa gracza"></div><div class="f0"><button class="sm" id="invR" title="Odśwież listę">↻</button></div></div>
+      <ul id="invL" class="list invl"></ul>
     </div>
     <div class="card">
       <h2>Ustawienia gry</h2>

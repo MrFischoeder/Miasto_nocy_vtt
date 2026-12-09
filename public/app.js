@@ -42,7 +42,9 @@ function onMsg(m){
   FX.apply(GAME?GAME.fx:null);renderFx();roleUI();pickTeam();attach();if(!GAME)loadAccount();for(const k of new Set([...subs].map(s=>s.path)))emit(k);renderTeams();renderLobby();return}
  if(m.op==='upd'){const c=cache[m.coll]??={};if(m.doc)c[m.id]=m.doc;else delete c[m.id];emit(m.coll);if(m.coll==='chars')renderLobby();return}
  if(m.op==='rolled'){const p=pend[m.q];if(p){delete pend[m.q];p.ok({vals:m.vals,token:m.token})}return}
- if(m.op==='lobby'){games=m.games||[];renderLobby();return}
+ if(m.op==='lobby'){games=m.games||[];invites=m.invites||[];usersAsked=null;renderLobby();return}
+ if(m.op==='users'){if(m.game===GAME?.id){srvUsers=m.users||[];renderInv()}return}
+ if(m.op==='note'){toast(m.msg);return}
  if(m.op==='created'){wantGame=m.game;send({op:'open',game:m.game});return}
  if(m.op==='kick'){wantGame=null;if(m.msg)toast(m.msg);return}
  if(m.op==='err'){toast(m.msg);if(bookPend&&/fragment|Za duży/.test(m.msg))bookConflict(m.msg);return}
@@ -1109,7 +1111,7 @@ function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o
 /* ---------- drużyny, świat, kronika ---------- */
 function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
  S.col('chars',a=>{chars=a.map(c=>({...c,attr:{...blank().attr,...(c.attr||{})}})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv()}),
- S.col('members',a=>{members=a;renderMembers();renderAssign();renderNotes();renderHand();renderChat()}),
+ S.col('members',a=>{members=a;renderMembers();renderInv();renderAssign();renderNotes();renderHand();renderChat()}),
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv();renderCity()}),
  S.col('chron',a=>{chron=a;renderChron();renderCamp()},300),
@@ -1438,22 +1440,32 @@ $('#pwF').addEventListener('submit',async e=>{e.preventDefault();const f=e.targe
  toast(r?.ok?'Hasło zapisane.':(r?.j.error||'Nie udało się zapisać hasła.'));if(r?.ok){f.reset();ACC={...ACC,...r.j.user};renderAccount()}});
 $('#toLobby').onclick=()=>{wantGame=null;send({op:'lobby'})};
 $('#newG').addEventListener('submit',e=>{e.preventDefault();const n=$('#newGn').value.trim();if(n&&send({op:'gameCreate',name:n}))$('#newGn').value=''});
+let invites=[];
 function renderLobby(){if(GAME)return;
- $('#gamesL').innerHTML=games.map(g=>`<li><div class="grow"><b>${esc(g.name)}</b><div class="mut">${g.gm?'Prowadzisz jako MG':'MG: '+esc(g.gmLogin)} · ${g.players} graczy · ${g.groups} drużyn</div></div><button class="sm ${g.gm?'pri':''}" data-open="${esc(g.id)}">Wejdź</button></li>`).join('')||'<li class="mut">Nie masz jeszcze gier. Załóż własną albo poproś MG, żeby dodał cię po e-mailu albo nazwie gracza.</li>';
+ $('#invG').innerHTML=invites.map(g=>`<li><div class="grow"><b>✉ Zaproszenie: ${esc(g.name)}</b><div class="mut">MG ${esc(g.gmLogin)} zaprasza cię do gry</div></div><button class="sm pri" data-inv="${esc(g.id)}" data-yes="1">Dołącz</button><button class="sm" data-inv="${esc(g.id)}">Odrzuć</button></li>`).join('');
+ $('#gamesL').innerHTML=games.map(g=>`<li><div class="grow"><b>${esc(g.name)}</b><div class="mut">${g.gm?'Prowadzisz jako MG':'MG: '+esc(g.gmLogin)} · ${g.players} graczy · ${g.groups} drużyn</div></div><button class="sm ${g.gm?'pri':''}" data-open="${esc(g.id)}">Wejdź</button></li>`).join('')||'<li class="mut">Nie masz jeszcze gier. Załóż własną albo poproś MG o zaproszenie – pojawi się tutaj.</li>';
  const mine=chars.filter(mineC);
  $('#charsL').innerHTML=mine.map(c=>`<li><span class="tok" style="position:static;width:30px;height:30px;background:${col(c.color)}">${esc((c.name||'?').slice(0,2))}</span><div class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(c.role)}</span><div class="mut">${c.game?`gra „${esc(c.gameName)}” · ${esc(c.groupName||'—')}`:'wolna – czeka na przydział'}</div></div><button class="sm" data-edit="${esc(c.id)}">Karta</button></li>`).join('')||'<li class="mut">Nie masz postaci. Utwórz ją przyciskiem „nowa postać” w karcie poniżej.</li>'}
+$('#invG').addEventListener('click',e=>{const b=e.target.closest('[data-inv]');if(b)send({op:'inviteAnswer',game:b.dataset.inv,yes:!!b.dataset.yes})});
 $('#gamesL').addEventListener('click',e=>{const g=e.target.dataset.open;if(g){wantGame=g;send({op:'open',game:g})}});
 $('#charsL').addEventListener('click',e=>{const id=e.target.dataset.edit;if(id){cur=id;$('#pick').value=id;renderSheet();$('#lobbySheet').scrollIntoView({behavior:'smooth'})}});
 
 /* ---------- panel MG: gracze i przydział ---------- */
 let members=[];
 function renderMembers(){$('#memL').innerHTML=members.map(m=>`<li><div class="grow"><b>${esc(m.login)}</b> ${m.gm?'<span class="chip" style="--c:#f9f002">MG</span>':''}<div class="mut">${chars.filter(c=>c.owner===m.id).length} postaci widocznych</div></div>${m.gm?'':`<button class="sm" data-rm="${esc(m.id)}">Usuń z gry</button>`}</li>`).join('')}
-$('#memF').addEventListener('submit',e=>{e.preventDefault();const l=$('#memIn').value.trim();if(l&&send({op:'memberAdd',game:GAME?.id,login:l}))$('#memIn').value=''});
+let srvUsers=[],usersAsked=null;
+function renderInv(){if(!GM||!GAME){$('#invL').innerHTML='';return}
+ if(usersAsked!==GAME.id){usersAsked=GAME.id;srvUsers=[];send({op:'usersList',game:GAME.id})}
+ const q=$('#invQ').value.trim().toLowerCase(),l=srvUsers.filter(u=>!u.member&&(!q||u.login.toLowerCase().includes(q)));
+ l.sort((a,b)=>(b.invited-a.invited)||(b.online-a.online)||a.login.localeCompare(b.login));
+ $('#invL').innerHTML=l.map(u=>`<li><div class="grow"><span class="on ${u.online?'y':''}" title="${u.online?'teraz online':'offline'}"></span><b>${esc(u.login)}</b>${u.invited?' <span class="chip">zaproszony – czeka</span>':''}</div>${u.invited?`<button class="sm" data-uninv="${esc(u.id)}">Cofnij</button>`:`<button class="sm pri" data-invu="${esc(u.id)}">Zaproś</button>`}</li>`).join('')||`<li class="mut">${srvUsers.length?'Brak pasujących graczy.':'Nikt poza graczami tej gry nie ma jeszcze konta na serwerze.'}</li>`}
+$('#invQ').addEventListener('input',renderInv);$('#invR').onclick=()=>GAME&&send({op:'usersList',game:GAME.id});
+$('#invL').addEventListener('click',e=>{const d=e.target.dataset;if(d.invu)send({op:'invite',game:GAME?.id,user:d.invu});if(d.uninv)send({op:'inviteDel',game:GAME?.id,user:d.uninv})});
 $('#memL').addEventListener('click',async e=>{const u=e.target.dataset.rm;if(u&&await ask('Usunąć gracza z gry?','Jego postacie wrócą do niego jako nieprzydzielone.'))send({op:'memberDel',game:GAME?.id,user:u})});
 function renderAssign(){if(!GM||!GAME){$('#asgL').innerHTML='';return}const tl=teamList();
  $('#asgL').innerHTML='<tr><th>Postać</th><th>Gracz</th><th>Rola</th><th>Drużyna</th></tr>'+chars.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.ownerLogin)}</td><td>${esc(c.role)}</td>
   <td>${c.game&&c.game!==GAME.id?`<span class="mut">w innej grze („${esc(c.gameName)}”)</span>`:`<select data-asg="${esc(c.id)}"><option value="">— nieprzydzielona —</option>${tl.map(t=>`<option value="${esc(t.id)}" ${c.game===GAME.id&&c.group===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`}</td></tr>`).join('')
-  +(chars.length?'':'<tr><td colspan="4" class="mut">Brak postaci. Dodaj graczy – ich postacie pojawią się tutaj.</td></tr>')}
+  +(chars.length?'':'<tr><td colspan="4" class="mut">Brak postaci. Zaproś graczy – ich postacie pojawią się tutaj.</td></tr>')}
 $('#asgL').addEventListener('change',e=>{const id=e.target.dataset.asg;if(id)send({op:'assign',game:GAME?.id,char:id,group:e.target.value})});
 $('#gName').addEventListener('change',()=>{const n=$('#gName').value.trim();if(n)send({op:'gameRename',game:GAME?.id,name:n})});
 $('#gDel').onclick=async()=>{if(await ask('Usunąć całą grę?',`„${esc(GAME?.name)}”: drużyny, mapy, świat i kronika znikną na zawsze. Postacie wrócą do graczy.`))send({op:'gameDelete',game:GAME?.id})};

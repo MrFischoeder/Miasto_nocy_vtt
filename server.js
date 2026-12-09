@@ -753,8 +753,18 @@ function sendLobby(ws) {
     id: g.id, name: g.name, gm: g.gm === ws.uid, gmLogin: db.users[g.gm]?.login || '?',
     players: g.members.length, groups: Object.keys(g.colls.groups).length
   })).sort((a, b) => a.name.localeCompare(b.name));
-  send(ws, { op: 'lobby', games });
+  const invites = Object.values(db.games).filter(g => (g.invites || []).includes(ws.uid) && !isMember(g, ws.uid))
+    .map(g => ({ id: g.id, name: g.name, gmLogin: db.users[g.gm]?.login || '?' }));
+  send(ws, { op: 'lobby', games, invites });
 }
+/* zaproszenia: MG widzi konta z serwera (tylko nazwy, bez e-maili) i zaprasza; gracz przyjmuje w lobby */
+function usersFor(g) {
+  const on = new Set([...clients].map(c => c.uid)), inv = new Set(g.invites || []);
+  return Object.entries(db.users).filter(([id, u]) => id !== g.gm && u.ev !== false)
+    .map(([id, u]) => ({ id, login: u.login, online: on.has(id), member: g.members.includes(id), invited: inv.has(id) }))
+    .sort((a, b) => a.login.localeCompare(b.login));
+}
+function usersToGm(g) { for (const c of clients) if (c.game === g.id && c.uid === g.gm) send(c, { op: 'users', game: g.id, users: usersFor(g) }); }
 function lobbyFor(uid) { for (const ws of clients) if (ws.uid === uid) { sendLobby(ws); if (!ws.game) snap(ws); } }
 function resnapGame(g) { for (const ws of clients) if (ws.game === g.id) snap(ws); }
 function kick(ws, msg) { ws.game = null; send(ws, { op: 'kick', msg }); sendLobby(ws); snap(ws); }
@@ -888,6 +898,15 @@ function handle(ws, m) {
       if (!k) return;
       const o = { op: 'cast', k, team: grp, uid, name: db.users[uid]?.login || '?', x: n(m.x), y: n(m.y), x2: n(m.x2), y2: n(m.y2), end: !!m.end, focus: !!m.focus && g.gm === uid, gm: g.gm === uid };
       for (const c of clients) if (c.game === g.id && c !== ws && myGroups(g, c.uid).has(grp)) send(c, o);
+      return;
+    }
+    case 'inviteAnswer': {
+      const g = db.games[m.game];
+      if (!g || !(g.invites || []).includes(uid)) { fail(ws, 'To zaproszenie już nie jest aktualne.'); return sendLobby(ws); }
+      g.invites = g.invites.filter(x => x !== uid);
+      if (m.yes && !isMember(g, uid)) g.members.push(uid);
+      save(); resnapGame(g); lobbyFor(uid); usersToGm(g);
+      toGm(g, { op: 'note', msg: `${db.users[uid]?.login || 'Gracz'} ${m.yes ? 'dołączył do gry' : 'odrzucił zaproszenie'}.` });
       return;
     }
     case 'gameCreate': {
@@ -1065,7 +1084,7 @@ function handle(ws, m) {
     case 'glitchNow':
       return toGame(g, { op: 'glitch', seed: crypto.randomInt(1e9), power: 2 });
     case 'gameDelete': {
-      const people = [g.gm, ...g.members];
+      const people = [g.gm, ...g.members, ...(g.invites || [])];
       unassign(c => c.game === g.id);
       delete db.games[g.id]; save();
       fs.promises.rm(path.join(UP_DIR, g.id), { recursive: true, force: true }).catch(e => console.error(e));
@@ -1084,8 +1103,24 @@ function handle(ws, m) {
       const f = findAccount(str(m.login, 254));
       if (!f) return fail(ws, 'Nie ma gracza o takim e-mailu ani nazwie.');
       if (isMember(g, f[0])) return fail(ws, 'Ten gracz już jest w grze.');
-      g.members.push(f[0]); save();
-      resnapGame(g); lobbyFor(f[0]);
+      g.members.push(f[0]); g.invites = (g.invites || []).filter(x => x !== f[0]); save();
+      resnapGame(g); lobbyFor(f[0]); usersToGm(g);
+      return;
+    }
+    case 'usersList': return send(ws, { op: 'users', game: g.id, users: usersFor(g) });
+    case 'invite': {
+      const u = String(m.user || '');
+      if (!db.users[u] || db.users[u].ev === false || u === g.gm) return fail(ws, 'Nie ma takiego gracza.');
+      if (isMember(g, u)) return fail(ws, 'Ten gracz już jest w grze.');
+      g.invites = [...new Set([...(g.invites || []), u])].slice(-200); save();
+      lobbyFor(u); usersToGm(g);
+      for (const c of clients) if (c.uid === u) send(c, { op: 'note', msg: `Zaproszenie do gry „${g.name}” od ${db.users[g.gm]?.login || 'MG'} – znajdziesz je w lobby.` });
+      return;
+    }
+    case 'inviteDel': {
+      const u = String(m.user || '');
+      g.invites = (g.invites || []).filter(x => x !== u); save();
+      lobbyFor(u); usersToGm(g);
       return;
     }
     case 'memberDel': {
@@ -1095,7 +1130,7 @@ function handle(ws, m) {
       unassign(c => c.game === g.id && c.owner === u);
       save();
       for (const c of clients) if (c.game === g.id && c.uid === u) kick(c, 'MG usunął cię z gry.');
-      resnapGame(g); lobbyFor(u);
+      resnapGame(g); lobbyFor(u); usersToGm(g);
       return;
     }
     case 'assign': {

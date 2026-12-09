@@ -12,6 +12,8 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-09-adres', date: '2026-12-09', who: 'all', t: 'Nowy adres: miastonocy.terminalzero.uk',
+      h: `<p>Gra ma nowy adres: <b>https://miastonocy.terminalzero.uk</b>. Stary adres przekierowuje na nowy, ale zapisz sobie nowy w zakładkach. Po zmianie adresu trzeba zalogować się raz jeszcze.</p>` },
     { id: '2026-12-09-nowosci', date: '2026-12-09', who: 'all', t: 'Samouczek i „Co nowego”', show: { sel: '#tabs [data-tut]' },
       h: `<p>Instrukcja jest teraz w programie: <b>🎓 Samouczek</b> w pasku bocznym, w menu ☰ i na ekranie logowania. W grze krok może <b>pokazać na ekranie</b>, gdzie co jest.</p>
         <p>Po każdej aktualizacji programu zobaczysz tu, co się zmieniło.</p>` },
@@ -76,7 +78,7 @@
         <li><b>Dwuklik</b> w puste pole = ping „tu patrzcie!” u całej drużyny (na telefonie: przytrzymaj palec).</li>
         <li><b>📏 linijka</b> liczy pola i metry i ostrzega o ścianie na linii. Zasięg broni liczy się w tych samych polach.</li>
         <li>Mgła wojny: widzisz tylko to, co MG odsłonił.</li></ul>` },
-      { t: 'Miasto', show: { tab: 'city', sel: '#t-city' }, h: `<p>Zakładka <b>Miasto</b> to duża mapa Nocnego Miasta z dzielnicami i miejscami z kampanii. Przybliżasz kółkiem myszy albo dwoma palcami, przesuwasz przeciągając.</p>` },
+      { t: 'Miasto', show: { tab: 'city', sel: '#t-city' }, h: `<p>Zakładka <b>Miasto</b> to duża mapa Miasta Nocy z dzielnicami i miejscami z kampanii. Przybliżasz kółkiem myszy albo dwoma palcami, przesuwasz przeciągając.</p>` },
       { t: 'Inicjatywa', img: 'inicjatywa', show: { tab: 'init', sel: '#iniNow' }, h: `<p>W walce każdy token dostaje kartę <b>1–10</b>; działa się od najniższej. Duża karta u góry pokazuje, <b>kto teraz działa</b> i kto będzie następny.</p>
         <p><b>Następny ▶</b> przekazuje turę (obezwładnionych pomija), <b>⚔ Atak</b> prowadzi prosto do zakładki Walka. Korekty („2 karty”, zamiana kolejności) są pod <b>⚙</b>.</p>` },
       { t: 'Walka', img: 'walka', show: { tab: 'fight', sel: '#fGo' }, h: `<ol><li><b>Kto atakuje</b>, <b>cel</b> i <b>broń</b> – z listy albo ⌖, żeby wskazać token na mapie.</li>

@@ -34,10 +34,10 @@ if [ -f "$ENVF" ]; then
 fi
 
 say "Ustawienia"
-ask DOMAIN "Adres gry (subdomena) – naciśnij Enter, jeśli podpowiedź się zgadza" "${OLD_DOMAIN:-nocnemiasto.terminalzero.uk}"
+ask DOMAIN "Adres gry (subdomena) – naciśnij Enter, jeśli podpowiedź się zgadza" "${OLD_DOMAIN:-miastonocy.terminalzero.uk}"
 until [[ "$DOMAIN" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]; do
-  echo "To nie wygląda na adres strony (np. nocnemiasto.terminalzero.uk, bez @ i bez https://)."; DOMAIN=""
-  ask DOMAIN "Adres gry (subdomena)" "nocnemiasto.terminalzero.uk"
+  echo "To nie wygląda na adres strony (np. miastonocy.terminalzero.uk, bez @ i bez https://)."; DOMAIN=""
+  ask DOMAIN "Adres gry (subdomena)" "miastonocy.terminalzero.uk"
 done
 ask LE_EMAIL "Twój e-mail (do certyfikatu HTTPS i przypomnień Let's Encrypt)"
 ask REGISTER_CODE "Kod, który gracz podaje przy zakładaniu konta (wpisz „brak”, jeśli każdy może się zarejestrować)" "${OLD_REG:-}"

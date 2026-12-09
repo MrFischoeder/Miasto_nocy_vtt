@@ -37,6 +37,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
 
   const br = await chromium.launch();
   const mkPage = async (sid, opt = {}) => { const ctx = await br.newContext({ viewport: { width: 1360, height: 1000 }, deviceScaleFactor: 1.5, ...opt }); await ctx.addCookies([{ name: 'sid', value: sid.split('=')[1], url: B }]);
+    await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#tutHint{display:none!important}'; document.head.append(st); }));
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => m.type() === 'error' && p.errs.push(m.text())); return p; };
   const open = async p => { await p.goto('about:blank'); await p.goto(B + '/#gra-' + game); await p.waitForSelector('#game:not(.hide)'); await p.evaluate(() => FX.setCalm(true)); await sl(300); };
   // ekran logowania i lobby

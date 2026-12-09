@@ -12,6 +12,11 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-09-wyglad', date: '2026-12-09', who: 'all', t: 'Wyglądy bez efektów: Prosty i MS-DOS', show: { sel: '#themeSel' },
+      h: `<p>W menu <b>☰ → Wygląd</b> są dwa nowe, maksymalnie proste wyglądy, <b>bez animacji, poświat, linii ekranu i innych efektów</b>:</p>
+        <ul><li><b>🗔 Prosty</b> – jasne, zwykłe okna i przyciski, jak w Windows czy macOS.</li>
+        <li><b>💾 MS-DOS</b> – niebieskie okna z podwójną ramką, szare przyciski i czcionka o stałej szerokości.</li></ul>
+        <p>Wybór zapamiętuje twoja przeglądarka – każdy gracz ustawia go sobie sam.</p>` },
     { id: '2026-12-09-bron', date: '2026-12-09', who: 'all', t: 'Broń w karcie, niezawodność, wszczepy i bilans walki', show: { tab: 'sheet', sel: '#sheet' },
       h: `<ul><li>Karta postaci ma tabelę <b>Broń</b>: obrażenia, próg krytyczny, zasięg, szybkostrzelność, amunicja, <b>niezawodność</b> i waga – oraz ile dźwigasz. Kliknij broń, żeby zobaczyć pulę ataku i przyciski: weź do ręki, ⚔ atakuj, przeładuj, napraw.</li>
         <li>Jak w Twilight 2000: każda <b>jedynka po forsowaniu</b> strzału zabiera broni punkt niezawodności, przy 0 broń nie strzela do naprawy (Umysł + Technika). Dwie jedynki – zacięcie.</li>
@@ -117,7 +122,7 @@
         <p><b>Prywatne notatki</b> widzi tylko gracz i MG (MG tylko czyta). Można wczytać plik .txt i pobrać całość.</p>` },
       { t: 'Ściąga zasad i telefon', img: 'telefon', show: { tab: 'rules', sel: '#t-rules' }, h: `<p><b>Ściąga zasad</b> to skrót mechaniki grupy – zawsze pod ręką.</p>
         <p>Program działa też na telefonie bez instalowania czegokolwiek: karta, kości, mapa, teczka i czat dopasowują się do ekranu.</p>
-        <p>Wygląd zmienisz w menu <b>☰ → Wygląd</b>: Neon, Terminal, Krwawy chrom albo Lód.</p>` },
+        <p>Wygląd zmienisz w menu <b>☰ → Wygląd</b>: Neon, Terminal, Krwawy chrom, Lód albo – bez żadnych efektów i animacji – Prosty (zwykłe okna) i MS-DOS.</p>` },
     ] },
     { id: 'mg', ico: '🎭', title: 'Mistrz Gry', who: 'mg', steps: [
       { t: 'Załóż grę', img: 'lobby', h: `<p>W lobby wpisz nazwę i kliknij <b>Załóż grę</b> – zostajesz jej Mistrzem Gry. Mapa miasta i katalog (broń, wszczepy, dragi) wczytują się do nowej gry same.</p>` },

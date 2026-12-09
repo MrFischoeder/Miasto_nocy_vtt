@@ -17,7 +17,7 @@
 :root{color-scheme:dark;--bg:#07040f;--pan:#120a20;--pan2:#0c0718;--ink:#e7f6ff;--mut:#8f88b3;--line:#2b2150;
 --acc:#ff2a6d;--acc2:#05d9e8;--ok:#05d9e8;--warn:#f9f002;--acc3:#b14cff;--good:#39ff88;--btn:#1a1030;--deep:#05030b;--pan3:#0b0718;--glow:0 0 6px currentColor,0 0 16px color-mix(in srgb,currentColor 45%,transparent);
 --cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
-/* palety kolorów: Neon (domyślna), Terminal, Krwawy chrom, Lód – wybór w nagłówku, zapamiętany w przeglądarce */
+/* palety kolorów: Neon (domyślna), Terminal, Krwawy chrom, Lód, Prosty, MS-DOS – wybór w menu ☰, zapamiętany w przeglądarce */
 :root[data-theme=terminal]{--bg:#020803;--pan:#071309;--pan2:#040d06;--pan3:#06110a;--deep:#010402;--btn:#0b1f10;--ink:#d6ffd9;--mut:#72a07a;--line:#1d4426;--acc:#ffb000;--acc2:#33ff66;--warn:#e6ff4d;--acc3:#7dffa8;--good:#33ff66;--ok:#33ff66}
 :root[data-theme=krew]{--bg:#0a0404;--pan:#170909;--pan2:#100606;--pan3:#120707;--deep:#050202;--btn:#241010;--ink:#f6ece6;--mut:#a68f88;--line:#4a2020;--acc:#e0122f;--acc2:#e8b04a;--warn:#ffd36b;--acc3:#ff6b4a;--good:#9be07a;--ok:#e8b04a}
 :root[data-theme=lod]{--bg:#060b12;--pan:#0d1622;--pan2:#09111b;--pan3:#0b131d;--deep:#03060a;--btn:#13233a;--ink:#eef6ff;--mut:#8ea5bf;--line:#22395a;--acc:#7aa7ff;--acc2:#9ff3ff;--warn:#ffe08a;--acc3:#c3a6ff;--good:#7dffcf;--ok:#9ff3ff}
@@ -490,6 +490,61 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
 @media (max-width:760px){.tutp{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:100%}.tutnav{border-right:0;border-bottom:1px solid var(--line);padding:8px}
  .tuth{display:none}#tutCh{display:flex;overflow:auto;gap:4px}#tutCh button{min-height:40px;white-space:nowrap}#tutCh button span{display:none}.tutpath{margin-bottom:6px}
  #tut{padding:0}.tutm{padding:10px 12px}.tutimgs.n2{grid-template-columns:1fr}#tutT{font-size:21px}}
+
+/* ===== Wyglądy bez efektów: „Prosty” (zwykłe okna jak w Windows / macOS) i „MS-DOS” =====
+   Atrybut data-plain (ustawia theme.js) wyłącza animacje, poświaty, ucięte rogi, linie CRT i efekty z fx.js.
+   Handouty (.tp) zachowują własny krój pisma. */
+:root[data-theme=prosty]{color-scheme:light;--bg:#ececec;--pan:#ffffff;--pan2:#f6f6f6;--pan3:#ffffff;--deep:#ffffff;--btn:#fdfdfd;--ink:#1c1c1c;--mut:#5f5f5f;--line:#c4c4c4;
+ --acc:#0b63ce;--acc2:#0b63ce;--acc3:#6d4fc2;--warn:#c62828;--good:#1e7d34;--ok:#0b63ce;--hi:#1c1c1c;--font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--r:6px}
+:root[data-theme=dos]{color-scheme:dark;--bg:#0000aa;--pan:#0000aa;--pan2:#0000aa;--pan3:#0000aa;--deep:#000000;--btn:#aaaaaa;--ink:#ffffff;--mut:#55ffff;--line:#aaaaaa;
+ --acc:#ffff55;--acc2:#55ffff;--acc3:#ff55ff;--warn:#ff5555;--good:#55ff55;--ok:#55ffff;--hi:#ffff55;--font:"Lucida Console","Courier New",Consolas,monospace;--r:0}
+:root[data-plain] *,:root[data-plain] *::before,:root[data-plain] *::after{animation:none!important;transition:none!important;text-shadow:none!important;box-shadow:none!important;clip-path:none!important;backdrop-filter:none!important;letter-spacing:normal!important;text-transform:none!important}
+:root[data-plain] body :not(.tp,.tp *,.gbtn .g){font-family:var(--font)!important}
+:root[data-plain] body{background:var(--bg)!important;font-family:var(--font)}
+:root[data-plain] body::after,:root[data-plain] #fx,:root[data-plain] .card::before,:root[data-plain] .card::after{display:none!important}
+:root[data-plain] h1{color:var(--hi);font-size:24px;font-weight:700}:root[data-plain] h2{color:var(--hi);font-size:18px}:root[data-plain] h3{color:var(--ink)}
+:root[data-plain] :is(.card,dialog,.tray,.hwin,#chat,.acctp,.morep,.tutp,#tutCoach,.kit,.hcard,.wtile){background:var(--pan)!important;border-radius:var(--r)}
+:root[data-plain] .card{border:1px solid var(--line)}
+:root[data-plain] :is(header,nav.side){background:var(--pan)!important;border-color:var(--line)!important}
+:root[data-plain] :is(.mapwrap,.cityview){background:var(--deep)!important}
+:root[data-plain] :is(nav.side button.on,.wzsteps span.on,.wzt.on,.wzgen .on,.wzseg .on,.subtabs button.on,#pMode button.on,.atabs button.on,.le b,.aform .linkb:hover){color:var(--hi)!important}
+:root[data-plain] :is(#fogT.on,.cm .wl){color:var(--acc3)}:root[data-plain] .cm.emote .tx{color:var(--mut)}:root[data-plain] :is(.finfo .bad,.kit .kp.bad,.wzleft.bad){color:var(--warn)}
+:root[data-plain] .hwt{color:inherit}:root[data-plain] .tok.incap{filter:grayscale(1) brightness(.6)}
+/* Prosty: przyciski i pola jak w systemie */
+:root[data-theme=prosty] button{background:var(--btn);border:1px solid #b5b5b5;border-radius:6px;color:var(--ink)}
+:root[data-theme=prosty] button:hover{background:#eef3fb;border-color:#8fa8c8;color:var(--ink)}
+:root[data-theme=prosty] button.pri,:root[data-theme=prosty] #trayB{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme=prosty] button.pri:hover,:root[data-theme=prosty] #trayB:hover{background:#0a56b4;color:#fff}
+:root[data-theme=prosty] :is(input,select,textarea){background:#fff;border:1px solid #b5b5b5;border-radius:4px}
+:root[data-theme=prosty] :is(input,select,textarea):focus{border-color:var(--acc)}
+:root[data-theme=prosty] :is(button,input,select,textarea):focus-visible{outline:2px solid var(--acc)}
+:root[data-theme=prosty] nav.side button.on{background:#dde8f7!important;border-left-color:var(--acc)}
+:root[data-theme=prosty] .hwbar{background:#f0f0f0;border-bottom:1px solid var(--line)}
+:root[data-theme=prosty] dialog{border:1px solid #b5b5b5}
+:root[data-theme=prosty] dialog::backdrop{background:#0005}
+/* MS-DOS: niebieskie okna z podwójną ramką, szare przyciski, czarne pola */
+:root[data-theme=dos] :is(.card,dialog,.tray,.hwin,#chat,.acctp,.morep,.tutp,#tutCoach){border:3px double #aaaaaa!important}
+:root[data-theme=dos] button{background:#aaaaaa;border:0;border-radius:0;color:#000}
+:root[data-theme=dos] button:hover{background:#55ffff;color:#000}
+:root[data-theme=dos] button.pri,:root[data-theme=dos] #trayB{background:#00aaaa;color:#fff;border:0;border-radius:0}
+:root[data-theme=dos] button.pri:hover,:root[data-theme=dos] #trayB:hover{background:#55ffff;color:#000}
+:root[data-theme=dos] :is(input,select,textarea){background:#000;color:#fff;border:1px solid #aaaaaa;border-radius:0}
+:root[data-theme=dos] :is(button,input,select,textarea):focus-visible{outline:2px solid #ffff55}
+:root[data-theme=dos] nav.side button{color:#fff}:root[data-theme=dos] nav.side button.on{background:#aaaaaa!important;color:#000!important;border-left-color:#aaaaaa}
+:root[data-theme=dos] nav.side button:hover{background:#00aaaa;color:#fff}
+:root[data-theme=dos] .hwbar{background:#aaaaaa;color:#000}
+:root[data-theme=dos] :is(.d.s2,.d.s2 small,.tok .tb){color:#000}
+:root[data-theme=dos] ::selection{background:#aaaaaa;color:#000}
+:root[data-theme=dos] dialog::backdrop{background:#0008}
+:root[data-theme=dos] .tok{border-radius:0}
+:root[data-plain] nav.side button{border:0!important;border-left:3px solid transparent!important;background:none;border-radius:0}
+:root[data-theme=prosty] nav.side button:hover{background:#eef3fb}
+:root[data-theme=prosty] nav.side button.on{border-left-color:var(--acc)!important}
+:root[data-theme=dos] header button{color:#000}
+:root[data-theme=dos] :is(header summary.sm,label.tgl span){color:#000!important;background:#aaaaaa;border:0}
+:root[data-theme=dos] label.tgl input:checked+span{background:#00aaaa;color:#fff!important}
+:root[data-theme=prosty] label.tgl span{border-radius:6px;background:#fff;color:var(--ink)}
+:root[data-theme=prosty] label.tgl input:checked+span{background:#dde8f7;border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -513,7 +568,7 @@ button.tutbig{width:100%;min-height:48px;font-size:16px;margin-top:14px}
         <button class="sm" id="toLobby">← lobby (moje gry)</button>
         <button class="sm" data-tut="">🎓 Samouczek</button>
         <label>Gram jako (rzuty i podpis w dzienniku)<select id="who"></select></label>
-        <label>Wygląd<select id="themeSel" title="Paleta kolorów całego systemu"><option value="">🎨 Neon</option><option value="terminal">🎨 Terminal</option><option value="krew">🎨 Krwawy chrom</option><option value="lod">🎨 Lód</option></select></label>
+        <label>Wygląd<select id="themeSel" title="Paleta kolorów całego systemu"><option value="">🎨 Neon</option><option value="terminal">🎨 Terminal</option><option value="krew">🎨 Krwawy chrom</option><option value="lod">🎨 Lód</option><option value="prosty">🗔 Prosty (bez efektów)</option><option value="dos">💾 MS-DOS (bez efektów)</option></select></label>
         <button class="sm hide" id="logout">Wyloguj</button>
       </div>
     </details>

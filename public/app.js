@@ -2028,4 +2028,4 @@ addEventListener('hashchange',()=>{if(/^#(potwierdz|reset)=/.test(location.hash)
 
 /* paleta kolorów całego systemu (zapamiętana w tej przeglądarce) */
 document.querySelector('#themeSel').value=document.documentElement.dataset.theme||'';
-document.querySelector('#themeSel').onchange=()=>{const t=document.querySelector('#themeSel').value;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;try{localStorage.setItem('mn-theme',t)}catch(e){}};
+document.querySelector('#themeSel').onchange=()=>{const t=document.querySelector('#themeSel').value;window.mnTheme(t);try{localStorage.setItem('mn-theme',t)}catch(e){}};

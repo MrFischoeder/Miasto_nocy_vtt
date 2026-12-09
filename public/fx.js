@@ -6,7 +6,7 @@
   const DEF = { glitch: false, every: 4, scan: 45, spark: true, matrix: true };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let cfg = { ...DEF }, calm = localStorage.getItem('fxCalm') === '1';
-  const moving = () => !calm && !reduce.matches && !document.hidden;
+  const moving = () => !calm && !reduce.matches && !document.hidden && !document.documentElement.hasAttribute('data-plain');
 
   const layer = document.createElement('div');
   layer.id = 'fx';

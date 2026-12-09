@@ -12,6 +12,13 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-09-cechy-dwie-kosci', date: '2026-12-09', who: 'all', t: 'Cechy na dwie kości – legendy i bossowie', show: { tab: 'sheet', sel: '#newC' },
+      h: `<p>Cecha może mieć teraz <b>dwie kości</b> – np. <b>AA</b> (k12 + k12) albo <b>AB</b>. Rzut to obie kości cechy plus umiejętność, np. Refleks AA + Strzelanie A = A+A+A.</p>
+        <ul><li>W kreatorze: pod przyciskami A–D wybierz <b>druga kość</b>.</li>
+        <li>W edycji karty postaci i w kreatorze NPC: poziomy AA…DD są na dole listy cech („dwie kości – postacie wyjątkowe”).</li>
+        <li>Maksymalne obrażenia i stres liczą się z obu kości, więc taka postać jest też twardsza.</li>
+        <li><b>Wszczepy podnoszą cechę ponad A</b>: kolejne poziomy to AD → AC → AB → AA. Np. Ciało A i dwa razy „Ciało +1 poziom” (syntetyczne mięśnie) to Ciało <b>AC</b> – karta pokazuje „z wszczepami AC”, a rzuty i maks. obrażenia liczą się z tego same.</li>
+        <li>Dragi i inne chwilowe modyfikatory przesuwają cechę po tej samej drabinie.</li></ul>` },
     { id: '2026-12-09-kreator-swobodny', date: '2026-12-09', who: 'all', t: 'Kreator bez sztywnych limitów', show: { tab: 'sheet', sel: '#newC' },
       h: `<p>Kreator postaci tylko <b>podpowiada</b> standardowe zasady – niczego nie blokuje, więc zrobisz i słabą postać, i weterana albo bossa:</p>
         <ul><li><b>Cechy</b>: każda na A, B, C albo D (standard to A, B, B, C).</li>
@@ -86,6 +93,8 @@
         <p>Najpierw imię (albo ksywa), kolor tokenu i <b>rola</b>: Solo, Netrunner, Fixer, Medtechnik… Rola podpowiada, która cecha jest dla niej najważniejsza, i daje specjalności zawodowe.</p>` },
       { t: 'Kreator: cechy', img: 'kreator-2', h: `<p>Cztery cechy – <b>Ciało, Refleks, Umysł, Psyche</b> – standardowo dostają poziomy <b>A, B, B i C</b>. Poziom to kość: A = k12, B = k10, C = k8, D = k6.</p>
         <p>Możesz jednak ustawić każdą cechę dowolnie (np. B, C, C, A) – kreator tylko przypomni, że rozkład różni się od standardowego i warto mieć na to zgodę MG.</p>
+        <p>Postać wyjątkowa – legenda, cyborg-boss w stylu Adama Smashera – może mieć cechę na <b>dwie kości</b>: pod przyciskami wybierz <b>druga kość</b> (np. AA albo AB). Rzut to wtedy obie kości cechy plus umiejętność, a cecha na dwie kości daje też więcej obrażeń albo stresu do zniesienia. W edycji karty takie poziomy są na dole listy cech.</p>
+        <p>Wszczepy, które podnoszą cechę (np. „Ciało +1 poziom”), też mogą wynieść ją ponad A: A → AD → AC → AB → AA. Karta pokaże wtedy „z wszczepami …”.</p>
         <p>Przycisk <b>ustaw wg roli</b> rozdaje je od razu sensownie: A dla cechy wiodącej roli. Możesz to zmienić.</p>` },
       { t: 'Kreator: umiejętności', img: 'kreator-3', h: `<p>Standardowo masz <b>16 punktów</b> na umiejętności. Poziom kosztuje: D – 1, C – 2, B – 3, A – 4 punkty. Licznik u góry pokazuje, ile zostało.</p>
         <p>Limit nie jest sztywny: doświadczonej postaci albo bossowi możesz dać więcej, słabszej mniej – licznik tylko pokaże, o ile odbiegasz od standardu.</p>

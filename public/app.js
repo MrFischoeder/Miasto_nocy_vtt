@@ -87,10 +87,19 @@ function attach(){unsub.forEach(f=>f&&f());unsub=[
 
 /* ---------- kości ---------- */
 const up=l=>LV[Math.min(3,LV.indexOf(l)+1)],dn=l=>LV[LV.indexOf(l)-1];
-function pool(attr,skill,mod){let a=attr,s=skill||'',x=0;
+/* cecha może mieć dwie kości (np. AA, AB) – postacie wyjątkowe, legendy, bossowie. Modyfikatory przesuwają pierwszą kość, druga zostaje. */
+const ATTR2=['AA','AB','AC','AD','BB','BC','BD','CC','CD','DD'];
+const lvNorm=l=>[...String(l||'').toUpperCase()].filter(x=>LV.includes(x)).slice(0,2).sort((a,b)=>LV.indexOf(b)-LV.indexOf(a)).join('');
+const attrSz=l=>[...(lvNorm(l)||'C')].reduce((n,x)=>n+SZ[x],0);
+// drabina cechy: powyżej A dochodzi druga kość (np. wszczepy podnoszą Ciało A o 2 poziomy → AC)
+const ALAD=['D','C','B','A','AD','AC','AB','AA'];
+// cecha z trwałymi wszczepami (bez dragów) – do maks. obrażeń i stresu
+const effAttr=(c,a)=>{try{return shiftLv(c.attr?.[a],cyberCM(c).attr[a]||0)[0]}catch(e){return c.attr?.[a]||'C'}};
+const attrOpts=v=>{v=lvNorm(v);return LV.slice().reverse().map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')+`<optgroup label="dwie kości – postacie wyjątkowe">${ATTR2.map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</optgroup>`};
+function pool(attr,skill,mod){const an=lvNorm(attr)||'C';let a=an[0],s=skill||'',x=0;const ex=[...an.slice(1)];
  for(;mod>0;mod--){if(!s)s='D';else if(s!=='A')s=up(s);else if(a!=='A')a=up(a);else x++}
  for(;mod<0;mod++){if(s&&s!=='D')s=dn(s);else if(s)s='';else if(a!=='D')a=dn(a);else x--}
- return{dice:[a,s].filter(Boolean),x}}
+ return{dice:[a,...ex,s].filter(Boolean),x}}
 function parsePool(t){t=(t||'').toUpperCase().replace(/\s/g,'');const m=t.match(/^([ABCD]*)([+-]\d+)?$/);if(!m)return null;return{dice:[...m[1]],x:+(m[2]||0)}}
 const d=n=>1+Math.floor(Math.random()*n);
 function score(vals,x){let s=x,f=0;vals.forEach(v=>{s+=v.v>=10?2:v.v>=6?1:0;if(v.v===1)f++});return{s:Math.max(0,s),f}}
@@ -140,8 +149,8 @@ function renderLog(){$('#log').innerHTML=logs.length?logs.map(e=>`<div class="le
 $('#clrLog').onclick=async()=>{if(await ask('Wyczyścić dziennik?','Usunie ostatnie wpisy dla wszystkich.'))for(const e of logs)await S.del(tp('log/')+e.id)};
 
 /* ---------- karta postaci ---------- */
-const maxH=c=>Math.ceil((SZ[c.attr.Cialo]+SZ[c.attr.Refleks])/4)+(+c.hitsMod||0);
-const maxS=c=>Math.ceil((SZ[c.attr.Umysl]+SZ[c.attr.Psyche])/4)+(+c.stressMod||0);
+const maxH=c=>Math.ceil((attrSz(effAttr(c,'Cialo'))+attrSz(effAttr(c,'Refleks')))/4)+(+c.hitsMod||0);
+const maxS=c=>Math.ceil((attrSz(effAttr(c,'Umysl'))+attrSz(effAttr(c,'Psyche')))/4)+(+c.stressMod||0);
 function blank(){return{cash:0,items:[],name:'Nowa postać',role:'Solo',color:COLORS[chars.length%COLORS.length],attr:{Cialo:'B',Refleks:'A',Umysl:'B',Psyche:'C'},skills:{},talents:[],cyber:[],dmg:0,stress:0,cufPen:0,rep:1,repUsed:0,xp:0,hitsMod:0,stressMod:0,gear:'',notes:''}}
 const mineC=c=>c.owner===ME?.id;
 const inTeam=c=>!!GAME&&c.game===GAME.id&&c.group===TEAM;
@@ -158,7 +167,7 @@ function renderChars(){const grp=chars.filter(inTeam).sort((a,b)=>mineC(b)-mineC
  renderSheet();talentHint();renderMap();renderCat();renderKs();renderChat()}
 $('#pick').onchange=()=>{cur=$('#pick').value;renderSheet()};
 $('#who').onchange=talentHint;
-function lvlSel(v,path,empty){return`<select data-k="${path}">${empty?'<option value="">–</option>':''}${LV.slice().reverse().map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</select>`}
+function lvlSel(v,path,empty){return`<select data-k="${path}">${empty?'<option value="">–</option>':''}${path.startsWith('attr.')?attrOpts(v):LV.slice().reverse().map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</select>`}
 let sheetDirty=false;$('#sheet').addEventListener('focusout',()=>setTimeout(()=>{if(sheetDirty&&!$('#sheet').contains(document.activeElement)){sheetDirty=false;renderSheet()}},50));
 function renderSheet(){const ae=document.activeElement;if(ae&&$('#sheet').contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.type!=='checkbox'){sheetDirty=true;return}const c=byId(cur);
  $('#delC').disabled=!c||!mineC(c);$('#tokC').classList.toggle('hide',!GAME);
@@ -171,7 +180,7 @@ function renderSheet(){const ae=document.activeElement;if(ae&&$('#sheet').contai
  <div class="f0"><label>PD</label><input data-k="xp" type="number" value="${esc(c.xp)}" style="width:90px"></div>
  <div class="f0"><label>Reputacja</label><input data-k="rep" type="number" min="0" value="${esc(c.rep)}" style="width:80px"></div>
  <div class="f0"><label>Kasa (e$)</label><input data-k="cash" type="number" value="${esc(+c.cash||0)}" style="width:120px"></div></div>
- <div class="sheet" style="margin-top:12px">${Object.entries(ATTR).map(([k,n])=>`<div class="attr"><h3>${n} ${lvlSel(c.attr[k],'attr.'+k)}</h3>
+ <div class="sheet" style="margin-top:12px">${Object.entries(ATTR).map(([k,n])=>`<div class="attr"><h3>${n} ${lvlSel(c.attr[k],'attr.'+k)}${effAttr(c,k)!==(lvNorm(c.attr[k])||'C')?` <span class="chip" title="Poziom z trwałymi wszczepami – tak liczą się rzuty i wytrzymałość">z wszczepami ${esc(effAttr(c,k))}</span>`:''}</h3>
  ${SK[k].map(s=>`<div class="sk"><span class="skn" data-r="${k}|${s}" title="Kliknij, żeby rzucić">${s}</span><span>${lvlSel(c.skills?.[s]||'','skills.'+s,true)} <button class="sm skr" data-r="${k}|${s}" title="Rzuć na ${s}">🎲</button></span></div>`).join('')}</div>`).join('')}</div>
  <p class="mut edonly">Podniesienia umiejek: <b>${used}</b> / 16 przy tworzeniu.</p>
  <div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
@@ -269,9 +278,9 @@ function renderWiz(){const c=WZ.c,st=WZ.step,R=RINFO[c.role]||RINFO.Inna,steps=[
   <div class="f0"><label>Kolor tokenu</label><input id="wzCol" type="color" value="${esc(c.color)}" style="width:70px;padding:2px"></div></div>
   <p class="mut" style="margin-top:14px">Wybierz rolę. Rola daje specjalności zawodowe i podpowiada, która cecha jest najważniejsza.</p>
   <div class="wztiles">${ROLES.map(r=>{const i=RINFO[r]||{};return`<button type="button" class="wzt ${r===c.role?'on':''}" data-wr="${esc(r)}"><b>${esc(r)}</b>${i.lead?`<small>wiodąca: ${esc(ATTR[i.lead])}<br>druga: ${esc(ATTR[i.sec])}</small>`:'<small>własna rola</small>'}</button>`}).join('')}</div>`;
- if(st===2){const l=wizAttrLeft();h+=`<h2>Cechy</h2><p class="mut">Każda cecha dostaje kość: <b>A</b> (k12, najlepsza), <b>B</b> (k10), <b>C</b> (k8) albo <b>D</b> (k6). Standardowy rozkład to jedna A, dwie B i jedna C, ale możesz ustawić każdą cechę dowolnie (np. za zgodą MG).</p>
+ if(st===2){const l=wizAttrLeft();h+=`<h2>Cechy</h2><p class="mut">Każda cecha dostaje kość: <b>A</b> (k12, najlepsza), <b>B</b> (k10), <b>C</b> (k8) albo <b>D</b> (k6). Standardowy rozkład to jedna A, dwie B i jedna C, ale możesz ustawić każdą cechę dowolnie (np. za zgodą MG). Postać wyjątkowa – legenda, boss – może mieć cechę na <b>dwie kości</b> (np. AA): rzuca obiema plus umiejętnością.</p>
   <p>Standardowo zostało: ${['A','B','C'].map(v=>`<span class="chip ${l[v]>0?'warn':''}">${v} × ${Math.max(0,l[v])}</span>`).join(' ')} ${R.lead?`<button type="button" class="sm" id="wzAuto">ustaw wg roli (${esc(c.role)})</button>`:''}</p>
-  <div class="wzattr">${Object.entries(ATTR).map(([k,n])=>`<div class="wza ${k===R.lead?'lead':''}"><b>${n}</b><small>${SK[k].join(', ')}</small><div class="wzseg">${['A','B','C','D'].map(v=>`<button type="button" class="${c.attr[k]===v?'on':''}" data-wa="${k}|${v}">${v}</button>`).join('')}</div>${k===R.lead?'<small class="wzhint">cecha wiodąca roli</small>':k===R.sec?'<small class="wzhint">cecha druga roli</small>':''}</div>`).join('')}</div>${Object.values(c.attr).every(Boolean)&&!wizAttrStd()?`<p class="warn" style="margin-top:10px">Twój rozkład (${Object.entries(ATTR).map(([k,n])=>`${n} ${c.attr[k]}`).join(', ')}) różni się od standardowego – upewnij się, że MG się zgadza.</p>`:''}`}
+  <div class="wzattr">${Object.entries(ATTR).map(([k,n])=>`<div class="wza ${k===R.lead?'lead':''}"><b>${n}</b><small>${SK[k].join(', ')}</small><div class="wzseg">${['A','B','C','D'].map(v=>`<button type="button" class="${(c.attr[k]||'')[0]===v?'on':''}" data-wa="${k}|${v}">${v}</button>`).join('')}</div><label class="wz2">druga kość <select data-wa2="${k}"><option value="">—</option>${['A','B','C','D'].map(v=>`<option ${(c.attr[k]||'')[1]===v?'selected':''}>${v}</option>`).join('')}</select></label>${k===R.lead?'<small class="wzhint">cecha wiodąca roli</small>':k===R.sec?'<small class="wzhint">cecha druga roli</small>':''}</div>`).join('')}</div>${Object.values(c.attr).every(Boolean)&&!wizAttrStd()?`<p class="warn" style="margin-top:10px">Twój rozkład (${Object.entries(ATTR).map(([k,n])=>`${n} ${c.attr[k]}`).join(', ')}) różni się od standardowego – upewnij się, że MG się zgadza.</p>`:''}`}
  if(st===3){const u=wizSkUsed();h+=`<h2>Umiejętności</h2><p class="mut">Standardowo jest <b>${SKPTS}</b> podniesień. Poziom D kosztuje 1, C – 2, B – 3, A – 4. Umiejka bez poziomu też działa (rzucasz samą cechą). Limit nie jest sztywny – doświadczona postać albo boss może mieć więcej, słabsza mniej.</p>
   <p class="wzleft ${u>SKPTS?'warn':''}">${u>SKPTS?`Wydane: <b>${u}</b> – o ${u-SKPTS} ponad standardowe ${SKPTS} (uzgodnij z MG)`:`Zostało: <b>${SKPTS-u}</b> z ${SKPTS}`}</p>
   <div class="sheet">${Object.entries(ATTR).map(([k,n])=>`<div class="attr"><h3>${n} <span class="chip">${esc(c.attr[k]||'–')}</span></h3>${SK[k].map(s=>{const v=c.skills[s]||'';return`<div class="sk wzsk"><span>${s}</span><span class="wzpm"><button type="button" class="sm" data-ws="${esc(s)}|-1" ${v?'':'disabled'}>−</button><b>${v||'–'}</b><button type="button" class="sm" data-ws="${esc(s)}|1" ${v==='A'?'disabled':''}>+</button></span></div>`}).join('')}</div>`).join('')}</div>`}
@@ -285,10 +294,11 @@ function renderWiz(){const c=WZ.c,st=WZ.step,R=RINFO[c.role]||RINFO.Inna,steps=[
  const err=st<5?wizOk(st):'';
  h+=`<div class="tools wznav"><button type="button" id="wzBack">${st===1?'Anuluj':'← Wstecz'}</button>${st<5?`<button type="button" class="pri" id="wzNext" ${err?'disabled':''}>Dalej →</button>`:'<button type="button" class="pri" id="wzDone">Utwórz postać</button>'}<span class="mut">${esc(err)}</span></div>`;
  $('#wiz').innerHTML=h;if(st===1)setTimeout(()=>$('#wzN')?.focus())}
+$('#wiz').addEventListener('change',e=>{if(!WZ)return;const k=e.target.dataset?.wa2;if(!k)return;const m=(WZ.c.attr[k]||'')[0];if(!m&&e.target.value)return toast('Najpierw wybierz pierwszą kość (A–D).'),renderWiz();WZ.c.attr[k]=lvNorm(m+e.target.value);renderWiz()});
 $('#wiz').addEventListener('input',e=>{if(!WZ)return;if(e.target.id==='wzN'){WZ.c.name=e.target.value;const b=$('#wzNext'),err=wizOk(1);b.disabled=!!err;b.nextElementSibling.textContent=err}if(e.target.id==='wzCol')WZ.c.color=e.target.value});
 $('#wiz').addEventListener('click',async e=>{if(!WZ)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset,c=WZ.c;
  if(d.wr){if(c.role!==d.wr){c.role=d.wr;WZ.prof=[]}}
- else if(d.wa){const[k,v]=d.wa.split('|');c.attr[k]=c.attr[k]===v?'':v}
+ else if(d.wa){const[k,v]=d.wa.split('|'),cur=c.attr[k]||'';c.attr[k]=cur===v?'':lvNorm(v+cur.slice(1))}
  else if(b.id==='wzAuto'){const R=RINFO[c.role],rest=Object.keys(ATTR).filter(k=>k!==R.lead&&k!==R.sec);c.attr={[R.lead]:'A',[R.sec]:'B',[rest[0]]:'B',[rest[1]]:'C'}}
  else if(d.ws){const[s,dv]=d.ws.split('|'),v=c.skills[s]||'',i=v?LV.indexOf(v):-1,ni=i+(+dv);c.skills[s]=ni<0?'':LV[Math.min(3,ni)]}
  else if(d.wp){const i=WZ.prof.indexOf(d.wp);if(i>=0)WZ.prof.splice(i,1);else WZ.prof.push(d.wp)}
@@ -974,7 +984,9 @@ function fxMods(c){const o={};const add=(m,k=1)=>{for(const[a,v]of Object.entrie
  const calm=fx.some(f=>f.ph==='main'&&f.nw);
  for(const a of c?.addict||[]){if(!(+a.lvl>0)||fx.some(f=>f.ph==='main'&&fxKey(f)===a.k)||calm&&!a.dep)continue;add(a.wm,a.dep?1:+a.lvl)}
  for(const k of Object.keys(o))if(!o[k])delete o[k];return o}
-const shiftLv=(l,n)=>{let i=LV.indexOf(l||'C')+(n||0),r=0;if(i>3){r=i-3;i=3}if(i<0){r=i;i=0}return[LV[i],r]};
+const shiftLv=(l,n)=>{const ln=lvNorm(l)||'C',j=ALAD.indexOf(ln);let r=0;
+ if(j>=0){let i=j+(n||0);if(i>7){r=i-7;i=7}if(i<0){r=i;i=0}return[ALAD[i],r]}
+ let i=LV.indexOf(ln[0])+(n||0);if(i>3){r=i-3;i=3}if(i<0){r=i;i=0}return[LV[i]+ln.slice(1),r]};
 function fxPool(c,a,s,mod=0){const m=fxMods(c);const[al,r]=shiftLv(c?.attr?.[a]||'C',(m[a]||0)+(cyberCM(c).attr[a]||0));return pool(al,s?(c?.skills?.[s]||''):'',mod+r+(s?m[s]||0:0))}
 const fxSum=F=>F?[F.t?`działa ${fmtDur(F.t)}${modTxt(F.m)?': '+modTxt(F.m):''}`:'',F.heal?`leczy ${F.heal} obr.`:'',F.hs?`−${F.hs} stres`:'',F.purge?'przerywa działanie dragów i zjazdy, +1 stres':'',
  F.dt?`zjazd ${fmtDur(F.dt)}${modTxt(F.dm)?': '+modTxt(F.dm):''}${F.ds?`, +${F.ds} stres`:''}`:'',F.ad?`uzależnia (CUF, potrzeba ${F.ad} sukc.)${modTxt(F.wm)?' – głód: '+modTxt(F.wm)+' na poziom':''}`:'',
@@ -1825,7 +1837,7 @@ function npcWizard(n){const s=sheetOf(n||{})||{tier:'typowy',attr:{Cialo:'C',Ref
   <p class="mut" style="margin:4px 0 8px">Archetyp wpisuje cechy, umiejętności i sprzęt. „Losuj” dobiera archetyp, imię i lekko zmienia cechy. Wszystko możesz potem poprawić.</p>
   ${n?'':`<label>Imię / ksywa<input data-w="name" value="${esc(randName())}"></label><label>Kim jest (rola)<input data-w="role"></label><label>Frakcja<input data-w="faction"></label>`}
   <label>Waga NPC<select data-w="tier">${Object.entries(TIERS).map(([k,v])=>`<option value="${k}" ${k===s.tier?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
-  <h4>Cechy</h4><div class="wattr">${ATK.map(a=>`<label>${ATTR[a]}<select data-wa="${a}">${opt(0,s.attr[a])}</select></label>`).join('')}</div>
+  <h4>Cechy</h4><div class="wattr">${ATK.map(a=>`<label>${ATTR[a]}<select data-wa="${a}">${attrOpts(s.attr[a])}</select></label>`).join('')}</div>
   <h4>Umiejętności <span class="mut" data-w="skc"></span></h4>
   <div class="wsk">${ATK.map(a=>`<div><b>${ATTR[a]}</b>${SK[a].map(k=>`<label>${esc(k)}<select data-ws="${esc(k)}">${opt(0,s.skills[k],1)}</select></label>`).join('')}</div>`).join('')}</div>
   <label>Sprzęt, broń, pancerz, wszczepy<textarea data-w="gear" rows="3">${esc(s.gear||'')}</textarea></label>

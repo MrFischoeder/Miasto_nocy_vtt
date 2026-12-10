@@ -15,7 +15,7 @@ const conn = async sid => { const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`
 const fails = [];
 const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (e) { fails.push(n); console.log('✗', n, e.message.split('\n').slice(0, 4).join(' | ')); } };
 (async () => {
-  await sl(800);
+  for (let i = 0; i < 40; i++) { try { await fetch(B + '/'); break; } catch { await sl(250); } }
   const gs = await reg('mg@test.pl', 'Mistrz'), ks = await reg('kira@test.pl', 'Ola'), vs = await reg('vex@test.pl', 'Bartek'), ns = await reg('nowy@test.pl', 'Kuba');
   const g = await conn(gs); g.s({ op: 'gameCreate', name: 'Miasto Nocy – Doki' }); let game; while (!(game = g.msgs.find(m => m.op === 'created')?.game)) await sl(50);
   g.s({ op: 'open', game }); await sl(300); const grp = Object.keys(g.msgs.filter(m => m.op === 'snap').pop().colls.groups)[0];
@@ -100,6 +100,8 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     const mk = async (arch, name, n) => { await G.click('#nGen'); await sl(200); await G.selectOption('#dlgB [data-w=arch]', arch); await G.fill('#dlgB [data-w=name]', name); await ok();
       const id = await G.$$eval('#nL .npc', (l, nm) => l.find(e => e.querySelector('h3').textContent === nm).dataset.npc, name);
       await G.click(`[data-ntok="${id}"]`); await sl(150); await G.fill('#dlgB [name=count]', String(n)); await G.fill('#dlgB [name=name]', name); await ok(); };
+    await G.click('#nGen'); await sl(200); await G.selectOption('#dlgB [data-g=fac]', 'yakuza'); await G.click('#dlgB [data-g=all]'); await sl(150);
+    await G.locator('#dlg').screenshot({ path: O + 'npcgen.png' }); await ok();
     await mk('Gangster uliczny', 'Szczur', 3); await mk('Najemnik', 'Snajper', 1);
     await G.$$eval('#nL details', d => d.forEach(x => x.open = true));
     await G.locator('#t-adv').screenshot({ path: O + 'npc.png' });

@@ -12,6 +12,13 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-10-generator-npc', date: '2026-12-10', who: 'mg', t: 'Generator NPC: imiona, wygląd, wszczepy', show: { tab: 'adv', sel: '#nGen' },
+      h: `<p>Kreator NPC ma <b>generator</b>. Wybierz frakcję (Yakuza, Triada, Bractwo, kartel, korporacja…) albo pochodzenie i styl, a potem kliknij <b>🎲 Wszystko</b>. Generator dobierze:</p>
+        <ul><li>imię pasujące do pochodzenia, czasem z ksywą albo mieszane;</li>
+        <li>wygląd: ubiór, buty, fryzurę, tatuaże, znak szczególny i zachowanie;</li>
+        <li>wszczepy, najczęściej kosmetyczne;</li>
+        <li>archetyp z cechami.</li></ul>
+        <p>Wszystko możesz poprawić przed zapisem.</p>` },
     { id: '2026-12-09-cechy-dwie-kosci', date: '2026-12-09', who: 'all', t: 'Cechy na dwie kości – legendy i bossowie', show: { tab: 'sheet', sel: '#newC' },
       h: `<p>Cecha może mieć teraz <b>dwie kości</b> – np. <b>AA</b> (k12 + k12) albo <b>AB</b>. Rzut to obie kości cechy plus umiejętność, np. Refleks AA + Strzelanie A = A+A+A.</p>
         <ul><li>W kreatorze: pod przyciskami A–D wybierz <b>druga kość</b>.</li>
@@ -193,8 +200,14 @@
       { t: 'Przygoda – notatnik MG', img: ['przygoda', 'npc'], show: { tab: 'adv', sel: '#advTabs' }, h: `<p>Zakładka <b>Przygoda (MG)</b> jest tylko dla ciebie:</p>
         <ul><li><b>Drzewo przygody</b> – akty, sceny i wątki z punktami do odhaczenia i rezultatem.</li>
         <li><b>NPC</b> – kartoteka z sekretami i kreatorem (archetyp, waga, losowe imię); z karty rzucasz za NPC i wystawiasz tokeny, także całe grupy.</li>
-        <li><b>Relacje</b> od −3 do +3 z historią zmian (następny krok).</li>
+        <li><b>Relacje</b> od −3 do +3 z historią zmian (krok po generatorze).</li>
         <li><b>👁 Pokaż graczom</b> zamienia NPC albo scenę we wpis w Świecie – bez twoich sekretów.</li></ul>` },
+      { t: 'Generator NPC – imię, wygląd, wszczepy', img: 'npcgen', show: { tab: 'adv', sel: '#nGen' }, h: `<p>W zakładce NPC kliknij <b>Nowy NPC z kreatora</b>. Na górze okna jest <b>Generator</b>:</p>
+        <ul><li><b>Frakcja / środowisko</b> – Yakuza, Triada, Bractwo, kartel, korporacje, nomadzi, policja, punki… Dobiera pochodzenie imion, styl ubioru, archetyp i ilość chromu.</li>
+        <li><b>Pochodzenie imienia</b> – japońskie, chińskie, koreańskie, rosyjskie, wschodnioeuropejskie, anglojęzyczne, afroamerykańskie, hiszpańskojęzyczne, francuskie, niemieckie, włoskie, arabskie, hinduskie albo mieszane. Czasem wypada mieszanka, np. imię z jednego świata, a nazwisko z drugiego.</li>
+        <li><b>Styl wyglądu</b> – punk, korpo, gangster, yakuza, najemnik, netrunner, glina, rocker… Generator wybiera ubiór, buty, dodatki, fryzurę, tatuaże, znak szczególny, zachowanie i ciekawostkę.</li>
+        <li><b>Wszczepy</b> – najczęściej kosmetyczne (świecące tatuaże, chromowane paznokcie), rzadziej użytkowe (cyberoko, neuroport), a u chromowanych psycholi bojowe. Część nazw bierze z katalogu gry.</li></ul>
+        <p><b>🎲 Wszystko</b> losuje całość. Przyciski <b>🎲 Imię / Wygląd / Wszczepy</b> losują tylko jedną część. Puste pola znaczą „losowo”. Opis trafia do kartoteki NPC, a wszczepy do sprzętu na jego karcie.</p>` },
       { t: 'Relacje z NPC', img: 'relacje', show: { tab: 'adv', sel: '#advTabs' }, h: `<p>W zakładce <b>Relacje</b> widać, jak każdy NPC odnosi się do drużyn i bohaterów: od −3 (wrogi) do +3 (oddany), z powodem, sceną i dniem zmiany.</p>
         <p>Propozycje NPC od graczy (znajomi z przeszłości) czekają pod licznikiem w górnym pasku: <b>Przyjmij do kartoteki</b> albo <b>Odrzuć</b> z komentarzem.</p>` },
       { t: 'Handouty', img: ['handout-form', 'handout-okno'], show: { tab: 'hand', sel: '#hTpl' }, h: `<p>W zakładce <b>Handouty</b> wybierz jeden z 12 szablonów (korpo-mail, haker, brukowiec, raport policji, list gończy…), wpisz tekst – podgląd jest na żywo.</p>

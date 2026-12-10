@@ -1828,6 +1828,7 @@ const ATK=Object.keys(ATTR);
 const sheetOf=n=>n.sheet?{...n.sheet,attr:{...blank().attr,...(n.sheet.attr||{})},skills:n.sheet.skills||{}}:null;
 const skAttr=s=>ATK.find(a=>SK[a].includes(s));
 
+const G=window.NPCGEN;
 function npcWizard(n){const s=sheetOf(n||{})||{tier:'typowy',attr:{Cialo:'C',Refleks:'C',Umysl:'C',Psyche:'C'},skills:{},gear:'',hitsMod:0,dmg:0,stress:0};
  const opt=(v,sel,empty)=>(empty?'<option value="">–</option>':'')+LV.slice().reverse().map(l=>`<option ${l===sel?'selected':''}>${l}</option>`).join('');
  $('#dlgT').textContent=n?'Karta NPC: '+n.name:'Nowy NPC z kreatora';
@@ -1835,7 +1836,17 @@ function npcWizard(n){const s=sheetOf(n||{})||{tier:'typowy',attr:{Cialo:'C',Ref
   <div class="row" style="align-items:end"><div><label>Archetyp<select data-w="arch"><option value="">— własny —</option>${Object.keys(ARCH).map(a=>`<option>${esc(a)}</option>`).join('')}</select></label></div>
    <div class="f0"><button type="button" class="sm" data-w="rand">🎲 Losuj</button></div></div>
   <p class="mut" style="margin:4px 0 8px">Archetyp wpisuje cechy, umiejętności i sprzęt. „Losuj” dobiera archetyp, imię i lekko zmienia cechy. Wszystko możesz potem poprawić.</p>
-  ${n?'':`<label>Imię / ksywa<input data-w="name" value="${esc(randName())}"></label><label>Kim jest (rola)<input data-w="role"></label><label>Frakcja<input data-w="faction"></label>`}
+  ${n?'':`<div class="ngen"><h4>Generator</h4>
+   <div class="ngsel"><label>Frakcja / środowisko<select data-g="fac"><option value="">— dowolna —</option>${Object.entries(G.FACTIONS).map(([k,v])=>`<option value="${k}">${esc(v.l)}</option>`).join('')}</select></label>
+   <label>Pochodzenie imienia<select data-g="ori"><option value="">— wg frakcji / losowo —</option><option value="mix">mieszane (losowe)</option>${Object.entries(G.ORIGINS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+   <label>Płeć<select data-g="sex"><option value="">losowo</option><option value="m">mężczyzna</option><option value="f">kobieta</option></select></label>
+   <label>Styl wyglądu<select data-g="sty"><option value="">— wg frakcji / losowo —</option>${Object.entries(G.STYLES).map(([k,v])=>`<option value="${k}">${esc(v.l)}</option>`).join('')}</select></label>
+   <label>Wszczepy<select data-g="cy"><option value="">— wg frakcji —</option>${Object.entries(G.CYL).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select></label></div>
+   <div class="tools"><button type="button" class="sm" data-g="all">🎲 Wszystko</button><button type="button" class="sm" data-g="name">🎲 Imię</button><button type="button" class="sm" data-g="look">🎲 Wygląd</button><button type="button" class="sm" data-g="cyb">🎲 Wszczepy</button></div>
+   <p class="mut" style="margin:4px 0 0">„Wszystko” losuje imię, wygląd, wszczepy i dobiera archetyp pasujący do frakcji. Puste pola = los. Każdy wynik możesz poprawić ręcznie.</p></div>
+  <label>Imię / ksywa<input data-w="name" value="${esc(randName())}"></label><label>Kim jest (rola)<input data-w="role"></label><label>Frakcja<input data-w="faction"></label>
+  <label>Wygląd i opis<textarea data-w="desc" rows="6" placeholder="Ubiór, fryzura, tatuaże, zachowanie…"></textarea></label>
+  <label>Wszczepy<textarea data-w="cyb" rows="2" placeholder="Np. chromowane paznokcie, cyberoko z przybliżeniem"></textarea></label>`}
   <label>Waga NPC<select data-w="tier">${Object.entries(TIERS).map(([k,v])=>`<option value="${k}" ${k===s.tier?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
   <h4>Cechy</h4><div class="wattr">${ATK.map(a=>`<label>${ATTR[a]}<select data-wa="${a}">${attrOpts(s.attr[a])}</select></label>`).join('')}</div>
   <h4>Umiejętności <span class="mut" data-w="skc"></span></h4>
@@ -1852,14 +1863,25 @@ function npcWizard(n){const s=sheetOf(n||{})||{tier:'typowy',attr:{Cialo:'C',Ref
  const apply=(name,jit)=>{const[at,sk,gear,tier]=ARCH[name];ATK.forEach((a,i)=>{let l=at[i];if(jit&&Math.random()<.3)l=Math.random()<.5?up(l):(dn(l)||l);$(`#dlgB [data-wa="${a}"]`).value=l});
   $$('#dlgB [data-ws]').forEach(e=>e.value=sk[e.dataset.ws]||'');q('gear').value=gear;q('tier').value=tier;if(q('role')&&!q('role').value)q('role').value=name;der()};
  $('#dlgB').onchange=e=>{if(e.target.dataset.w==='arch'&&e.target.value)apply(e.target.value);der()};
- $('#dlgB').onclick=e=>{if(e.target.dataset.w!=='rand')return;const a=pick(Object.keys(ARCH));q('arch').value=a;if(q('role'))q('role').value=a;apply(a,true);if(q('name'))q('name').value=randName()};
+ const g=k=>$(`#dlgB [data-g="${k}"]`).value;let gsex='';
+ const gName=()=>{const r=G.name({origin:g('ori')||'mix',sex:g('sex'),faction:g('fac')});gsex=r.sex;q('name').value=r.name};
+ const gLook=()=>{const r=G.look({style:g('sty'),sex:g('sex')||gsex,faction:g('fac')});q('desc').value=r.text;return r};
+ const gCyb=()=>{const F=G.FACTIONS[g('fac')],cat=catl.filter(e=>e.kind==='cyber'&&!e.hid&&e.n).map(e=>e.n);
+  q('cyb').value=G.cyber(g('cy')||F?.cy||'auto',cat).join(', ')||'brak'};
+ $('#dlgB').onclick=e=>{const t=e.target.closest('button');if(!t)return;const gk=t.dataset.g;
+  if(t.dataset.w==='rand'){const a=pick(Object.keys(ARCH));q('arch').value=a;if(q('role'))q('role').value=a;apply(a,true);if(q('name'))gName();return}
+  if(gk==='name')gName();if(gk==='look')gLook();if(gk==='cyb')gCyb();
+  if(gk==='all'){gName();const F=G.FACTIONS[g('fac')],L=gLook(),a=F?G.pick(F.arch):L.arch;
+   if(ARCH[a]){q('arch').value=a;q('role').value='';apply(a,true)}if(F)q('faction').value=F.l;gCyb()}};
+ if(!n)$('#dlgB [data-g="fac"]').addEventListener('change',e=>{const F=G.FACTIONS[e.target.value];if(F)q('faction').value=F.l});
  der();dlg.returnValue='';dlg.showModal();
  return new Promise(r=>dlg.onclose=()=>{$('#dlgB').onchange=$('#dlgB').onclick=null;if(dlg.returnValue!=='ok')return r(null);
-  r({sheet:{...s,...read()},name:q('name')?.value.trim(),role:q('role')?.value.trim(),faction:q('faction')?.value.trim()})})}
+  const cy=q('cyb')?.value.trim(),sh={...s,...read()};if(cy&&cy!=='brak'&&!/wszczepy:/i.test(sh.gear))sh.gear=[sh.gear.trim(),'Wszczepy: '+cy].filter(Boolean).join('\n');
+  r({sheet:sh,name:q('name')?.value.trim(),role:q('role')?.value.trim(),faction:q('faction')?.value.trim(),desc:q('desc')?.value.trim()||''})})}
 async function npcFromWizard(n){const r=await npcWizard(n);if(!r)return;
  if(n)return putNpc({...n,sheet:r.sheet});
  if(!r.name)return info('Brak imienia','NPC musi mieć imię albo ksywę.');
- await putNpc({id:rid(),name:r.name,role:r.role,faction:r.faction,status:'żyje',att:{},hist:[],sheet:r.sheet});toast('NPC dodany – jego karta jest w kartotece.')}
+ await putNpc({id:rid(),name:r.name,role:r.role,faction:r.faction,desc:r.desc,status:'żyje',att:{},hist:[],sheet:r.sheet});toast('NPC dodany – jego karta jest w kartotece.')}
 function sheetHtml(n){const s=sheetOf(n);if(!s)return`<div class="tools"><button class="sm" data-nsh="${esc(n.id)}">+ Karta NPC (cechy i umiejętności)</button></div>`;
  const c={attr:s.attr,hitsMod:s.hitsMod,skills:s.skills},mh=maxH(c),ms=maxS(c),id=esc(n.id);
  return`<div class="nsheet"><div class="nsh"><h4>Karta</h4><span class="badge">${esc(s.tier)}</span></div>

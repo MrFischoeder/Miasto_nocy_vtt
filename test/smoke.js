@@ -226,6 +226,19 @@ function client(cookie, q = '') {
   await p1.wait(() => !p1.cache.cat?.b1 && p1.cache.cat?.b2, 'usunięcie kategorii');
   p1.send({ op: 'catBulk', game: gameId, clear: true, docs: {} });
   await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /MG/.test(m.msg)), 'gracz nie czyści katalogu');
+  // katalog z innej gry MG: dochodzą tylko brakujące pozycje
+  gm.send({ op: 'gameCreate', name: 'Druga' });
+  await gm.wait(() => gm.msgs.filter(m => m.op === 'created').length === 2, 'druga gra MG');
+  const game2 = gm.msgs.filter(m => m.op === 'created')[1].game;
+  gm.send({ op: 'catBulk', game: game2, docs: { x1: { n: 'Kastet testowy', cat: 'Broń', kind: 'weapon', w: { k: 'melee', d: 2, c: 3 } }, x2: { n: 'Apteczka', cat: 'Sprzęt' } } });
+  await gm.wait(() => gm.msgs.filter(m => m.op === 'catDone').length >= 3, 'katalog drugiej gry');
+  const apt = () => Object.values(p1.cache.cat).filter(e => e.n === 'Apteczka' && e.cat === 'Sprzęt').length, apt0 = apt();
+  gm.send({ op: 'catFrom', game: gameId, from: game2 });
+  await p1.wait(() => Object.values(p1.cache.cat || {}).some(e => e.n === 'Kastet testowy' && e.w?.d === 2), 'katalog z innej gry');
+  assert.strictEqual(apt(), apt0, 'katalog z innej gry nie dubluje pozycji');
+  const nf = p1.msgs.filter(m => m.op === 'err').length;
+  p1.send({ op: 'catFrom', game: gameId, from: game2 });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > nf, 'gracz nie przenosi katalogu');
 
   // pliki MG i handouty: wgrywa tylko MG, gracz widzi tylko to, co do niego trafiło
   const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a0c8ab6f0000000049454e44ae426082', 'hex');

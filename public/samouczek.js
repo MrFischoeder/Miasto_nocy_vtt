@@ -12,6 +12,12 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-10-katalog-rozdaj', date: '2026-12-10', who: 'mg', t: 'Broń raz wpisana zostaje w bazie', show: { tab: 'ks', sel: '[data-go=cat]' },
+      h: `<p>Mniej klikania przy broni i sprzęcie:</p>
+        <ul><li><b>rozdaj</b> w katalogu – jedna pozycja dla kilku postaci naraz;</li>
+        <li><b>⧉ na bazie tej</b> – wariant istniejącej broni, zmieniasz tylko nazwę i różnice;</li>
+        <li><b>📥</b> w edytorze broni na karcie – broń z karty trafia do katalogu gry, <b>⧉</b> robi jej kopię w karcie;</li>
+        <li><b>z innej gry</b> – katalog z innej twojej kampanii, bez dublowania.</li></ul>` },
     { id: '2026-12-10-generator-npc', date: '2026-12-10', who: 'mg', t: 'Generator NPC: imiona, wygląd, wszczepy', show: { tab: 'adv', sel: '#nGen' },
       h: `<p>Kreator NPC ma <b>generator</b>. Wybierz frakcję (Yakuza, Triada, Bractwo, kartel, korporacja…) albo pochodzenie i styl, a potem kliknij <b>🎲 Wszystko</b>. Generator dobierze:</p>
         <ul><li>imię pasujące do pochodzenia, czasem z ksywą albo mieszane;</li>
@@ -214,6 +220,11 @@
         <ul><li><b>**ważne**</b>, <b>_kursywa_</b>, <b># śródtytuł</b>, <b>[[tajne]]</b> = zaczerniony fragment.</li>
         <li>Odbiorcy: wszyscy albo wybrani gracze. <b>Wyślij</b> – do teczki; <b>wyślij i pokaż</b> – od razu na ekranie.</li></ul>` },
       { t: 'Katalog i Księga', img: 'katalog', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Katalog wypełnia się sam pakietami z serwera. W <b>🛒 lista i sklep</b> możesz dodawać i edytować pozycje, robić warianty, ukrywać je przed graczami (serwer ich nie wysyła), importować z tekstu i eksportować do innej gry.</p>` },
+      { t: 'Broń raz wpisana – rozdawana wiele razy', img: 'rozdaj', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Raz wpisaną broń (i każdą inną pozycję) masz w katalogu gry i rozdajesz ją kliknięciem:</p>
+        <ul><li><b>rozdaj</b> przy pozycji katalogu – zaznaczasz kilka postaci naraz, za darmo albo z odjęciem ceny z kasy.</li>
+        <li><b>⧉ na bazie tej</b> – nowa pozycja jako kopia istniejącej; od razu wpisujesz nową nazwę i zmieniasz tylko to, czym się różni.</li>
+        <li>W karcie postaci (<b>🛡 broń i pancerz</b>) przy każdej broni jest <b>⧉</b> (kopia w karcie) i dla MG <b>📥</b> – zapis do katalogu. Broń zrobiona „na szybko” u jednego gracza trafia do bazy i potem tylko ją rozdajesz.</li>
+        <li><b>z innej gry</b> – przenosi katalog z innej twojej kampanii; dochodzą tylko pozycje, których jeszcze nie masz.</li></ul>` },
       { t: 'Świat, zgłoszenia, efekty', show: { tab: 'camp', sel: '#t-camp' }, h: `<ul><li>Wpis w <b>Świecie</b> możesz ukryć przed wybranymi drużynami.</li>
         <li>Zgłoszenia zmian od graczy czekają pod przyciskiem <b>„do zatwierdzenia”</b> w górnym pasku.</li>
         <li>W <b>Kampania → Efekty ekranu</b> ustawiasz zakłócenia, paski CRT i iskry; <b>Wyślij zakłócenie teraz</b> – np. gdy netrunner wpada w lód.</li></ul>` },

@@ -80,6 +80,11 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     for (const q of ['Nitro', 'pistolet']) { await P.fill('#kQ', q); await sl(300); await P.click('#kL [data-kb]'); await sl(500); if (await P.$('#dlg[open]')) await ok(P); }
     await P.fill('#kQ', ''); await sl(200); await G.click('#t-ks [data-go=cat]'); await sl(300); await G.fill('#kQ', 'cyber'); await sl(400);
     await G.locator('#t-cat').screenshot({ path: O + 'katalog.png' }); await G.fill('#kQ', ''); });
+  // rozdawanie jednej pozycji kilku postaciom
+  await step('rozdaj', async () => {
+    await G.selectOption('#kK', 'weapon'); await sl(300); await G.click('#kL [data-kg]'); await sl(300);
+    const n = await G.$$eval('#dlgB [data-ck=who] input', l => { l.forEach(i => i.checked = true); return l.length; }); if (!n) throw new Error('brak postaci w rozdawaniu');
+    await G.locator('#dlg').screenshot({ path: O + 'rozdaj.png' }); await ok(); await sl(800); await G.selectOption('#kK', ''); });
   // przygoda: akt, sceny, NPC (formularze jak w testach)
   await step('przygoda', async () => {
     await G.click('#tabs [data-t=adv]'); await sl(300); await G.click('[data-m=list]'); await sl(200);
@@ -169,6 +174,9 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await sl(5000); await go(P, 'sheet'); await P.locator('#t-sheet').screenshot({ path: O + 'karta.png' }); });
   await step('pojazdy', async () => { await go(P, 'stash'); await sl(400); await P.$$eval('#stL details.stcard', d => d.forEach(x => x.open = true)); await sl(300); await P.locator('#t-stash').screenshot({ path: O + 'pojazdy.png' }); });
   await step('bron', async () => { await go(P, 'sheet'); await sl(300); await P.$eval('#sheet details.wtile', d => d.open = true); await sl(300); await P.locator('#sheet .wcard').screenshot({ path: O + 'bron.png' }); });
+  await step('bron-kopia', async () => { await P.click('#sheet [data-wa="ed|-1"]'); await sl(300); const r0 = await P.$$eval('#gW [data-wr]', l => l.length);
+    await P.click('#gW [data-wdup="0"]'); await sl(200); const r1 = await P.$$eval('#gW [data-wr]', l => l.length); if (r1 !== r0 + 1) throw new Error(`kopia broni: ${r0} → ${r1}`);
+    await P.keyboard.press('Escape'); await sl(300); });
   // pokaz strzelaniny: osobna, jednorazowa gra z /api/demo, zrzut z kroku „Kira strzela”
   await step('pokaz', async () => { const ctx = await br.newContext({ viewport: { width: 1360, height: 950 }, deviceScaleFactor: 1.5 }); const p = await ctx.newPage();
     await p.goto(B); await p.click('#auth [data-demo]'); await p.waitForSelector('#demoBar');

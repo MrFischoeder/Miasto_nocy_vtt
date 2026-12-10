@@ -1162,7 +1162,7 @@ function handle(ws, m) {
   const g = db.games[m.game || ws.game];
   if (!g) return fail(ws, 'Nie ma takiej gry.');
   if (g.gm !== uid) return fail(ws, 'To może zrobić tylko MG tej gry.');
-  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
+  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk', 'catFrom'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
   switch (m.op) {
     case 'gameRename': {
       const name = str(m.name, 60);
@@ -1188,6 +1188,20 @@ function handle(ws, m) {
         if (!ID.test(id) || !d || typeof d !== 'object') continue;
         if (!store[id] && Object.keys(store).length >= CAT_CAP) break;
         store[id] = cleanCat(d, g); added++;
+      }
+      save(); resnapGame(g);
+      return send(ws, { op: 'catDone', added, total: Object.keys(store).length });
+    }
+    case 'catFrom': {
+      // MG przenosi katalog z innej swojej gry: dochodzą tylko pozycje, których tu nie ma (ta sama kategoria i nazwa)
+      const f = db.games[m.from];
+      if (!f || f.gm !== uid || f.id === g.id || f.demo) return fail(ws, 'Możesz przenieść katalog tylko z innej gry, którą prowadzisz.');
+      const store = g.colls.cat ??= {}, have = new Set(Object.values(store).map(v => v.cat + '|' + v.n));
+      let added = 0;
+      for (const d of Object.values(f.colls.cat || {})) {
+        if (have.has(d.cat + '|' + d.n)) continue;
+        if (Object.keys(store).length >= CAT_CAP) break;
+        store[rid()] = cleanCat(d, g); have.add(d.cat + '|' + d.n); added++;
       }
       save(); resnapGame(g);
       return send(ws, { op: 'catDone', added, total: Object.keys(store).length });

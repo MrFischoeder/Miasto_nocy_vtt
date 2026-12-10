@@ -12,6 +12,9 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-10-zestawy', date: '2026-12-10', who: 'mg', t: 'Zestawy startowe dla drużyny', show: { tab: 'ks', sel: '[data-go=cat]' },
+      h: `<p>W katalogu zaznaczasz kilka pozycji i <b>rozdajesz je razem</b> albo <b>zapisujesz jako zestaw</b> (np. „Start drużyny – ulica”) z liczbą sztuk i ceną.</p>
+        <p>Zestaw rozdajesz kilku postaciom jednym kliknięciem – broń od razu w walce, pancerz na lokacjach, reszta w ekwipunku.</p>` },
     { id: '2026-12-10-katalog-rozdaj', date: '2026-12-10', who: 'mg', t: 'Broń raz wpisana zostaje w bazie', show: { tab: 'ks', sel: '[data-go=cat]' },
       h: `<p>Mniej klikania przy broni i sprzęcie:</p>
         <ul><li><b>rozdaj</b> w katalogu – jedna pozycja dla kilku postaci naraz;</li>
@@ -225,6 +228,10 @@
         <li><b>⧉ na bazie tej</b> – nowa pozycja jako kopia istniejącej; od razu wpisujesz nową nazwę i zmieniasz tylko to, czym się różni.</li>
         <li>W karcie postaci (<b>🛡 broń i pancerz</b>) przy każdej broni jest <b>⧉</b> (kopia w karcie) i dla MG <b>📥</b> – zapis do katalogu. Broń zrobiona „na szybko” u jednego gracza trafia do bazy i potem tylko ją rozdajesz.</li>
         <li><b>z innej gry</b> – przenosi katalog z innej twojej kampanii; dochodzą tylko pozycje, których jeszcze nie masz.</li></ul>` },
+      { t: 'Zestawy – start drużyny jednym kliknięciem', img: 'zestaw', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Zaznacz w katalogu kilka pozycji (kwadracik przy nazwie). Nad listą pojawi się pasek:</p>
+        <ul><li><b>rozdaj zaznaczone</b> – wszystko naraz dla wybranych postaci;</li>
+        <li><b>zapisz jako zestaw</b> – nazwany zestaw, np. „Start drużyny – ulica” albo „Wyposażenie Solo”. Ustalasz liczbę sztuk każdej pozycji i cenę (domyślnie suma).</li></ul>
+        <p>Zestaw leży w katalogu w kategorii <b>Zestawy</b>. Rozdajesz go jak każdą pozycję (<b>rozdaj</b>), a gracz może go kupić. Broń trafia od razu do walki, pancerz do lokacji, reszta do ekwipunku. <b>⧉ na bazie tej</b> robi wariant zestawu, a <b>z innej gry</b> przenosi zestawy razem z ich zawartością.</p>` },
       { t: 'Świat, zgłoszenia, efekty', show: { tab: 'camp', sel: '#t-camp' }, h: `<ul><li>Wpis w <b>Świecie</b> możesz ukryć przed wybranymi drużynami.</li>
         <li>Zgłoszenia zmian od graczy czekają pod przyciskiem <b>„do zatwierdzenia”</b> w górnym pasku.</li>
         <li>W <b>Kampania → Efekty ekranu</b> ustawiasz zakłócenia, paski CRT i iskry; <b>Wyślij zakłócenie teraz</b> – np. gdy netrunner wpada w lód.</li></ul>` },

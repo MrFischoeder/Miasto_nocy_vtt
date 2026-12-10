@@ -594,7 +594,7 @@ function putStash(g, uid, mg, id, doc) {
   return { doc: { ...head, owner: old.owner, ownerLogin: old.ownerLogin, t: old.t, boxes } };
 }
 // katalog sprzętu i cyborgizacji: pisze MG, czytają wszyscy w grze (poza pozycjami ukrytymi)
-const CAT_CAP = 3000, CAT_KINDS = ['cyber', 'item', 'weapon', 'armor', 'drug', 'service'];
+const CAT_CAP = 3000, CAT_KINDS = ['cyber', 'item', 'weapon', 'armor', 'drug', 'service', 'kit'];
 function cleanCat(d, g) {
   const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
   const o = { n: str(d.n, 120) || 'Pozycja', cat: str(d.cat, 60) || 'Inne', fam: str(d.fam, 120), price: n(d.price, 0, 1e9), unit: str(d.unit, 20),
@@ -614,6 +614,8 @@ function cleanCat(d, g) {
     for (const k of Object.keys(c)) if (!c[k]) delete c[k];
     if (Object.keys(c).length) o.cm = c;
   }
+  // zestaw: lista pozycji katalogu z liczbą sztuk (np. start drużyny)
+  if (o.kind === 'kit') o.kit = (Array.isArray(d.kit) ? d.kit : []).filter(x => x && ID.test(String(x.id))).slice(0, 40).map(x => ({ id: String(x.id), q: n(x.q, 1, 20) }));
   if (d.ar && typeof d.ar === 'object') o.ar = { h: n(d.ar.h, 0, 10), t: n(d.ar.t, 0, 10), a: n(d.ar.a, 0, 10), l: n(d.ar.l, 0, 10) };
   if (d.fx && typeof d.fx === 'object') {
     // działanie dragów i leków: czasy w sekundach gry, modyfikatory w poziomach kości
@@ -1197,11 +1199,16 @@ function handle(ws, m) {
       const f = db.games[m.from];
       if (!f || f.gm !== uid || f.id === g.id || f.demo) return fail(ws, 'Możesz przenieść katalog tylko z innej gry, którą prowadzisz.');
       const store = g.colls.cat ??= {}, have = new Set(Object.values(store).map(v => v.cat + '|' + v.n));
+      // stare id → id w tej grze (zestawy wskazują pozycje po id)
+      const idOf = new Map(Object.entries(store).map(([k, v]) => [v.cat + '|' + v.n, k])), map = {};
       let added = 0;
-      for (const d of Object.values(f.colls.cat || {})) {
-        if (have.has(d.cat + '|' + d.n)) continue;
+      const src = Object.entries(f.colls.cat || {}).sort(([, a], [, b]) => (a.kind === 'kit') - (b.kind === 'kit'));
+      for (const [oid, d] of src) {
+        const key = d.cat + '|' + d.n;
+        if (idOf.has(key)) { map[oid] = idOf.get(key); continue; }
         if (Object.keys(store).length >= CAT_CAP) break;
-        store[rid()] = cleanCat(d, g); have.add(d.cat + '|' + d.n); added++;
+        const nid = rid(), doc = d.kind === 'kit' ? { ...d, kit: (d.kit || []).filter(k => map[k.id]).map(k => ({ ...k, id: map[k.id] })) } : d;
+        store[nid] = cleanCat(doc, g); idOf.set(key, nid); map[oid] = nid; added++;
       }
       save(); resnapGame(g);
       return send(ws, { op: 'catDone', added, total: Object.keys(store).length });

@@ -230,12 +230,16 @@ function client(cookie, q = '') {
   gm.send({ op: 'gameCreate', name: 'Druga' });
   await gm.wait(() => gm.msgs.filter(m => m.op === 'created').length === 2, 'druga gra MG');
   const game2 = gm.msgs.filter(m => m.op === 'created')[1].game;
-  gm.send({ op: 'catBulk', game: game2, docs: { x1: { n: 'Kastet testowy', cat: 'Broń', kind: 'weapon', w: { k: 'melee', d: 2, c: 3 } }, x2: { n: 'Apteczka', cat: 'Sprzęt' } } });
+  gm.send({ op: 'catBulk', game: game2, docs: { x1: { n: 'Kastet testowy', cat: 'Broń', kind: 'weapon', w: { k: 'melee', d: 2, c: 3 } }, x2: { n: 'Apteczka', cat: 'Sprzęt' }, x3: { n: 'Start testowy', cat: 'Zestawy', kind: 'kit', kit: [{ id: 'x1', q: 2 }, { id: 'x2', q: 99 }, { id: '../zly', q: 1 }] } } });
   await gm.wait(() => gm.msgs.filter(m => m.op === 'catDone').length >= 3, 'katalog drugiej gry');
   const apt = () => Object.values(p1.cache.cat).filter(e => e.n === 'Apteczka' && e.cat === 'Sprzęt').length, apt0 = apt();
   gm.send({ op: 'catFrom', game: gameId, from: game2 });
   await p1.wait(() => Object.values(p1.cache.cat || {}).some(e => e.n === 'Kastet testowy' && e.w?.d === 2), 'katalog z innej gry');
   assert.strictEqual(apt(), apt0, 'katalog z innej gry nie dubluje pozycji');
+  await p1.wait(() => Object.values(p1.cache.cat).some(e => e.kind === 'kit'), 'zestaw z innej gry');
+  { const C = p1.cache.cat, kit = Object.values(C).find(e => e.kind === 'kit'), ks = Object.entries(C).find(([, e]) => e.n === 'Kastet testowy')[0];
+    assert.deepStrictEqual(kit.kit.map(k => [C[k.id]?.n, k.q]), [['Kastet testowy', 2], ['Apteczka', 20]], 'zestaw wskazuje pozycje tej gry, liczba sztuk ograniczona');
+    assert.ok(kit.kit.some(k => k.id === ks), 'id kastetu przemapowane'); }
   const nf = p1.msgs.filter(m => m.op === 'err').length;
   p1.send({ op: 'catFrom', game: gameId, from: game2 });
   await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > nf, 'gracz nie przenosi katalogu');

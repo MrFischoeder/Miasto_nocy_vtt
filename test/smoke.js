@@ -240,31 +240,31 @@ function client(cookie, q = '') {
   { const C = p1.cache.cat, kit = Object.values(C).find(e => e.kind === 'kit'), ks = Object.entries(C).find(([, e]) => e.n === 'Kastet testowy')[0];
     assert.deepStrictEqual(kit.kit.map(k => [C[k.id]?.n, k.q]), [['Kastet testowy', 2], ['Apteczka', 20]], 'zestaw wskazuje pozycje tej gry, liczba sztuk ograniczona');
     assert.ok(kit.kit.some(k => k.id === ks), 'id kastetu przemapowane'); }
-  // baza sprzętu MG: zmiana w jednej grze trafia do bazy, nowa gra startuje z bazą, „do wszystkich” nadpisuje wszędzie
+  // wspólna baza MG: pozycje są z założenia wspólne dla wszystkich jego kampanii, wyjątek – „tylko ta kampania”
   gm.send({ op: 'put', coll: 'cat', id: 'lb1', doc: { n: 'Rewolwer z bazy', cat: 'Broń', kind: 'weapon', price: 777, w: { k: 'gun', d: 3, c: 4 } } });
   await p1.wait(() => p1.cache.cat?.lb1, 'pozycja w katalogu');
   gm.send({ op: 'gameCreate', name: 'Trzecia' });
   await gm.wait(() => gm.msgs.filter(m => m.op === 'created').length === 3, 'trzecia gra');
   const game3 = gm.msgs.filter(m => m.op === 'created')[2].game;
   gm.send({ op: 'open', game: game3 });
-  await gm.wait(() => gm.game?.id === game3 && Object.values(gm.cache.cat || {}).some(e => e.n === 'Rewolwer z bazy' && e.price === 777), 'nowa gra startuje z bazą MG');
+  await gm.wait(() => gm.game?.id === game3 && Object.values(gm.cache.cat || {}).some(e => e.n === 'Rewolwer z bazy' && e.price === 777), 'nowa gra startuje ze wspólną bazą');
   const g3id = Object.entries(gm.cache.cat).find(([, e]) => e.n === 'Rewolwer z bazy')[0];
   gm.send({ op: 'put', coll: 'cat', id: g3id, doc: { ...gm.cache.cat[g3id], price: 999, hid: true } });
-  await gm.wait(() => gm.cache.cat[g3id]?.price === 999, 'zmiana w trzeciej grze');
-  assert.strictEqual(p1.cache.cat.lb1.price, 777, 'zwykła zmiana nie rusza innych kampanii');
-  gm.send({ op: 'libPush', game: game3, id: g3id });
-  await p1.wait(() => p1.cache.cat?.lb1?.price === 999, 'do wszystkich kampanii');
+  await p1.wait(() => p1.cache.cat?.lb1?.price === 999, 'zmiana w jednej kampanii jest we wszystkich');
   assert.ok(!p1.cache.cat.lb1.hid, 'ukrycie zostaje w każdej grze swoje');
+  gm.send({ op: 'put', coll: 'cat', id: 'loc1', doc: { n: 'Pamiątka z Trzeciej', cat: 'Sprzęt', price: 5, loc: true } });
+  await gm.wait(() => gm.cache.cat.loc1?.loc === true, 'pozycja tylko tej kampanii');
+  gm.send({ op: 'put', coll: 'cat', id: 'sp1', doc: { n: 'Wspólny granat', cat: 'Broń', price: 50 } });
+  await p1.wait(() => Object.values(p1.cache.cat).some(e => e.n === 'Wspólny granat'), 'nowa pozycja trafia do wszystkich kampanii');
+  assert.ok(!Object.values(p1.cache.cat).some(e => e.n === 'Pamiątka z Trzeciej'), '„tylko ta kampania” nie wychodzi poza swoją grę');
+  gm.send({ op: 'del', coll: 'cat', id: g3id });
+  await p1.wait(() => !p1.cache.cat?.lb1, 'usunięcie wspólnej pozycji – we wszystkich kampaniach');
+  gm.send({ op: 'libList', game: game3 });
+  await gm.wait(() => gm.msgs.some(m => m.op === 'lib'), 'lista bazy');
+  const lib = gm.msgs.filter(m => m.op === 'lib').pop().items;
+  assert.ok(!lib.some(e => e.n === 'Rewolwer z bazy' || e.n === 'Pamiątka z Trzeciej') && lib.some(e => e.n === 'Wspólny granat'), 'baza: bez usuniętej i bez lokalnej');
   gm.send({ op: 'open', game: gameId });
   await gm.wait(() => gm.game?.id === gameId, 'powrót do gry');
-  gm.send({ op: 'libList', game: gameId });
-  await gm.wait(() => gm.msgs.some(m => m.op === 'lib'), 'lista bazy');
-  const lib = gm.msgs.filter(m => m.op === 'lib').pop().items, lr = lib.find(e => e.n === 'Rewolwer z bazy');
-  assert.ok(lr && lr.price === 999, 'baza ma ostatnią wersję');
-  gm.send({ op: 'del', coll: 'cat', id: 'lb1' });
-  await p1.wait(() => !p1.cache.cat?.lb1, 'usunięta z gry');
-  gm.send({ op: 'libPull', game: gameId });
-  await gm.wait(() => Object.values(gm.cache.cat).some(e => e.n === 'Rewolwer z bazy' && e.hid), 'dociągnięta z bazy (ukryta, bo ostatnio była ukryta)');
   const nl = p1.msgs.filter(m => m.op === 'err').length;
   p1.send({ op: 'libList', game: gameId });
   await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > nl, 'gracz nie widzi bazy MG');

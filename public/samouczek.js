@@ -12,13 +12,13 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
-    { id: '2026-12-10-baza-mg', date: '2026-12-10', who: 'mg', t: 'Moja baza sprzętu – wspólna dla wszystkich kampanii', show: { tab: 'ks', sel: '[data-go=cat]' },
-      h: `<p>Broń i sprzęt wpisujesz raz – i masz je w każdej kampanii:</p>
-        <ul><li>wszystko, co dodasz albo poprawisz w katalogu, trafia samo do <b>twojej bazy</b>;</li>
+    { id: '2026-12-10-baza-wspolna', date: '2026-12-10', who: 'mg', t: 'Jedna baza sprzętu dla wszystkich twoich kampanii', show: { tab: 'ks', sel: '[data-go=cat]' },
+      h: `<p>Katalog jest teraz <b>wspólny dla wszystkich kampanii, które prowadzisz</b>:</p>
+        <ul><li>dodajesz, poprawiasz albo usuwasz pozycję w jednej grze – to samo dzieje się we wszystkich twoich grach;</li>
         <li>nowa kampania startuje z całą bazą;</li>
-        <li><b>moja baza</b> w katalogu – dociągnij brakujące do starszej kampanii albo zapisz do bazy jej cały katalog;</li>
-        <li><b>⇪ do wszystkich kampanii</b> – zmiana jednej pozycji wszędzie naraz.</li></ul>
-        <p>Każda kampania nadal może mieć swoje ceny i swoje ukryte rzeczy.</p>` },
+        <li>wyjątek: pozycja z zaznaczonym <b>„tylko ta kampania”</b> (w edycji) – nietypowa rzecz, która zostaje w swojej grze;</li>
+        <li>ukrycie przed graczami ustawiasz osobno w każdej kampanii.</li></ul>
+        <p>Katalogi twoich dotychczasowych kampanii zostały połączone w jedną bazę – brakujące pozycje doszły wszędzie.</p>` },
     { id: '2026-12-10-zestawy', date: '2026-12-10', who: 'mg', t: 'Zestawy startowe dla drużyny', show: { tab: 'ks', sel: '[data-go=cat]' },
       h: `<p>W katalogu zaznaczasz kilka pozycji i <b>rozdajesz je razem</b> albo <b>zapisujesz jako zestaw</b> (np. „Start drużyny – ulica”) z liczbą sztuk i ceną.</p>
         <p>Zestaw rozdajesz kilku postaciom jednym kliknięciem – broń od razu w walce, pancerz na lokacjach, reszta w ekwipunku.</p>` },
@@ -27,7 +27,7 @@
         <ul><li><b>rozdaj</b> w katalogu – jedna pozycja dla kilku postaci naraz;</li>
         <li><b>⧉ na bazie tej</b> – wariant istniejącej broni, zmieniasz tylko nazwę i różnice;</li>
         <li><b>📥</b> w edytorze broni na karcie – broń z karty trafia do katalogu gry, <b>⧉</b> robi jej kopię w karcie;</li>
-        <li><b>z innej gry</b> – katalog z innej twojej kampanii, bez dublowania.</li></ul>` },
+      </ul>` },
     { id: '2026-12-10-generator-npc', date: '2026-12-10', who: 'mg', t: 'Generator NPC: imiona, wygląd, wszczepy', show: { tab: 'adv', sel: '#nGen' },
       h: `<p>Kreator NPC ma <b>generator</b>. Wybierz frakcję (Yakuza, Triada, Bractwo, kartel, korporacja…) albo pochodzenie i styl, a potem kliknij <b>🎲 Wszystko</b>. Generator dobierze:</p>
         <ul><li>imię pasujące do pochodzenia, czasem z ksywą albo mieszane;</li>
@@ -234,16 +234,15 @@
         <ul><li><b>rozdaj</b> przy pozycji katalogu – zaznaczasz kilka postaci naraz, za darmo albo z odjęciem ceny z kasy.</li>
         <li><b>⧉ na bazie tej</b> – nowa pozycja jako kopia istniejącej; od razu wpisujesz nową nazwę i zmieniasz tylko to, czym się różni.</li>
         <li>W karcie postaci (<b>🛡 broń i pancerz</b>) przy każdej broni jest <b>⧉</b> (kopia w karcie) i dla MG <b>📥</b> – zapis do katalogu. Broń zrobiona „na szybko” u jednego gracza trafia do bazy i potem tylko ją rozdajesz.</li>
-        <li><b>z innej gry</b> – przenosi katalog z innej twojej kampanii; dochodzą tylko pozycje, których jeszcze nie masz.</li></ul>` },
-      { t: 'Moja baza sprzętu – wspólna dla kampanii', img: 'baza', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Każdy MG ma <b>swoją bazę sprzętu</b>, wspólną dla wszystkich jego kampanii. Wszystko, co dodasz albo poprawisz w katalogu dowolnej gry (także 📥 z karty, zestawy i importy), samo do niej trafia.</p>
-        <ul><li><b>Nowa kampania</b> startuje od razu z całą twoją bazą.</li>
-        <li><b>moja baza</b> w katalogu: <i>dociągnij do tej gry brakujące</i> (ceny i ukrycie tego, co już jest, zostają bez zmian), <i>zapisz cały katalog tej gry do bazy</i> (np. starszej kampanii) i usuwanie pozycji z bazy. Pozycje oznaczone ✚ są w bazie, a w tej grze ich jeszcze nie ma.</li>
-        <li><b>⇪ do wszystkich kampanii</b> przy pozycji – ta sama cena, statystyki i opis we wszystkich twoich grach. Ukrycie przed graczami zostaje w każdej grze swoje.</li></ul>
-        <p>Zwykła zmiana w jednej kampanii nie rusza pozostałych – każda może mieć swoje ceny.</p>` },
+      </ul>` },
+      { t: 'Wspólna baza sprzętu – jedna dla wszystkich kampanii', img: 'baza', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Katalog jest <b>jeden dla wszystkich kampanii, które prowadzisz</b>. Dodanie, zmiana i usunięcie pozycji w jednej grze (także 📥 z karty, zestawy i importy) dzieje się we wszystkich twoich grach. Nowa kampania startuje z całą bazą.</p>
+        <ul><li><b>Tylko ta kampania</b> – zaznacz w edycji pozycji, jeśli to coś nietypowego dla jednej kampanii. Taka pozycja ma znaczek w katalogu i nigdzie nie wychodzi.</li>
+        <li><b>Ukryj przed graczami</b> działa osobno w każdej kampanii – w jednej broń może być już dostępna, w innej jeszcze tajna.</li>
+        <li>Przycisk <b>wspólna baza</b> pokazuje całą bazę: możesz dociągnąć do tej gry brakujące pozycje (✚) albo usunąć coś z samej bazy.</li></ul>` },
       { t: 'Zestawy – start drużyny jednym kliknięciem', img: 'zestaw', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Zaznacz w katalogu kilka pozycji (kwadracik przy nazwie). Nad listą pojawi się pasek:</p>
         <ul><li><b>rozdaj zaznaczone</b> – wszystko naraz dla wybranych postaci;</li>
         <li><b>zapisz jako zestaw</b> – nazwany zestaw, np. „Start drużyny – ulica” albo „Wyposażenie Solo”. Ustalasz liczbę sztuk każdej pozycji i cenę (domyślnie suma).</li></ul>
-        <p>Zestaw leży w katalogu w kategorii <b>Zestawy</b>. Rozdajesz go jak każdą pozycję (<b>rozdaj</b>), a gracz może go kupić. Broń trafia od razu do walki, pancerz do lokacji, reszta do ekwipunku. <b>⧉ na bazie tej</b> robi wariant zestawu, a <b>z innej gry</b> przenosi zestawy razem z ich zawartością.</p>` },
+        <p>Zestaw leży w katalogu w kategorii <b>Zestawy</b>. Rozdajesz go jak każdą pozycję (<b>rozdaj</b>), a gracz może go kupić. Broń trafia od razu do walki, pancerz do lokacji, reszta do ekwipunku. <b>⧉ na bazie tej</b> robi wariant zestawu. Zestaw, jak wszystko w katalogu, jest we wszystkich twoich kampaniach.</p>` },
       { t: 'Świat, zgłoszenia, efekty', show: { tab: 'camp', sel: '#t-camp' }, h: `<ul><li>Wpis w <b>Świecie</b> możesz ukryć przed wybranymi drużynami.</li>
         <li>Zgłoszenia zmian od graczy czekają pod przyciskiem <b>„do zatwierdzenia”</b> w górnym pasku.</li>
         <li>W <b>Kampania → Efekty ekranu</b> ustawiasz zakłócenia, paski CRT i iskry; <b>Wyślij zakłócenie teraz</b> – np. gdy netrunner wpada w lód.</li></ul>` },

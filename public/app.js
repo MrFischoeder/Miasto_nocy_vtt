@@ -824,7 +824,7 @@ function renderCat(){if(!$('#t-cat'))return;
  const row=e=>{const id=esc(e.id),w=e.w,ar=e.ar,poor=c&&(+c.cash||0)<(+e.price||0);
   return`<div class="kit ${e.hid?'khid':''}"><div class="kh">${GM&&e.kind!=='kit'?`<input type="checkbox" class="ksel" style="width:auto;min-height:0;margin:0 6px 0 0" data-ksel="${id}" ${ksel.has(e.id)?'checked':''} title="Zaznacz – do rozdania razem albo do zestawu">`:''}<b>${esc(e.n)}</b><span class="kp ${poor?'bad':''}">${fmtE(e)}</span>
   <span class="chip">${esc(KIND[e.kind]||e.kind)}</span>${e.where?`<span class="chip">${esc(e.where)}</span>`:''}${e.cp?`<span class="chip warn" title="punkty cyberpsychozy">cbrps ${esc(e.cp)}</span>`:''}
-  ${e.slots?`<span class="chip" title="zajmuje gniazd">gn. ${esc(e.slots)}</span>`:''}${e.sl?`<span class="chip" title="gniazda na modyfikacje">+${esc(e.sl)} gniazd</span>`:''}${e.hid?'<span class="chip bad">ukryte</span>':''}</div>
+  ${e.slots?`<span class="chip" title="zajmuje gniazd">gn. ${esc(e.slots)}</span>`:''}${e.sl?`<span class="chip" title="gniazda na modyfikacje">+${esc(e.sl)} gniazd</span>`:''}${e.hid?'<span class="chip bad">ukryte</span>':''}${GM&&e.loc?'<span class="chip warn" title="Nie trafia do innych twoich kampanii">tylko ta kampania</span>':''}</div>
   ${w?`<div class="kw">${esc(WK[w.k]||'')}: obr. ${esc(w.d)}, kryt. ${esc(w.c)}${w.am?`, mod. panc. ${w.am>0?'+':''}${esc(w.am)}`:''}${w.k!=='melee'&&w.r?`, zasięg ${esc(w.r)}`:''}${w.rof?`, szybkostr. ${esc(w.rof)}`:''}${w.mag?`, magazynek ${esc(w.mag)}`:''}${w.k==='gun'&&w.rel?`, niezawodność ${esc(w.rel)}`:''}${w.wt?`, ${esc(kg(+w.wt))}`:''}${w.smart?', smart':''}</div>`:''}
   ${e.kind==='kit'?`<div class="kw">zawiera: ${esc(kitTxt(e))||'<i>pusty – edytuj</i>'}</div>`:''}
   ${e.kind==='cyber'&&cmTxt(e.cm||parseCM(e.eff))?`<div class="kw">W walce liczone samo: ${esc(cmTxt(e.cm||parseCM(e.eff)))}</div>`:''}
@@ -833,7 +833,7 @@ function renderCat(){if(!$('#t-cat'))return;
   ${e.desc&&e.kind!=='cyber'||e.desc&&!e.fam?`<details><summary class="mut">opis</summary><div class="kdesc">${esc(e.desc)}</div></details>`:''}
   <div class="tools"><button class="sm pri" data-kb="${id}" ${c?'':'disabled'} title="Odejmuje cenę z kasy postaci">kup</button><button class="sm" data-ka="${id}" ${c?'':'disabled'}>dodaj bez płacenia</button>
   <button class="sm" data-kt="${id}" ${c&&TEAM?'':'disabled'} title="Test dostępności: Umysł + Wiedza, próg z ceny">szukaj u dilera</button>
-  ${GM?`<button class="sm" data-ke="${id}">edytuj</button><button class="sm" data-kg="${id}" title="Dopisz tę pozycję kilku postaciom naraz">rozdaj</button><button class="sm" data-kw="${id}" title="Ta pozycja w tej postaci we wszystkich twoich kampaniach">⇪ do wszystkich kampanii</button><button class="sm" data-kc="${id}" title="Nowa pozycja na bazie tej – zmieniasz tylko nazwę i to, co się różni">⧉ na bazie tej</button><button class="sm" data-kh="${id}">${e.hid?'pokaż graczom':'ukryj'}</button><button class="sm" data-kd="${id}">usuń</button>`:''}</div></div>`};
+  ${GM?`<button class="sm" data-ke="${id}">edytuj</button><button class="sm" data-kg="${id}" title="Dopisz tę pozycję kilku postaciom naraz">rozdaj</button><button class="sm" data-kc="${id}" title="Nowa pozycja na bazie tej – zmieniasz tylko nazwę i to, co się różni">⧉ na bazie tej</button><button class="sm" data-kh="${id}">${e.hid?'pokaż graczom':'ukryj'}</button><button class="sm" data-kd="${id}">usuń</button>`:''}</div></div>`};
  let h='',lc=null,lf=null;const grp=!so;
  for(const e of l){if(grp&&e.cat!==lc){if(lc!==null)h+='</div>';lc=e.cat;lf=null;h+=`<h3 class="kcat">${esc(e.cat||'Inne')}</h3><div>`}
   if(grp&&e.fam&&e.fam!==lf){lf=e.fam;const fd=l.find(x=>x.fam===e.fam&&x.cat===e.cat&&x.desc)?.desc;h+=`<h4 class="kfam">${esc(e.fam)}</h4>${fd?`<details class="kfd"><summary class="mut">opis rodziny</summary><div class="kdesc">${esc(fd)}</div></details>`:''}`}
@@ -883,10 +883,12 @@ function editCat(e,copy){if(e?.kind==='kit'){const o=clone(e);if(copy)o.n+=' (ko
    .map(([k,l,v])=>`<label>${l}<input data-cf="${k}" value="${esc(v??'')}"></label>`).join('')}</div>
   ${[['purge','przerywa działanie wszystkich dragów i zjazdy (+1 stres)'],['nw','znosi głód (objawy odstawienia)'],['ther','kuracja – test CUF raz dziennie odzyskuje punkt'],['dep','po odstawieniu kara (głód stale, bez poziomów)']].map(([k,l])=>`<label class="ck"><input type="checkbox" data-cf="${k}" ${fx[k]?'checked':''}> ${l}</label>`).join('')}</details>
   <label>Ilustracja w Księdze (z plików MG; wystarczy przy jednej pozycji rodziny)<select data-ce="img">${fileOpts(o.img)}</select></label>
-  <label class="ck"><input type="checkbox" data-ce="hid" ${o.hid?'checked':''}> ukryj przed graczami</label></div>`;
+  <label class="ck"><input type="checkbox" data-ce="hid" ${o.hid?'checked':''}> ukryj przed graczami (w tej kampanii)</label>
+  <label class="ck"><input type="checkbox" data-ce="loc" ${o.loc?'checked':''}> tylko ta kampania – pozycja nietypowa, nie trafia do innych twoich gier</label>
+  <p class="mut">Bez tego zaznaczenia pozycja jest wspólna: zmiana zapisze się we wszystkich twoich kampaniach.</p></div>`;
  dlg.returnValue='';dlg.showModal();if(copy){const ni=$('#dlgB [data-ce="n"]');ni.focus();ni.select()}dlg.onclose=()=>{if(dlg.returnValue!=='ok')return;const g=k=>$(`#dlgB [data-ce="${k}"]`);
   const d={n:g('n').value.trim()||'Pozycja',cat:g('cat').value.trim()||'Inne',fam:g('fam').value.trim(),kind:g('kind').value,price:+g('price').value||0,unit:g('unit').value.trim(),where:g('where').value.trim(),
-   cp:+g('cp').value||0,slots:+g('slots').value||0,sl:+g('sl').value||0,req:g('req').value.trim(),eff:g('eff').value.trim(),desc:g('desc').value.trim(),hid:g('hid').checked,img:g('img').value};
+   cp:+g('cp').value||0,slots:+g('slots').value||0,sl:+g('sl').value||0,req:g('req').value.trim(),eff:g('eff').value.trim(),desc:g('desc').value.trim(),hid:g('hid').checked,img:g('img').value,...(g('loc').checked?{loc:true}:{})};
   if(g('hasw').checked){d.w=Object.fromEntries($$('#dlgB [data-cw]').map(i=>[i.dataset.cw,i.type==='checkbox'?(i.checked?1:0):i.dataset.cw==='k'?i.value:+i.value||0]));if(!d.w.smart)delete d.w.smart}
   {const cm={};for(const i of $$('#dlgB [data-cm]')){const k=i.dataset.cm;if(k==='attr'){const at={};for(const p of i.value.split(/[,;]/)){const m=p.trim().toLowerCase().replace(/−/g,'-').match(/^(\S+)\s*([+-])\s*(\d)/);
      const a=m&&(CMA[m[1]]||Object.keys(ATTR).find(x=>ATTR[x].toLowerCase()===m[1]));if(a)at[a]=(m[2]==='-'?-1:1)*Math.min(2,+m[3])}if(Object.keys(at).length)cm.attr=at}else if(+i.value)cm[k]=Math.max(0,Math.min(2,+i.value))}
@@ -912,13 +914,14 @@ function kitEdit(o,isNew){const l=(o.kit||[]).map(k=>({...k,e:catl.find(x=>x.id=
   <label>Opis<textarea data-kt="desc" rows="2">${esc(o.desc||'')}</textarea></label>
   <h4>Zawartość <span class="mut">(0 sztuk = usuń z zestawu)</span></h4>
   <table class="gtab">${l.map((x,j)=>`<tr><td><input type="number" min="0" max="20" data-kq="${j}" value="${x.q}" style="width:58px"></td><td>${esc(x.e.n)}</td><td class="mut">${esc(KIND[x.e.kind]||'')} · ${fmtE(x.e)}</td></tr>`).join('')||'<tr><td class="mut">Pusty – zaznacz pozycje w katalogu i zapisz jako zestaw.</td></tr>'}</table>
-  <label class="ck"><input type="checkbox" data-kt="hid" ${o.hid?'checked':''}> ukryj przed graczami</label></div>`;
+  <label class="ck"><input type="checkbox" data-kt="hid" ${o.hid?'checked':''}> ukryj przed graczami (w tej kampanii)</label>
+  <label class="ck"><input type="checkbox" data-kt="loc" ${o.loc?'checked':''}> tylko ta kampania – nie trafia do innych twoich gier</label></div>`;
  const g=k=>$(`#dlgB [data-kt="${k}"]`),cur=()=>l.map((x,j)=>({...x,q:Math.max(0,Math.min(20,+$(`#dlgB [data-kq="${j}"]`).value||0))})).filter(x=>x.q);
  let auto=o.price===undefined||+o.price===kitPrice(l);
  const sum=e=>{if(e?.target===g('price'))auto=false;const t=kitPrice(cur());if(auto&&e)g('price').value=t;g('sum').textContent=`suma pozycji: ${t.toLocaleString('pl')} e$${auto?'':' (cena wpisana ręcznie)'}`};sum();$('#dlgB').oninput=sum;
  dlg.returnValue='';dlg.showModal();g('n').focus();g('n').select();
  return new Promise(r=>dlg.onclose=()=>{$('#dlgB').oninput=null;if(dlg.returnValue!=='ok')return r(null);
-  const d={n:g('n').value.trim()||'Zestaw',cat:g('cat').value.trim()||'Zestawy',kind:'kit',price:Math.max(0,+g('price').value||0),desc:g('desc').value.trim(),hid:g('hid').checked,kit:cur().map(x=>({id:x.id,q:x.q}))};
+  const d={n:g('n').value.trim()||'Zestaw',cat:g('cat').value.trim()||'Zestawy',kind:'kit',price:Math.max(0,+g('price').value||0),desc:g('desc').value.trim(),hid:g('hid').checked,...(g('loc').checked?{loc:true}:{}),kit:cur().map(x=>({id:x.id,q:x.q}))};
   S.put('cat/'+(isNew||!o.id?rid():o.id),d);r(d)})}
 // broń z karty postaci do katalogu gry (raz wpisana, potem tylko się ją rozdaje)
 function weaponToCat(w){const ex=catl.find(e=>e.w&&e.n===w.n);
@@ -953,14 +956,11 @@ $('#kPack').onclick=async()=>{let idx;try{idx=await(await fetch('/katalog/index.
  toast(`Wczytuję pakiet: ${l.length} pozycji…`)};
 $('#kLib').onclick=()=>send({op:'libList',game:GAME?.id});
 async function libDlg(items){const n=items.length,inGame=new Set(catl.map(e=>(e.cat||'Inne')+'|'+e.n)),miss=items.filter(e=>!inGame.has((e.cat||'Inne')+'|'+e.n));
- const r=await form(`Moja baza sprzętu – ${n} pozycji`,[['act',`Wspólna dla wszystkich twoich kampanii; wszystko, co dodasz albo poprawisz w katalogu, trafia tu samo. Brakuje tu: ${miss.length}.`,miss.length?'pull':'none','select',
-   [['none','— tylko przejrzyj albo usuń zaznaczone —'],['pull',`dociągnij do tej gry brakujące (${miss.length})`],['save','zapisz cały katalog tej gry do bazy']]],
-  ['del','Usuń z bazy (w kampaniach zostają)','','checks',items.slice().sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','pl')||a.n.localeCompare(b.n,'pl')).map(e=>[e.id,`${e.n} · ${e.cat}${inGame.has((e.cat||'Inne')+'|'+e.n)?'':' ✚'}`])]]);
+ const r=await form(`Wspólna baza sprzętu – ${n} pozycji`,[['act',`Jedna baza dla wszystkich twoich kampanii – dodanie, zmiana i usunięcie pozycji w katalogu dzieje się wszędzie. Wyjątek: pozycje „tylko ta kampania”. Brakuje w tej grze: ${miss.length}.`,miss.length?'pull':'none','select',
+   [['none','— tylko przejrzyj albo usuń zaznaczone —'],['pull',`dociągnij do tej gry brakujące (${miss.length})`]]],
+  ['del','Usuń z bazy (w kampaniach zostają jako ich własne)','','checks',items.slice().sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','pl')||a.n.localeCompare(b.n,'pl')).map(e=>[e.id,`${e.n} · ${e.cat}${inGame.has((e.cat||'Inne')+'|'+e.n)?'':' ✚'}`])]]);
  if(!r)return;if(r.act==='pull')send({op:'libPull',game:GAME?.id});if(r.act==='save')send({op:'libSaveAll',game:GAME?.id});
- if(r.del.length&&await ask('Usunąć z bazy?',`${r.del.length} pozycji zniknie z twojej bazy. W kampaniach, które już je mają, zostaną.`))send({op:'libDel',game:GAME?.id,ids:r.del})}
-$('#kFrom').onclick=async()=>{const gl=games.filter(g=>g.gm&&g.id!==GAME?.id);if(!gl.length)return info('Brak innych gier','Nie prowadzisz innej gry, z której można przenieść katalog.');
- const r=await form('Katalog z innej gry',[['from','Z której gry','','select',gl.map(g=>[g.id,g.name])]]);if(!r)return;
- send({op:'catFrom',game:GAME?.id,from:r.from});toast('Przenoszę pozycje, których tu jeszcze nie ma…')};
+ if(r.del.length&&await ask('Usunąć z bazy?',`${r.del.length} pozycji zniknie ze wspólnej bazy. W kampaniach, które już je mają, zostaną jako „tylko ta kampania”.`))send({op:'libDel',game:GAME?.id,ids:r.del})}
 $('#kExp').onclick=()=>{const items=catl.map(({id,...e})=>e);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'miasto-nocy-katalog',v:1,items},null,1)],{type:'application/json'}));a.download=`katalog-${(GAME?.name||'gra').replace(/[^\wąćęłńóśźż-]+/gi,'_')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 $('#kStart').onclick=()=>{const have=new Set(catl.map(e=>e.cat+'|'+e.n));const l=STARTER.filter(e=>!have.has(e.cat+'|'+e.n));if(!l.length)return toast('Zestaw startowy już jest w katalogu.');catBulk(l);toast(`Dodaję ${l.length} pozycji zestawu startowego.`)};
 $('#kDelC').onclick=async()=>{const c=$('#kC').value;if(!c)return info('Wybierz kategorię','Najpierw wybierz kategorię w filtrze.');if(await ask('Usunąć kategorię?',`Wszystkie pozycje z „${esc(c)}” znikną z katalogu (postacie zachowają to, co już mają).`))send({op:'catBulk',game:GAME?.id,clearCat:c,docs:{}})};
@@ -971,10 +971,9 @@ $('#kSel').addEventListener('click',async ev=>{const a=ev.target.dataset.ks;if(!
  if(a==='kit'){if(await kitEdit({kit:l.map(x=>({id:x.e.id,q:1}))},true)){ksel.clear();renderCat()}}});
 $('#kL').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,get=id=>catl.find(x=>x.id===id);const c=catFor();
  if(d.kb)return addToChar(c,get(d.kb),true);if(d.ka)return addToChar(c,get(d.ka),false);if(d.kt)return catAvail(c,get(d.kt));
- if(d.kw){const e=get(d.kw);if(await ask('Wysłać do wszystkich kampanii?',`„${esc(e.n)}” będzie takie samo (ceny, statystyki, opis) we wszystkich grach, które prowadzisz. Ukrycie przed graczami zostanie w każdej grze swoje.`))send({op:'libPush',game:GAME?.id,id:e.id});return}
  if(d.ke)return editCat(get(d.ke));if(d.kc)return editCat(get(d.kc),true);if(d.kg)return giveMany(get(d.kg));
  if(d.kh){const e=get(d.kh);const{id,...r}=e;return S.put('cat/'+id,{...r,hid:!e.hid})}
- if(d.kd){const e=get(d.kd);if(await ask('Usunąć pozycję?',`„${esc(e.n)}” zniknie z katalogu.`))S.del('cat/'+e.id)}});
+ if(d.kd){const e=get(d.kd);if(await ask('Usunąć pozycję?',e.loc?`„${esc(e.n)}” zniknie z katalogu tej kampanii.`:`„${esc(e.n)}” zniknie z katalogu <b>we wszystkich twoich kampaniach</b> (to pozycja wspólna). Postacie zachowają to, co już mają.`))S.del('cat/'+e.id)}});
 
 /* ---------- Księga: katalog do czytania jak podręcznik ----------
    Ten sam katalog gry, ułożony w rozdziały (kategorie) i strony (rodziny), ze spisem treści i ilustracjami.

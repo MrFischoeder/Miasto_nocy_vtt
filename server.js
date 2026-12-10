@@ -685,13 +685,13 @@ function catalogPacks() {
   readDir(CATALOG_PACK_DIR, 'priv:');
   return out;
 }
-/* baza sprzętu MG – jego własna, wspólna dla wszystkich jego kampanii.
-   Każda zmiana katalogu w grze trafia do bazy; nowa gra startuje z bazą; „dociągnij” dodaje brakujące,
-   „wyślij do wszystkich” nadpisuje pozycję we wszystkich jego grach. Ukrycie przed graczami i ilustracja zostają w każdej grze swoje. */
+/* baza sprzętu MG – jedna, wspólna dla wszystkich jego kampanii. Każda pozycja katalogu jest z założenia wspólna:
+   dodanie, zmiana i usunięcie w jednej grze dzieje się we wszystkich grach MG. Wyjątek: pozycja „tylko ta kampania” (loc)
+   zostaje w swojej grze. Ukrycie przed graczami i ilustracja są w każdej grze swoje. */
 const ckey = d => (d.cat || 'Inne') + '|' + d.n;
 const libOf = uid => (db.users[uid].lib ??= {});
 function libSave(uid, g, gid) {
-  const d = g.colls.cat?.[gid]; if (!d || g.demo || !db.users[uid]) return null;
+  const d = g.colls.cat?.[gid]; if (!d || d.loc || g.demo || !db.users[uid]) return null;
   const lib = libOf(uid);
   let lid = d.lib && lib[d.lib] ? d.lib : Object.keys(lib).find(k => ckey(lib[k]) === ckey(d));
   if (!lid) { if (Object.keys(lib).length >= CAT_CAP) return null; lid = rid(); }
@@ -702,7 +702,7 @@ function libSave(uid, g, gid) {
 }
 function libPull(uid, g, only, over) {
   const lib = libOf(uid), store = g.colls.cat ??= {}, byLib = new Map(), byKey = new Map(), map = {};
-  for (const [k, v] of Object.entries(store)) { if (v.lib) byLib.set(v.lib, k); byKey.set(ckey(v), k); }
+  for (const [k, v] of Object.entries(store)) { if (v.lib && !v.loc) byLib.set(v.lib, k); byKey.set(ckey(v), k); }
   let ids = Object.keys(lib);
   if (only) { const s = new Set(only); for (const id of only) for (const k of lib[id]?.kit || []) s.add(k.id); ids = ids.filter(id => s.has(id)); }
   ids.sort((a, b) => (lib[a].kind === 'kit') - (lib[b].kind === 'kit'));
@@ -710,6 +710,7 @@ function libPull(uid, g, only, over) {
   for (const lid of ids) {
     const L = lib[lid], doc = L.kind === 'kit' ? { ...L, kit: (L.kit || []).filter(k => map[k.id]).map(k => ({ id: map[k.id], q: k.q })) } : L;
     let gid = byLib.get(lid) || byKey.get(ckey(L));
+    if (gid && store[gid].loc) continue; // ta gra ma własną pozycję o tej nazwie – nie ruszamy
     if (gid) {
       map[lid] = gid;
       if (over && (!only || only.includes(lid))) { const o = store[gid]; store[gid] = { ...cleanCat(doc, g), hid: !!o.hid, ...(o.img ? { img: o.img, ix: o.ix } : {}) }; upd++; }
@@ -719,6 +720,44 @@ function libPull(uid, g, only, over) {
     gid = rid(); store[gid] = { ...cleanCat(doc, g), lib: lid }; map[lid] = gid; byKey.set(ckey(L), gid); added++;
   }
   return { added, upd };
+}
+const gmGames = uid => Object.values(db.games).filter(x => x.gm === uid && !x.demo);
+// rozesłanie zmian pozycji wspólnych do pozostałych gier MG
+function libSpread(uid, g, lids) {
+  if (!lids.length) return;
+  for (const x of gmGames(uid)) if (x !== g) { libPull(uid, x, lids, true); resnapGame(x); }
+}
+function catShared(uid, g, id, doc, prev) {
+  if (g.demo) return;
+  if (doc) {
+    if (doc.loc) { delete doc.lib; return; }
+    const lid = libSave(uid, g, id); if (lid) libSpread(uid, g, [lid]);
+    return;
+  }
+  if (!prev || prev.loc) return;
+  const lib = libOf(uid), lid = prev.lib && lib[prev.lib] ? prev.lib : Object.keys(lib).find(k => ckey(lib[k]) === ckey(prev));
+  if (!lid) return;
+  delete lib[lid];
+  for (const d of Object.values(lib)) if (d.kit) d.kit = d.kit.filter(k => k.id !== lid);
+  for (const x of gmGames(uid)) if (x !== g) {
+    let ch = false;
+    for (const [k, v] of Object.entries(x.colls.cat || {})) if (!v.loc && (v.lib === lid || ckey(v) === ckey(prev))) { delete x.colls.cat[k]; ch = true; }
+    if (ch) resnapGame(x);
+  }
+}
+// jednorazowo: katalogi kampanii założonych przed wspólną bazą łączą się w jedną bazę MG (nowsza wersja pozycji wygrywa)
+function libMigrate() {
+  let n = 0;
+  for (const [uid, u] of Object.entries(db.users)) {
+    if (u.demo || u.libV) continue;
+    const gs = gmGames(uid); u.libV = 1; if (!gs.length) continue;
+    const all = gs.flatMap(g => Object.entries(g.colls.cat || {}).map(([id, d]) => ({ g, id, t: +d.t || 0, kit: d.kind === 'kit' })));
+    all.sort((a, b) => a.kit - b.kit || a.t - b.t);
+    for (const x of all) libSave(uid, x.g, x.id);
+    for (const g of gs) libPull(uid, g, null, false);
+    n++;
+  }
+  if (n) { console.log(`Wspólna baza sprzętu: połączono katalogi ${n} MG.`); save(); }
 }
 function seedCatalog(g, packs = catalogPacks()) {
   const done = g.catPacks ??= {}, store = g.colls.cat ??= {}, files = g.files ??= {};
@@ -1100,7 +1139,7 @@ function handle(ws, m) {
       if (!gm) return denied('Katalog edytuje MG.');
       const store = g.colls.cat ??= {};
       if (doc && !store[id] && Object.keys(store).length >= CAT_CAP) return fail(ws, 'Katalog jest pełny (3000 pozycji).');
-      if (doc) { const lid = store[id]?.lib; doc = cleanCat(doc, g); if (lid) doc.lib = lid; }
+      if (doc) { const lid = store[id]?.lib, loc = !!doc.loc; doc = cleanCat(doc, g); if (lid) doc.lib = lid; if (loc) doc.loc = true; }
     } else if (coll === 'stash') {
       if (!isMember(g, uid)) return fail(ws, 'Nie grasz w tej grze.');
       const r = putStash(g, uid, mg, id, doc);
@@ -1181,8 +1220,9 @@ function handle(ws, m) {
       }
     }
     const store = g.colls[coll] ??= {};
+    const prevCat = coll === 'cat' ? store[id] : null;
     if (doc) store[id] = doc; else delete store[id];
-    if (coll === 'cat' && doc && gm) libSave(uid, g, id);
+    if (coll === 'cat' && gm) catShared(uid, g, id, doc, prevCat);
     if (coll === 'groups' && !doc) {
       for (const k of ['toks', 'log', 'table', 'book', 'chat']) delete g.colls[`g/${id}/${k}`];
       unassign(c => c.game === g.id && c.group === id).forEach(lobbyFor);
@@ -1227,7 +1267,7 @@ function handle(ws, m) {
         if (!store[id] && Object.keys(store).length >= CAT_CAP) break;
         store[id] = cleanCat(d, g); added++;
       }
-      for (const [id] of docs) if (store[id]) libSave(uid, g, id);
+      libSpread(uid, g, docs.map(([id]) => store[id] && libSave(uid, g, id)).filter(Boolean));
       save(); resnapGame(g);
       return send(ws, { op: 'catDone', added, total: Object.keys(store).length });
     }
@@ -1274,10 +1314,13 @@ function handle(ws, m) {
     }
     case 'libDel': {
       const lib = libOf(uid); let n = 0;
-      for (const id of (Array.isArray(m.ids) ? m.ids : []).map(String)) if (lib[id]) { delete lib[id]; n++; }
+      const gone = (Array.isArray(m.ids) ? m.ids : []).map(String).filter(id => lib[id]), keys = new Set(gone.map(id => ckey(lib[id])));
+      for (const id of gone) { delete lib[id]; n++; }
       for (const d of Object.values(lib)) if (d.kit) d.kit = d.kit.filter(k => lib[k.id]);
+      // w kampaniach zostają jako ich własne – inaczej następna zmiana wróciłaby je do bazy
+      for (const x of gmGames(uid)) { let ch = false; for (const v of Object.values(x.colls.cat || {})) if (!v.loc && (gone.includes(v.lib) || keys.has(ckey(v)))) { v.loc = true; delete v.lib; ch = true; } if (ch) resnapGame(x); }
       save();
-      return send(ws, { op: 'libDone', msg: `Usunięto z bazy ${n} pozycji (w kampaniach zostają).` });
+      return send(ws, { op: 'libDone', msg: `Usunięto ze wspólnej bazy: ${n}. W kampaniach zostają jako „tylko ta kampania”.` });
     }
     case 'glitchNow':
       return toGame(g, { op: 'glitch', seed: crypto.randomInt(1e9), power: 2 });
@@ -1477,6 +1520,6 @@ setInterval(() => {
   }
 }, 30000).unref();
 
-{ const packs = catalogPacks(); for (const g of Object.values(db.games)) if (!g.demo) { seedCity(g); seedCatalog(g, packs); } }
+{ const packs = catalogPacks(); for (const g of Object.values(db.games)) if (!g.demo) { seedCity(g); seedCatalog(g, packs); } libMigrate(); }
 demoClean();
 server.listen(PORT, HOST, () => console.log(`Miasto Nocy VTT działa na http://${HOST}:${PORT}`));

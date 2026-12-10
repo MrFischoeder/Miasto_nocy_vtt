@@ -12,6 +12,9 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-10-strzal-z-karty', date: '2026-12-10', who: 'all', t: 'Strzał prosto z karty postaci', show: { tab: 'sheet', sel: '#sheet' },
+      h: `<p>Przy każdej broni w karcie jest przycisk <b>⚔</b>. Wybierasz cel i <b>rodzaj strzału</b> – pojedynczy, krótka seria, pełna seria albo ogień zaporowy – zaznaczasz okoliczności i klikasz <b>🎲 Strzelaj</b>.</p>
+        <p>Rzut od razu idzie w zakładce Walka ze wszystkimi modyfikatorami (zasięg, osłona, światło, wszczepy). Tam go zastosujesz albo sforsujesz.</p>` },
     { id: '2026-12-10-baza-wspolna', date: '2026-12-10', who: 'mg', t: 'Jedna baza sprzętu dla wszystkich twoich kampanii', show: { tab: 'ks', sel: '[data-go=cat]' },
       h: `<p>Katalog jest teraz <b>wspólny dla wszystkich kampanii, które prowadzisz</b>:</p>
         <ul><li>dodajesz, poprawiasz albo usuwasz pozycję w jednej grze – to samo dzieje się we wszystkich twoich grach;</li>
@@ -142,9 +145,14 @@
         <li><b>💥 trafienie</b> odejmuje pancerz trafionej strony; przy zerze wóz jest unieruchomiony. <b>🔧 naprawa</b> – Umysł + Technika, sukces oddaje punkt.</li></ul>` },
       { t: 'Broń, którą nosisz', img: 'bron', show: { tab: 'sheet', sel: '#sheet' }, h: `<p>Tabela <b>Broń</b> pokazuje wszystko, co postać ma przy sobie, i ile to waży („dźwigasz…”). Broń kupiona w Księdze trafia tu sama.</p>
         <ul><li>Kolumny: <b>obr.</b> (obrażenia), <b>kryt.</b> (próg rany krytycznej), zasięg w polach, szybkostrzelność (ile kości amunicji), amunicja w magazynku i zapasowe magazynki, <b>niezawodność</b> (kwadraciki) i waga.</li>
-        <li>Kliknij wiersz: zobaczysz <b>pulę ataku</b> z premiami wszczepów, opis broni i przyciski <b>✋ weź do ręki</b>, <b>⚔ atakuj</b> (przełącza do Walki z tą bronią), <b>↻ przeładuj</b>, <b>🔧 napraw</b>, <b>✏ zmień</b>.</li>
+        <li>Kliknij wiersz: zobaczysz <b>pulę ataku</b> z premiami wszczepów, opis broni i przyciski <b>✋ weź do ręki</b>, <b>⚔ atakuj</b>, <b>↻ przeładuj</b>, <b>🔧 napraw</b>, <b>✏ zmień</b>.</li>
         <li><b>Niezawodność</b> (broń palna): każda jedynka po forsowaniu strzału zabiera punkt. Przy 0 broń jest uszkodzona i nie strzela – naprawa to rzut Umysł + Technika, każdy sukces oddaje punkt. Dwie jedynki po forsowaniu zacinają broń; zacięcie usuwa wolna akcja (Refleks + Strzelanie).</li>
         <li><b>Wszczepy</b> w tabeli Cybernetyka pokazują, co dają w walce (np. „+1 strzelanie bronią smart”, „usuwa karę za półmrok”). Program dolicza to sam; odznacz wszczep, który jest wyłączony albo uszkodzony.</li></ul>` },
+      { t: 'Strzał prosto z karty', img: ['strzal', 'strzal-wynik'], show: { tab: 'sheet', sel: '#sheet' }, h: `<p>Przy każdej broni w tabeli jest przycisk <b>⚔</b>. Kliknij go, a otworzy się okno strzału:</p>
+        <ul><li><b>Cel</b> – najpierw wrogowie, najbliżsi na górze (z odległością w polach).</li>
+        <li><b>Rodzaj strzału</b> (broń palna): <b>pojedynczy</b> (bez kości amunicji, 1 nabój), <b>krótka seria</b> (połowa szybkostrzelności w k6 amunicji), <b>pełna seria</b> (cała szybkostrzelność) i <b>ogień zaporowy</b> (pełna seria, a szóstki amunicji trafiają też innych w polu celu). Przy każdym widać, ile mniej więcej naboi zejdzie.</li>
+        <li><b>Okoliczności</b>: celował, cel w ruchu, cel zaskoczony.</li></ul>
+        <p><b>🎲 Strzelaj</b> od razu rzuca w zakładce Walka. Zasięg, osłonę, światło, wszczepy i stan postaci program dolicza sam. Wynik <b>Zastosuj</b>, <b>Forsuj</b> albo <b>Odrzuć</b> jak zwykle. Przy pustym magazynku przycisk zmienia się w <b>↻ Przeładuj</b>. Potrzebny jest token postaci na mapie.</p>` },
     ] },
     { id: 'stol', ico: '🎲', title: 'Przy stole', who: 'all', steps: [
       { t: 'Układ ekranu', img: 'ekran-mg', show: { sel: '#tabs' }, h: `<p>Po lewej jest <b>pasek zakładek</b> w grupach: Postać, Stół, Świat, Zasady (i Mistrz Gry dla MG). Na telefonie pasek zamienia się w same ikony.</p>

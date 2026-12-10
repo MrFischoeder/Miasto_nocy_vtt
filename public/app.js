@@ -223,7 +223,7 @@ function wCard(c){const cb=c.cb||{w:[],sel:0,ar:{}},ws=cb.w||[],sel=+cb.sel||0,c
    <span data-l="obr.">${esc(w.d)}</span><span data-l="kryt.">${esc(w.c)}</span><span data-l="zasięg">${w.k==='melee'?'wręcz':esc(w.r)+' pól'}</span><span data-l="szybkostrz.">${g?esc(w.rof):'–'}</span>
    <span data-l="amunicja">${g||w.k==='throw'?`<b class="${+w.a?'':'bad'}">${esc(+w.a||0)}</b>/${esc(w.mag||0)}${g?` <small class="mut">+${esc(w.mags||0)} mag.</small>`:''}`:'–'}</span>
    <span data-l="niezawodność">${g?pips(w):'–'}</span><span data-l="waga">${wtOf(w)?esc(kg(wtOf(w))):'–'}</span>
-   <span class="wst">${w.jam?'<span class="chip bad">zacięta</span>':''}${g&&rel===0?'<span class="chip bad">uszkodzona</span>':''}</span></summary>
+   <span class="wst">${w.jam?'<span class="chip bad">zacięta</span>':''}${g&&rel===0?'<span class="chip bad">uszkodzona</span>':''}<button type="button" class="sm pri wgo" data-wa="atk|${i}" title="${g?'Strzelaj – wybierzesz cel i rodzaj strzału':'Atakuj – wybierzesz cel'}">⚔</button></span></summary>
    <div class="wbody"><p>Pula ataku: <b>${esc(pl(w))}</b> <span class="mut">(Refleks + ${esc(WSK[w.k])}${bon(w).length?'; wszczepy: '+esc(bon(w).join(', ')):''}; bez modyfikatorów sytuacji)</span></p>
    ${g?`<p class="mut">Niezawodność ${rel}/${relM(w)}: każda jedynka po forsowaniu strzału zabiera punkt, przy 0 broń nie strzela. Dwie jedynki po forsowaniu – zacięcie.</p>`:''}
    ${e?.eff?`<p>${esc(e.eff)}</p>`:''}${e?.desc?`<p class="mut">${esc(e.desc)}</p>`:''}
@@ -235,13 +235,43 @@ function wCard(c){const cb=c.cb||{w:[],sel:0,ar:{}},ws=cb.w||[],sel=+cb.sel||0,c
  <p class="mut">Pancerz: ${Object.entries(LOC).map(([k,n])=>`${n} <b>${+ar[k]||0}</b>`).join(' · ')}${cyl?` · Wszczepy w walce: ${esc(cyl)}`:''}</p>
  <div class="tools"><button class="sm" data-wa="ed|-1">🛡 broń i pancerz</button><button class="sm" data-cat="weapon">+ z katalogu</button></div></div>`}
 $('#sheet').addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.wtile'))d.open?wOpen.add(d.dataset.wk):wOpen.delete(d.dataset.wk)},true);
-$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-wa]');if(!b||b.closest('fieldset[disabled]'))return;const c=byId(cur);if(!c)return;
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-wa]');if(!b||b.closest('fieldset[disabled]'))return;if(b.closest('summary'))e.preventDefault();const c=byId(cur);if(!c)return;
  const[op,s]=b.dataset.wa.split('|'),i=+s;if(op==='ed')return gearDlg(toks.find(t=>t.char===c.id)?.id||null,c.id);
  if(!editable(c))return toast('To nie twoja postać.');
  if(op==='sel')return save({...clone(c),cb:{...(c.cb||{}),sel:i}});
  if(op==='atk'){const tk=toks.find(t=>t.char===c.id);if(!tk)return info('Brak tokenu',GAME?'Postaw najpierw token tej postaci na mapie („Token na mapę” w menu karty), potem wybierz cel.':'Walka działa w grze – wejdź do kampanii i postaw token postaci na mapie.');
-  if(+c.cb?.sel!==i)save({...clone(c),cb:{...(c.cb||{}),sel:i}});FS.a=tk.id;FS.res=null;tab('fight');renderFight();$('#fW').value=String(i);renderFight();return}
+  if(+c.cb?.sel!==i)save({...clone(c),cb:{...(c.cb||{}),sel:i}});return shootDlg(c,i,tk)}
  wAct(op,c,toks.find(t=>t.char===c.id)||null,i)});
+/* ---------- strzał prosto z karty: cel, rodzaj strzału, okoliczności → rzut w zakładce Walka ze wszystkimi modyfikatorami ----------
+   Rodzaje strzału to liczba kości amunicji (zasady walki): pojedynczy 0, krótka seria połowa szybkostrzelności, pełna seria cała,
+   ogień zaporowy – pełna seria, a szóstki amunicji trafiają innych w polu celu. Zużycie: suma oczek kości amunicji + 1 nabój. */
+async function shootDlg(c,i,tk){const w=(c.cb?.w||[])[i];if(!w)return;const g=w.k==='gun',R=Math.max(0,+w.rof||0),a=+w.a||0;
+ const others=toks.filter(t=>t.id!==tk.id&&!ti(t).incap).map(t=>{const d=dist(tk,t);return{t,i:ti(t),d,ok:w.k==='melee'?d<=1:los(tk,t)}}).sort((x,y)=>y.ok-x.ok||(y.i.side==='wróg')-(x.i.side==='wróg')||x.d-y.d);
+ if(!others.length)return info('Brak celu','Na mapie nie ma nikogo, w kogo można celować.');
+ const tg0=tk.tg&&others.some(o=>o.t.id===tk.tg&&o.ok)?tk.tg:others[0].t.id;
+ const half=Math.max(1,Math.ceil(R/2)),bul=n=>n?`ok. ${Math.round(n*3.5+1)} naboi`:'1 nabój';
+ const modes=!g?[]:[['single',0,'Pojedynczy','celny strzał, bez kości amunicji',bul(0)],...(R>=2?[['short',half,'Krótka seria',`${half} k6 amunicji – szóstki dodają obrażenia`,bul(half)]]:[]),
+  ...(R>=2?[['full',R,'Pełna seria',`${R} k6 amunicji – więcej szóstek, więcej obrażeń`,bul(R)]]:[]),...(R>=3?[['supp',R,'Ogień zaporowy',`${R} k6 amunicji – szóstki trafiają też innych w polu celu`,bul(R)]]:[])];
+ $('#dlgT').textContent=`${g?'Strzał':'Atak'}: ${w.n}`;
+ $('#dlgB').innerHTML=`<div class="wiz shoot">${g?`<p class="mut">Magazynek <b class="${a?'':'bad'}">${a}/${+w.mag||0}</b>, zapas ${+w.mags||0} · szybkostrzelność ${R}${w.jam?' · <b class="bad">zacięta</b>':''}</p>`:''}
+  <label>Cel<select data-sh="tg">${others.map(o=>`<option value="${esc(o.t.id)}" ${o.t.id===tg0?'selected':''}>${esc(o.i.name)} · ${esc(o.i.side)} · ${o.d} pól${o.ok?'':w.k==='melee'?' · za daleko na wręcz':' · za ścianą'}</option>`).join('')}</select></label>
+  ${g?`<h4>Rodzaj strzału</h4><div class="shm">${modes.map((m,j)=>`<label class="ck shmo"><input type="radio" name="shm" value="${m[0]}" data-n="${m[1]}" ${j===0?'checked':''} ${a?'':'disabled'}> <b>${m[2]}</b> <span class="mut">– ${esc(m[3])} (${m[4]})</span></label>`).join('')}</div>`:''}
+  <h4>Okoliczności</h4><div class="fmods">
+   <label class="tgl"><input type="checkbox" data-sh="aim" ${$('#fAim').checked?'checked':''}><span>🎯 ${g?'celował':'przygotowany'}</span></label>
+   <label class="tgl"><input type="checkbox" data-sh="mov"><span>🏃 cel w ruchu</span></label>
+   <label class="tgl"><input type="checkbox" data-sh="def"><span>😶 cel zaskoczony</span></label></div>
+  <p class="mut">Program sam liczy zasięg, osłonę, światło, wszczepy i stan postaci. Wynik pokaże się w zakładce Walka – tam go zastosujesz albo sforsujesz.</p></div>`;
+ const ok=$('#dlgF button[value=ok]'),okT=ok.textContent;ok.textContent=g?(a?'🎲 Strzelaj':'↻ Przeładuj'):'🎲 Atakuj';
+ dlg.returnValue='';dlg.showModal();
+ const r=await new Promise(res=>dlg.onclose=()=>{ok.textContent=okT;if(dlg.returnValue!=='ok')return res(null);const q=k=>$(`#dlgB [data-sh="${k}"]`),m=$('#dlgB input[name=shm]:checked');
+  res({tg:q('tg').value,aim:q('aim').checked,mov:q('mov').checked,def:q('def').checked,mode:m?.value||'',n:+(m?.dataset.n||0)})});
+ if(!r)return;if(g&&!a)return wAct('reload',c,tk,i);
+ FS.a=tk.id;FS.t=r.tg;FS.res=null;putTok(tk.id,{tg:r.tg});tab('fight');renderFight();$('#fW').value=String(i);
+ $('#fAim').checked=r.aim;$('#fMov').checked=r.mov;$('#fDef').checked=r.def;$('#fCall').checked=false;
+ if(g){$('#fAmmo').value=String(r.n);$('#fSix').value=r.mode==='supp'?'spread':'dmg'}
+ renderFight();const why=calc().why;if(why)return info('Nie da się zaatakować',esc(why));
+ if(g&&r.n&&+$('#fAmmo').value<r.n)toast(`Za mało naboi na pełną serię – rzucasz ${$('#fAmmo').value} k6 amunicji.`);
+ await fightRoll();$('#fRes')?.scrollIntoView({block:'center',behavior:'smooth'})}
 /* ---------- kreator postaci krok po kroku + karta w trybie podglądu ----------
    Zasady tworzenia (z zasad grupy) są tylko PODPOWIEDZIĄ – kreator nic nie blokuje (silne i słabe postacie, bossowie):
    cechy standardowo A, B, B, C; 16 podniesień umiejek (D=1 … A=4);

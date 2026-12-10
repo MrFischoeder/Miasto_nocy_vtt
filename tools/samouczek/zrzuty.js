@@ -187,6 +187,17 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
   await step('bron-kopia', async () => { await P.click('#sheet [data-wa="ed|-1"]'); await sl(300); const r0 = await P.$$eval('#gW [data-wr]', l => l.length);
     await P.click('#gW [data-wdup="0"]'); await sl(200); const r1 = await P.$$eval('#gW [data-wr]', l => l.length); if (r1 !== r0 + 1) throw new Error(`kopia broni: ${r0} → ${r1}`);
     await P.keyboard.press('Escape'); await sl(300); });
+  // strzał prosto z karty: ⚔ przy broni palnej → cel, rodzaj strzału → wynik w zakładce Walka
+  await step('strzal', async () => { await go(P, 'sheet'); await sl(300);
+    const gi = await P.$$eval('#sheet details.wtile', l => l.findIndex(d => /broń palna/.test(d.textContent))); if (gi < 0) throw new Error('brak broni palnej w karcie');
+    await P.locator('#sheet details.wtile .wgo').nth(gi).click(); await sl(400);
+    if (await P.$('#dlgB input[value=short]')) await P.check('#dlgB input[value=short]'); await sl(150);
+    await P.locator('#dlg').screenshot({ path: O + 'strzal.png' }); await ok(P); await sl(6000);
+    const res = await P.$eval('#fRes', e => e.textContent);
+    if (!/TRAFIENIE|PUDŁO/.test(res)) { const dt = await P.$('#dlg[open]') ? await P.$eval('#dlg', e => e.textContent.replace(/\s+/g, ' ')) : ''; if (dt) await P.keyboard.press('Escape');
+      throw new Error('brak wyniku strzału: ' + res.slice(0, 80) + ' | okno: ' + dt.slice(0, 200) + ' | info: ' + (await P.$eval('#fInfo', e => e.textContent.replace(/\s+/g, ' '))).slice(0, 300)); }
+    await P.locator('#t-fight .fcard').screenshot({ path: O + 'strzal-wynik.png' });
+    if (await P.$('#fCancel')) { await P.click('#fCancel'); await sl(300); } });
   // pokaz strzelaniny: osobna, jednorazowa gra z /api/demo, zrzut z kroku „Kira strzela”
   await step('pokaz', async () => { const ctx = await br.newContext({ viewport: { width: 1360, height: 950 }, deviceScaleFactor: 1.5 }); const p = await ctx.newPage();
     await p.goto(B); await p.click('#auth [data-demo]'); await p.waitForSelector('#demoBar');

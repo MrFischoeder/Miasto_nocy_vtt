@@ -12,6 +12,9 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-10-gadzety', date: '2026-12-10', who: 'all', t: 'Nowy pakiet: 74 gadżety nowej generacji', show: { tab: 'ks', sel: '[data-go=cat]' },
+      h: `<p>W katalogu każdej gry jest nowa kategoria <b>Gadżety</b>: media i nagrywanie, łączność i dane, optyka i detekcja, narzędzia, medycyna, życie codzienne, drony, AI, sprzęt terenowy.</p>
+        <p>Parametry są przeliczone na nasze zasady: premie to <b>+1</b> (jeden poziom kości), zawsze tylko w opisanej sytuacji, i nie sumują się z innymi gadżetami do tego samego testu. Ceny pasują do reszty katalogu.</p>` },
     { id: '2026-12-10-strzal-z-karty', date: '2026-12-10', who: 'all', t: 'Strzał prosto z karty postaci', show: { tab: 'sheet', sel: '#sheet' },
       h: `<p>Przy każdej broni w karcie jest przycisk <b>⚔</b>. Wybierasz cel i <b>rodzaj strzału</b> – pojedynczy, krótka seria, pełna seria albo ogień zaporowy – zaznaczasz okoliczności i klikasz <b>🎲 Strzelaj</b>.</p>
         <p>Rzut od razu idzie w zakładce Walka ze wszystkimi modyfikatorami (zasięg, osłona, światło, wszczepy). Tam go zastosujesz albo sforsujesz.</p>` },

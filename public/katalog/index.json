@@ -1,5 +1,6 @@
 [
  {"file":"bron-i-pancerze.katalog.json","name":"Broń i pancerze (własne modele, statystyki na zasady grupy, niezawodność jak w Twilight 2000)","n":59},
  {"file":"dragi-i-leki.katalog.json","name":"Dragi i leki (działanie, zjazd, uzależnienie liczone w karcie)","n":32},
- {"file":"nowe-wszczepy.katalog.json","name":"Nowe wszczepy (przeliczone z CP2020)","n":90}
+ {"file":"nowe-wszczepy.katalog.json","name":"Nowe wszczepy (przeliczone z CP2020)","n":90},
+ {"file":"gadzety.katalog.json","name":"Gadżety nowej generacji (sprzęt użytkowy, media, medycyna, drony, AI)","n":74}
 ]

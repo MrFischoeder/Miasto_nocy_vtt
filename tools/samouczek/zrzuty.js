@@ -92,7 +92,9 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await G.locator('#dlg').screenshot({ path: O + 'zestaw.png' }); await ok();
     await G.selectOption('#kK', 'kit'); await sl(400); if (!await G.$('#kL [data-kg]')) throw new Error('zestaw nie zapisany');
     await G.click('#kL [data-kg]'); await sl(300); await G.$$eval('#dlgB [data-ck=who] input', l => l.forEach(i => i.checked = true)); await ok(); await sl(800);
-    await G.selectOption('#kK', ''); });
+    await G.selectOption('#kK', '');
+    // baza sprzętu MG
+    await G.click('#kLib'); await sl(600); await G.locator('#dlg').screenshot({ path: O + 'baza.png' }); await G.keyboard.press('Escape'); await sl(300); });
   // przygoda: akt, sceny, NPC (formularze jak w testach)
   await step('przygoda', async () => {
     await G.click('#tabs [data-t=adv]'); await sl(300); await G.click('[data-m=list]'); await sl(200);

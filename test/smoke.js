@@ -240,6 +240,34 @@ function client(cookie, q = '') {
   { const C = p1.cache.cat, kit = Object.values(C).find(e => e.kind === 'kit'), ks = Object.entries(C).find(([, e]) => e.n === 'Kastet testowy')[0];
     assert.deepStrictEqual(kit.kit.map(k => [C[k.id]?.n, k.q]), [['Kastet testowy', 2], ['Apteczka', 20]], 'zestaw wskazuje pozycje tej gry, liczba sztuk ograniczona');
     assert.ok(kit.kit.some(k => k.id === ks), 'id kastetu przemapowane'); }
+  // baza sprzętu MG: zmiana w jednej grze trafia do bazy, nowa gra startuje z bazą, „do wszystkich” nadpisuje wszędzie
+  gm.send({ op: 'put', coll: 'cat', id: 'lb1', doc: { n: 'Rewolwer z bazy', cat: 'Broń', kind: 'weapon', price: 777, w: { k: 'gun', d: 3, c: 4 } } });
+  await p1.wait(() => p1.cache.cat?.lb1, 'pozycja w katalogu');
+  gm.send({ op: 'gameCreate', name: 'Trzecia' });
+  await gm.wait(() => gm.msgs.filter(m => m.op === 'created').length === 3, 'trzecia gra');
+  const game3 = gm.msgs.filter(m => m.op === 'created')[2].game;
+  gm.send({ op: 'open', game: game3 });
+  await gm.wait(() => gm.game?.id === game3 && Object.values(gm.cache.cat || {}).some(e => e.n === 'Rewolwer z bazy' && e.price === 777), 'nowa gra startuje z bazą MG');
+  const g3id = Object.entries(gm.cache.cat).find(([, e]) => e.n === 'Rewolwer z bazy')[0];
+  gm.send({ op: 'put', coll: 'cat', id: g3id, doc: { ...gm.cache.cat[g3id], price: 999, hid: true } });
+  await gm.wait(() => gm.cache.cat[g3id]?.price === 999, 'zmiana w trzeciej grze');
+  assert.strictEqual(p1.cache.cat.lb1.price, 777, 'zwykła zmiana nie rusza innych kampanii');
+  gm.send({ op: 'libPush', game: game3, id: g3id });
+  await p1.wait(() => p1.cache.cat?.lb1?.price === 999, 'do wszystkich kampanii');
+  assert.ok(!p1.cache.cat.lb1.hid, 'ukrycie zostaje w każdej grze swoje');
+  gm.send({ op: 'open', game: gameId });
+  await gm.wait(() => gm.game?.id === gameId, 'powrót do gry');
+  gm.send({ op: 'libList', game: gameId });
+  await gm.wait(() => gm.msgs.some(m => m.op === 'lib'), 'lista bazy');
+  const lib = gm.msgs.filter(m => m.op === 'lib').pop().items, lr = lib.find(e => e.n === 'Rewolwer z bazy');
+  assert.ok(lr && lr.price === 999, 'baza ma ostatnią wersję');
+  gm.send({ op: 'del', coll: 'cat', id: 'lb1' });
+  await p1.wait(() => !p1.cache.cat?.lb1, 'usunięta z gry');
+  gm.send({ op: 'libPull', game: gameId });
+  await gm.wait(() => Object.values(gm.cache.cat).some(e => e.n === 'Rewolwer z bazy' && e.hid), 'dociągnięta z bazy (ukryta, bo ostatnio była ukryta)');
+  const nl = p1.msgs.filter(m => m.op === 'err').length;
+  p1.send({ op: 'libList', game: gameId });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > nl, 'gracz nie widzi bazy MG');
   const nf = p1.msgs.filter(m => m.op === 'err').length;
   p1.send({ op: 'catFrom', game: gameId, from: game2 });
   await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > nf, 'gracz nie przenosi katalogu');

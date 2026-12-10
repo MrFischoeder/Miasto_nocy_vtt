@@ -55,6 +55,8 @@ function onMsg(m){
  if(m.op==='fx'){if(GAME){GAME.fx=m.fx;FX.apply(m.fx);renderFx()}return}
  if(m.op==='glitch'){FX.glitch(m.seed,m.power);return}
  if(m.op==='cast'){onCast(m);return}
+ if(m.op==='libDone'){toast(m.msg);return}
+ if(m.op==='lib'){libDlg(m.items||[]);return}
  if(m.op==='catDone'){toast(`Katalog: dodano ${m.added}, razem ${m.total} pozycji.`);return}}
 let games=[];
 /* ---------- drużyny (grupy w grze) ---------- */
@@ -831,7 +833,7 @@ function renderCat(){if(!$('#t-cat'))return;
   ${e.desc&&e.kind!=='cyber'||e.desc&&!e.fam?`<details><summary class="mut">opis</summary><div class="kdesc">${esc(e.desc)}</div></details>`:''}
   <div class="tools"><button class="sm pri" data-kb="${id}" ${c?'':'disabled'} title="Odejmuje cenę z kasy postaci">kup</button><button class="sm" data-ka="${id}" ${c?'':'disabled'}>dodaj bez płacenia</button>
   <button class="sm" data-kt="${id}" ${c&&TEAM?'':'disabled'} title="Test dostępności: Umysł + Wiedza, próg z ceny">szukaj u dilera</button>
-  ${GM?`<button class="sm" data-ke="${id}">edytuj</button><button class="sm" data-kg="${id}" title="Dopisz tę pozycję kilku postaciom naraz">rozdaj</button><button class="sm" data-kc="${id}" title="Nowa pozycja na bazie tej – zmieniasz tylko nazwę i to, co się różni">⧉ na bazie tej</button><button class="sm" data-kh="${id}">${e.hid?'pokaż graczom':'ukryj'}</button><button class="sm" data-kd="${id}">usuń</button>`:''}</div></div>`};
+  ${GM?`<button class="sm" data-ke="${id}">edytuj</button><button class="sm" data-kg="${id}" title="Dopisz tę pozycję kilku postaciom naraz">rozdaj</button><button class="sm" data-kw="${id}" title="Ta pozycja w tej postaci we wszystkich twoich kampaniach">⇪ do wszystkich kampanii</button><button class="sm" data-kc="${id}" title="Nowa pozycja na bazie tej – zmieniasz tylko nazwę i to, co się różni">⧉ na bazie tej</button><button class="sm" data-kh="${id}">${e.hid?'pokaż graczom':'ukryj'}</button><button class="sm" data-kd="${id}">usuń</button>`:''}</div></div>`};
  let h='',lc=null,lf=null;const grp=!so;
  for(const e of l){if(grp&&e.cat!==lc){if(lc!==null)h+='</div>';lc=e.cat;lf=null;h+=`<h3 class="kcat">${esc(e.cat||'Inne')}</h3><div>`}
   if(grp&&e.fam&&e.fam!==lf){lf=e.fam;const fd=l.find(x=>x.fam===e.fam&&x.cat===e.cat&&x.desc)?.desc;h+=`<h4 class="kfam">${esc(e.fam)}</h4>${fd?`<details class="kfd"><summary class="mut">opis rodziny</summary><div class="kdesc">${esc(fd)}</div></details>`:''}`}
@@ -949,6 +951,13 @@ $('#kPack').onclick=async()=>{let idx;try{idx=await(await fetch('/katalog/index.
  let j;try{j=await(await fetch('/katalog/'+encodeURIComponent(r.p))).json()}catch(e){return toast('Nie udało się pobrać pakietu.')}const l=(j.items||[]).map(({id,...x})=>x);
  if(r.m==='cat')[...new Set(l.map(e=>e.cat))].forEach(c=>catBulk(l.filter(e=>e.cat===c),{clearCat:c}));else{const have=new Set(catl.map(e=>e.cat+'|'+e.n));const nl=l.filter(e=>!have.has(e.cat+'|'+e.n));if(!nl.length)return toast('Ten pakiet już jest w katalogu.');catBulk(nl)}
  toast(`Wczytuję pakiet: ${l.length} pozycji…`)};
+$('#kLib').onclick=()=>send({op:'libList',game:GAME?.id});
+async function libDlg(items){const n=items.length,inGame=new Set(catl.map(e=>(e.cat||'Inne')+'|'+e.n)),miss=items.filter(e=>!inGame.has((e.cat||'Inne')+'|'+e.n));
+ const r=await form(`Moja baza sprzętu – ${n} pozycji`,[['act',`Wspólna dla wszystkich twoich kampanii; wszystko, co dodasz albo poprawisz w katalogu, trafia tu samo. Brakuje tu: ${miss.length}.`,miss.length?'pull':'none','select',
+   [['none','— tylko przejrzyj albo usuń zaznaczone —'],['pull',`dociągnij do tej gry brakujące (${miss.length})`],['save','zapisz cały katalog tej gry do bazy']]],
+  ['del','Usuń z bazy (w kampaniach zostają)','','checks',items.slice().sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','pl')||a.n.localeCompare(b.n,'pl')).map(e=>[e.id,`${e.n} · ${e.cat}${inGame.has((e.cat||'Inne')+'|'+e.n)?'':' ✚'}`])]]);
+ if(!r)return;if(r.act==='pull')send({op:'libPull',game:GAME?.id});if(r.act==='save')send({op:'libSaveAll',game:GAME?.id});
+ if(r.del.length&&await ask('Usunąć z bazy?',`${r.del.length} pozycji zniknie z twojej bazy. W kampaniach, które już je mają, zostaną.`))send({op:'libDel',game:GAME?.id,ids:r.del})}
 $('#kFrom').onclick=async()=>{const gl=games.filter(g=>g.gm&&g.id!==GAME?.id);if(!gl.length)return info('Brak innych gier','Nie prowadzisz innej gry, z której można przenieść katalog.');
  const r=await form('Katalog z innej gry',[['from','Z której gry','','select',gl.map(g=>[g.id,g.name])]]);if(!r)return;
  send({op:'catFrom',game:GAME?.id,from:r.from});toast('Przenoszę pozycje, których tu jeszcze nie ma…')};
@@ -962,6 +971,7 @@ $('#kSel').addEventListener('click',async ev=>{const a=ev.target.dataset.ks;if(!
  if(a==='kit'){if(await kitEdit({kit:l.map(x=>({id:x.e.id,q:1}))},true)){ksel.clear();renderCat()}}});
 $('#kL').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,get=id=>catl.find(x=>x.id===id);const c=catFor();
  if(d.kb)return addToChar(c,get(d.kb),true);if(d.ka)return addToChar(c,get(d.ka),false);if(d.kt)return catAvail(c,get(d.kt));
+ if(d.kw){const e=get(d.kw);if(await ask('Wysłać do wszystkich kampanii?',`„${esc(e.n)}” będzie takie samo (ceny, statystyki, opis) we wszystkich grach, które prowadzisz. Ukrycie przed graczami zostanie w każdej grze swoje.`))send({op:'libPush',game:GAME?.id,id:e.id});return}
  if(d.ke)return editCat(get(d.ke));if(d.kc)return editCat(get(d.kc),true);if(d.kg)return giveMany(get(d.kg));
  if(d.kh){const e=get(d.kh);const{id,...r}=e;return S.put('cat/'+id,{...r,hid:!e.hid})}
  if(d.kd){const e=get(d.kd);if(await ask('Usunąć pozycję?',`„${esc(e.n)}” zniknie z katalogu.`))S.del('cat/'+e.id)}});

@@ -685,6 +685,41 @@ function catalogPacks() {
   readDir(CATALOG_PACK_DIR, 'priv:');
   return out;
 }
+/* baza sprzętu MG – jego własna, wspólna dla wszystkich jego kampanii.
+   Każda zmiana katalogu w grze trafia do bazy; nowa gra startuje z bazą; „dociągnij” dodaje brakujące,
+   „wyślij do wszystkich” nadpisuje pozycję we wszystkich jego grach. Ukrycie przed graczami i ilustracja zostają w każdej grze swoje. */
+const ckey = d => (d.cat || 'Inne') + '|' + d.n;
+const libOf = uid => (db.users[uid].lib ??= {});
+function libSave(uid, g, gid) {
+  const d = g.colls.cat?.[gid]; if (!d || g.demo || !db.users[uid]) return null;
+  const lib = libOf(uid);
+  let lid = d.lib && lib[d.lib] ? d.lib : Object.keys(lib).find(k => ckey(lib[k]) === ckey(d));
+  if (!lid) { if (Object.keys(lib).length >= CAT_CAP) return null; lid = rid(); }
+  const { lib: _l, img: _i, ix: _x, ...o } = d;
+  if (d.kind === 'kit') o.kit = (d.kit || []).map(k => ({ id: libSave(uid, g, k.id), q: k.q })).filter(k => k.id);
+  lib[lid] = o; d.lib = lid;
+  return lid;
+}
+function libPull(uid, g, only, over) {
+  const lib = libOf(uid), store = g.colls.cat ??= {}, byLib = new Map(), byKey = new Map(), map = {};
+  for (const [k, v] of Object.entries(store)) { if (v.lib) byLib.set(v.lib, k); byKey.set(ckey(v), k); }
+  let ids = Object.keys(lib);
+  if (only) { const s = new Set(only); for (const id of only) for (const k of lib[id]?.kit || []) s.add(k.id); ids = ids.filter(id => s.has(id)); }
+  ids.sort((a, b) => (lib[a].kind === 'kit') - (lib[b].kind === 'kit'));
+  let added = 0, upd = 0;
+  for (const lid of ids) {
+    const L = lib[lid], doc = L.kind === 'kit' ? { ...L, kit: (L.kit || []).filter(k => map[k.id]).map(k => ({ id: map[k.id], q: k.q })) } : L;
+    let gid = byLib.get(lid) || byKey.get(ckey(L));
+    if (gid) {
+      map[lid] = gid;
+      if (over && (!only || only.includes(lid))) { const o = store[gid]; store[gid] = { ...cleanCat(doc, g), hid: !!o.hid, ...(o.img ? { img: o.img, ix: o.ix } : {}) }; upd++; }
+      store[gid].lib = lid; continue;
+    }
+    if (Object.keys(store).length >= CAT_CAP) break;
+    gid = rid(); store[gid] = { ...cleanCat(doc, g), lib: lid }; map[lid] = gid; byKey.set(ckey(L), gid); added++;
+  }
+  return { added, upd };
+}
 function seedCatalog(g, packs = catalogPacks()) {
   const done = g.catPacks ??= {}, store = g.colls.cat ??= {}, files = g.files ??= {};
   let added = 0;
@@ -1023,7 +1058,7 @@ function handle(ws, m) {
       const id = rid(), gid = rid();
       db.games[id] = { id, name, gm: uid, members: [], created: Date.now(),
         colls: { groups: { [gid]: { name: 'Drużyna 1', color: '#ff2a6d', day: '1', note: '', created: Date.now() } }, world: {}, chron: {} } };
-      seedCity(db.games[id]); seedCatalog(db.games[id]);
+      seedCity(db.games[id]); seedCatalog(db.games[id]); libPull(uid, db.games[id]);
       save(); lobbyFor(uid);
       return send(ws, { op: 'created', game: id });
     }
@@ -1065,7 +1100,7 @@ function handle(ws, m) {
       if (!gm) return denied('Katalog edytuje MG.');
       const store = g.colls.cat ??= {};
       if (doc && !store[id] && Object.keys(store).length >= CAT_CAP) return fail(ws, 'Katalog jest pełny (3000 pozycji).');
-      if (doc) doc = cleanCat(doc, g);
+      if (doc) { const lid = store[id]?.lib; doc = cleanCat(doc, g); if (lid) doc.lib = lid; }
     } else if (coll === 'stash') {
       if (!isMember(g, uid)) return fail(ws, 'Nie grasz w tej grze.');
       const r = putStash(g, uid, mg, id, doc);
@@ -1147,6 +1182,7 @@ function handle(ws, m) {
     }
     const store = g.colls[coll] ??= {};
     if (doc) store[id] = doc; else delete store[id];
+    if (coll === 'cat' && doc && gm) libSave(uid, g, id);
     if (coll === 'groups' && !doc) {
       for (const k of ['toks', 'log', 'table', 'book', 'chat']) delete g.colls[`g/${id}/${k}`];
       unassign(c => c.game === g.id && c.group === id).forEach(lobbyFor);
@@ -1164,7 +1200,7 @@ function handle(ws, m) {
   const g = db.games[m.game || ws.game];
   if (!g) return fail(ws, 'Nie ma takiej gry.');
   if (g.gm !== uid) return fail(ws, 'To może zrobić tylko MG tej gry.');
-  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk', 'catFrom'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
+  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk', 'catFrom', 'libList', 'libPull', 'libPush', 'libSaveAll', 'libDel'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
   switch (m.op) {
     case 'gameRename': {
       const name = str(m.name, 60);
@@ -1191,6 +1227,7 @@ function handle(ws, m) {
         if (!store[id] && Object.keys(store).length >= CAT_CAP) break;
         store[id] = cleanCat(d, g); added++;
       }
+      for (const [id] of docs) if (store[id]) libSave(uid, g, id);
       save(); resnapGame(g);
       return send(ws, { op: 'catDone', added, total: Object.keys(store).length });
     }
@@ -1212,6 +1249,35 @@ function handle(ws, m) {
       }
       save(); resnapGame(g);
       return send(ws, { op: 'catDone', added, total: Object.keys(store).length });
+    }
+    case 'libList': {
+      const lib = libOf(uid);
+      return send(ws, { op: 'lib', items: Object.entries(lib).map(([id, d]) => ({ id, n: d.n, cat: d.cat, kind: d.kind, price: d.price })) });
+    }
+    case 'libSaveAll': {
+      let n = 0; for (const id of Object.keys(g.colls.cat || {})) if (libSave(uid, g, id)) n++;
+      save(); resnapGame(g);
+      return send(ws, { op: 'libDone', msg: `W twojej bazie: ${Object.keys(libOf(uid)).length} pozycji (zapisano ${n} z tej gry).` });
+    }
+    case 'libPull': {
+      const r = libPull(uid, g, Array.isArray(m.ids) ? m.ids.map(String) : null, false);
+      save(); resnapGame(g);
+      return send(ws, { op: 'libDone', msg: `Dodano z twojej bazy: ${r.added}. Ceny i ukrycie tego, co już było, zostały bez zmian.` });
+    }
+    case 'libPush': {
+      const lid = libSave(uid, g, String(m.id));
+      if (!lid) return fail(ws, 'Nie ma takiej pozycji.');
+      const mine = Object.values(db.games).filter(x => x.gm === uid && !x.demo);
+      for (const x of mine) { libPull(uid, x, [lid], true); resnapGame(x); }
+      save();
+      return send(ws, { op: 'libDone', msg: `„${libOf(uid)[lid].n}” – takie samo w ${mine.length} twoich kampaniach (ukrycie przed graczami zostało w każdej swoje).` });
+    }
+    case 'libDel': {
+      const lib = libOf(uid); let n = 0;
+      for (const id of (Array.isArray(m.ids) ? m.ids : []).map(String)) if (lib[id]) { delete lib[id]; n++; }
+      for (const d of Object.values(lib)) if (d.kit) d.kit = d.kit.filter(k => lib[k.id]);
+      save();
+      return send(ws, { op: 'libDone', msg: `Usunięto z bazy ${n} pozycji (w kampaniach zostają).` });
     }
     case 'glitchNow':
       return toGame(g, { op: 'glitch', seed: crypto.randomInt(1e9), power: 2 });

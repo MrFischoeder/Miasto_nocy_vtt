@@ -12,6 +12,13 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-10-baza-mg', date: '2026-12-10', who: 'mg', t: 'Moja baza sprzętu – wspólna dla wszystkich kampanii', show: { tab: 'ks', sel: '[data-go=cat]' },
+      h: `<p>Broń i sprzęt wpisujesz raz – i masz je w każdej kampanii:</p>
+        <ul><li>wszystko, co dodasz albo poprawisz w katalogu, trafia samo do <b>twojej bazy</b>;</li>
+        <li>nowa kampania startuje z całą bazą;</li>
+        <li><b>moja baza</b> w katalogu – dociągnij brakujące do starszej kampanii albo zapisz do bazy jej cały katalog;</li>
+        <li><b>⇪ do wszystkich kampanii</b> – zmiana jednej pozycji wszędzie naraz.</li></ul>
+        <p>Każda kampania nadal może mieć swoje ceny i swoje ukryte rzeczy.</p>` },
     { id: '2026-12-10-zestawy', date: '2026-12-10', who: 'mg', t: 'Zestawy startowe dla drużyny', show: { tab: 'ks', sel: '[data-go=cat]' },
       h: `<p>W katalogu zaznaczasz kilka pozycji i <b>rozdajesz je razem</b> albo <b>zapisujesz jako zestaw</b> (np. „Start drużyny – ulica”) z liczbą sztuk i ceną.</p>
         <p>Zestaw rozdajesz kilku postaciom jednym kliknięciem – broń od razu w walce, pancerz na lokacjach, reszta w ekwipunku.</p>` },
@@ -228,6 +235,11 @@
         <li><b>⧉ na bazie tej</b> – nowa pozycja jako kopia istniejącej; od razu wpisujesz nową nazwę i zmieniasz tylko to, czym się różni.</li>
         <li>W karcie postaci (<b>🛡 broń i pancerz</b>) przy każdej broni jest <b>⧉</b> (kopia w karcie) i dla MG <b>📥</b> – zapis do katalogu. Broń zrobiona „na szybko” u jednego gracza trafia do bazy i potem tylko ją rozdajesz.</li>
         <li><b>z innej gry</b> – przenosi katalog z innej twojej kampanii; dochodzą tylko pozycje, których jeszcze nie masz.</li></ul>` },
+      { t: 'Moja baza sprzętu – wspólna dla kampanii', img: 'baza', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Każdy MG ma <b>swoją bazę sprzętu</b>, wspólną dla wszystkich jego kampanii. Wszystko, co dodasz albo poprawisz w katalogu dowolnej gry (także 📥 z karty, zestawy i importy), samo do niej trafia.</p>
+        <ul><li><b>Nowa kampania</b> startuje od razu z całą twoją bazą.</li>
+        <li><b>moja baza</b> w katalogu: <i>dociągnij do tej gry brakujące</i> (ceny i ukrycie tego, co już jest, zostają bez zmian), <i>zapisz cały katalog tej gry do bazy</i> (np. starszej kampanii) i usuwanie pozycji z bazy. Pozycje oznaczone ✚ są w bazie, a w tej grze ich jeszcze nie ma.</li>
+        <li><b>⇪ do wszystkich kampanii</b> przy pozycji – ta sama cena, statystyki i opis we wszystkich twoich grach. Ukrycie przed graczami zostaje w każdej grze swoje.</li></ul>
+        <p>Zwykła zmiana w jednej kampanii nie rusza pozostałych – każda może mieć swoje ceny.</p>` },
       { t: 'Zestawy – start drużyny jednym kliknięciem', img: 'zestaw', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Zaznacz w katalogu kilka pozycji (kwadracik przy nazwie). Nad listą pojawi się pasek:</p>
         <ul><li><b>rozdaj zaznaczone</b> – wszystko naraz dla wybranych postaci;</li>
         <li><b>zapisz jako zestaw</b> – nazwany zestaw, np. „Start drużyny – ulica” albo „Wyposażenie Solo”. Ustalasz liczbę sztuk każdej pozycji i cenę (domyślnie suma).</li></ul>

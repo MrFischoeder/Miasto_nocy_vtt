@@ -85,7 +85,7 @@ function attach(){unsub.forEach(f=>f&&f());unsub=[
  S.doc(tp('table/init'),d=>{const pr=ini.round;ini=d||{list:[],cur:-1,round:0};if(GM&&pr&&ini.round>pr)advClock((ini.round-pr)*RND);renderIni()}),
  S.doc(tp('table/clock'),d=>{clock=d||{s:8*3600};renderClock()}),
  S.col(tp('book'),a=>{book=a;renderBook()}),
- S.col(tp('chat'),a=>{chat=a;renderChat()},200)]}
+ S.col(tp('chat'),a=>{chat=a;renderChat()},200),...chaseSubs()]}
 
 /* ---------- kości ---------- */
 const up=l=>LV[Math.min(3,LV.indexOf(l)+1)],dn=l=>LV[LV.indexOf(l)-1];
@@ -2249,6 +2249,159 @@ document.querySelector('#stC').onchange=e=>{stChar=e.target.value;renderStash()}
 document.querySelector('#stVeh').onclick=()=>GAME&&stEdit(null,'veh');
 document.querySelector('#stLoc').onclick=()=>GAME&&stEdit(null,'loc');
 var stReady=true;renderStash();
+
+/* ---------- pościg (zakładka „Pościg”) ----------
+   Stan pościgu: g/<drużyna>/table/chase (pisze MG). Tajny wybór manewru: table/cv-U i table/cv-S –
+   serwer pokazuje treść tylko MG i wybierającemu, reszta widzi „✓ wybrano”. Rzuty i rozstrzygnięcie robi klient MG
+   silnikiem public/poscig.js, każdy test trafia do dziennika z tokenem serwera. */
+// var + chReady: subskrypcje mogą ruszyć, zanim ten fragment pliku się wykona (jak przy schowkach)
+var CH=CH||null,CV=CV||{U:null,S:null},chBusy=false,chSig='',chSeen=null,chReady=false;
+function chaseSubs(){const cv=(s,d)=>{CV=CV||{U:null,S:null};CV[s]=d;if(chReady)renderChase()};
+ return[S.doc(tp('table/chase'),d=>{CH=d;if(chReady){chNotify();renderChase()}}),S.doc(tp('table/cv-U'),d=>cv('U',d)),S.doc(tp('table/cv-S'),d=>cv('S',d))]}
+const PC=()=>window.POSCIG;
+const chOn=()=>!!(CH&&CH.on);
+const chLeadOf=(st,s)=>byId(st?.sides?.[s]?.lead);
+const chMine=s=>{const c=chLeadOf(CH,s);return!!c&&mineC(c)};
+const chCan=s=>GM||chMine(s);
+const chNameOf=(st,s)=>{const sd=st?.sides?.[s]||{};return sd.name||chLeadOf(st,s)?.name||PC().SN[s]};
+const CHG={mob:'mov',force:'mov',stealth:'mov',drive:'mov',melee:'fig',shoot:'fig',obs:'sen',tech:'sen',conn:'soc'};
+const CHMOVE=new Set(['mob','force','stealth','drive']);
+const CHPH={'wybór':'wybór manewrów','przeszkoda':'przeszkoda odkryta','wynik':'wynik rundy','koniec':'koniec pościgu'};
+function chPool(st,s,t,mod){const sd=st.sides[s],T=PC().TEST[t],veh=!!sd.veh,[a,sk]=T[veh?'v':'f'],c=byId(sd.lead);
+ const m=mod+(CHMOVE.has(t)||(veh&&t==='melee')?(+sd.mod||0):0);
+ if(c)return{p:fxPool(c,a,sk,m),txt:`${ATTR[a]} + ${sk}`,who:c.name};
+ const lv=[...String(sd.npc?.[CHG[t]]||'CC').toUpperCase()].filter(x=>LV.includes(x));
+ return{p:pool(lv[0]||'C',lv[1]||'',m),txt:'pula NPC '+(lv.join('')||'CC'),who:sd.name||'NPC'}}
+function chIo(st){return{
+ roll:async(s,t,mod,label)=>{let best=null;for(const x of Array.isArray(t)?t:[t]){const o=chPool(st,s,x,mod),sc=o.p.dice.reduce((n,l)=>n+SZ[l],0)+o.p.x*6;if(!best||sc>best.sc)best={...o,sc}}
+  const r=await rollPool(best.p);
+  await log({who:best.who,label:`Pościg: ${label}${mod>0?' (+)':mod<0?' (−)':''} – ${best.txt}`,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt});return{s:r.s,f:r.f}},
+ d:async n=>{const r=await R([{6:'D',8:'C',10:'B',12:'A'}[n]||'D']);return Math.min(n,r.vals[0].v)},
+ veh:s=>!!st.sides[s].veh,
+ cop:s=>chLeadOf(st,s)?.role==='Glina',
+ hp:s=>+st.sides[s].hp||0,
+ armor:s=>+st.sides[s].ar||0}}
+function chNotify(){if(chSeen===null){chSeen=CH?.t||0;return}if(!CH||!CH.on||GM||CH.t===chSeen)return;chSeen=CH.t;if(chMine('U')||chMine('S'))toast('Pościg! Wybierz manewr w zakładce „Pościg”.')}
+function chBadge(){const b=$('#tabs [data-t=chase] .lb');if(!b)return;const need=chOn()&&CH.ph==='wybór'&&['U','S'].some(s=>chMine(s)&&!CV[s]);
+ const h='Pościg'+(need?' <span class="chip warn">wybierz</span>':chOn()&&CH.ph!=='koniec'?' <span class="chip">trwa</span>':'');if(b.innerHTML!==h)b.innerHTML=h}
+function chObsHtml(st){const ob=st.obs?PC().OBST[st.kind]?.[st.obs-1]:null;
+ if(!ob)return`<div class="chob"><div class="back">?</div><p class="mut">Przeszkoda K12 – MG odkryje ją, gdy obie strony wybiorą manewr.</p></div>`;
+ return`<div class="chob on"><div class="k">K12 · ${esc(st.obs)}</div><h4>${esc(ob.n)}</h4><p>${esc(ob.d)}</p><p class="mut">${esc(PC().obsTxt(ob))}</p></div>`}
+function chSideHtml(st,s){const P=PC(),sd=st.sides[s]||{},c=chLeadOf(st,s),cv=CV[s],ph=st.ph;
+ let pick='';
+ if(ph==='wybór'||ph==='przeszkoda'){if(!cv)pick='<span class="chip bad">⏳ wybiera…</span>';else if(cv.m){const m=P.MAN[cv.m];pick=`<span class="chip ok">${cv.pass?'⏸ rezygnuje':`${m.ic} ${esc(m.n)}`}</span>`}else pick='<span class="chip ok">✓ wybrano</span>'}
+ else if(st.last?.man&&!st.last.swap){const m=P.MAN[st.last.man[s]];if(m)pick=`<span class="chip">${m.ic} ${esc(m.n)}</span>`}
+ const hp=+sd.hp||0,dm=+sd.dmg||0;
+ return`<div class="chside ${s}"><div class="chr">${s==='U'?'🏃 Uciekający':'🎯 Ścigający'}</div><b>${esc(chNameOf(st,s))}</b>
+ <div class="mut">${c?`prowadzi: ${esc(c.name)}`:'NPC'+(sd.npc?` · ruch ${esc(sd.npc.mov||'CC')} · zmysły ${esc(sd.npc.sen||'CC')} · gadka ${esc(sd.npc.soc||'CC')} · walka ${esc(sd.npc.fig||'CC')}`:'')}${+sd.mod?` · modyfikator ${sd.mod>0?'+':''}${esc(sd.mod)}`:''}</div>
+ <div class="mut">${sd.veh?`🚗 ${esc(sd.veh)} – wytrzymałość <b class="${hp&&dm>=hp?'bad':''}">${Math.max(0,hp-dm)}/${esc(hp)}</b>`:'🦶 pieszo'}${GM&&sd.veh?` <button class="sm" data-cha="dmg+|${s}" title="uszkodzenie +1">−1</button><button class="sm" data-cha="dmg-|${s}" title="naprawa +1">+1</button>`:''}</div>
+ <div>${pick}</div></div>`}
+function chPickHtml(st,s){const P=PC(),cv=CV[s]&&CV[s].m?CV[s]:null,ph=st.ph,lock=ph!=='wybór';
+ const list=Object.keys(P.MAN).filter(k=>k!=='pass'&&P.MAN[k].who.includes(s));
+ return`<div class="chpick"><h4>Manewr: ${esc(chNameOf(st,s))} <small class="mut">(${s==='U'?'uciekający':'ścigający'}${GM&&chLeadOf(st,s)&&!chMine(s)?' – wybiera gracz, MG może wybrać za niego':''})</small></h4>
+ <div class="chman">${list.map(k=>{const m=P.MAN[k],bad=k==='hide'&&st.dist<2;return`<button data-chm="${s}|${k}" class="${cv?.m===k?'on':''}" ${lock||bad?'disabled':''}><i>${m.ic}</i><b>${esc(m.n)}</b><small>${esc(bad?'Dopiero od dystansu „Średnio”.':m.d)}</small></button>`}).join('')}</div>
+ ${s==='S'?`<label class="chpo">Gdy dogonię cel: <select data-chpo="S" ${lock?'disabled':''}>${Object.entries(P.PO).map(([k,v])=>`<option value="${k}" ${(cv?.po||'atak')===k?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
+ ${ph==='przeszkoda'&&cv?`<label class="chpass"><input type="checkbox" style="width:auto;min-height:0" data-chp="${s}" ${cv.pass?'checked':''}> rezygnuję z manewru w tej rundzie (zmienić go już nie można)</label>`:''}
+ ${lock&&!cv?'<p class="mut">Przeszkoda odkryta – na wybór jest za późno, ta strona nie wykona manewru.</p>':''}</div>`}
+function chResHtml(l,title){if(!l)return'';const P=PC(),ob=l.obs?P.OBST[l.kind]?.[l.obs-1]:null;
+ return`<div class="chres"><h4>${esc(title||'Runda '+l.round)}${ob?' · '+esc(ob.n):''}</h4><ul>${(l.lines||[]).map(x=>`<li class="${esc(x.c)} ${esc(x.s)}">${esc(x.t)}</li>`).join('')}</ul>
+ <p>Dystans: ${esc(P.distName(l.d0))} → <b>${esc(P.distName(l.d1))}</b>${l.swap?' · role się odwróciły':''}</p></div>`}
+function renderChase(){chBadge();const el=$('#chBody');if(!el)return;const sig=JSON.stringify([CH,CV,chBusy,GM,ME?.id,TEAM]);if(sig===chSig)return;chSig=sig;
+ const P=PC();if(!P)return;$('#chNew').classList.toggle('hide',!GM||chOn()&&CH.ph!=='koniec');
+ if(!CH){el.innerHTML=`<p class="mut">Nie trwa żaden pościg.${GM?' Kliknij „🏁 Nowy pościg”, ustaw strony i dystans.':' Gdy MG go rozpocznie, tutaj wybierzesz manewr.'}</p>`;return}
+ const st=CH,ph=st.ph,dist=Math.max(0,+st.dist||0),busy=chBusy?' disabled':'';
+ const track=`<div class="chtrack">${[0,1,2,3,4,5].map(i=>`<div class="${i===Math.min(5,dist)?'on':''}"><b>${i<5?P.DIST[i][0]:'Ucieczka'}</b><small>${i<5?P.DIST[i][1]:'poza zasięgiem'}</small></div>`).join('')}</div>`;
+ let gm='';
+ if(GM){const obSel=`<select data-cha="obs" title="Przeszkoda ustawiona ręcznie"${busy}><option value="0">— przeszkoda ręcznie —</option>${P.OBST[st.kind].map((o,i)=>`<option value="${i+1}" ${st.obs===i+1?'selected':''}>${i+1}. ${esc(o.n)}</option>`).join('')}</select>`;
+  gm=`<div class="chgm tools">${chBusy?'<span class="chip warn">⏳ rzucam kośćmi…</span>':''}
+  ${ph==='wybór'?`<button class="pri" data-cha="draw"${busy}>🃏 Losuj przeszkodę</button>${obSel}`:''}
+  ${ph==='przeszkoda'?`<button class="pri" data-cha="resolve"${busy}>▶ Odkryj manewry i rozstrzygnij</button>${obSel}`:''}
+  ${ph==='wynik'?`<button class="pri" data-cha="next"${busy}>Następna runda ▶</button>`:''}
+  ${st.prev&&(ph==='wynik'||ph==='koniec')?`<button data-cha="undo"${busy}>↶ Cofnij rozstrzygnięcie</button>`:''}
+  <span class="f1"></span>${ph!=='koniec'?`<span class="mut">dystans</span><button class="sm" data-cha="d-"${busy}>−</button><button class="sm" data-cha="d+"${busy}>+</button><button class="sm" data-cha="end"${busy}>🏁 Zakończ</button>`:`<button data-cha="close"${busy}>Zamknij pościg</button>`}</div>`}
+ const picks=(ph==='wybór'||ph==='przeszkoda')?['U','S'].filter(chCan).map(s=>chPickHtml(st,s)).join(''):'';
+ const hist=(st.hist||[]).slice(0,-1).reverse();
+ el.innerHTML=`<div class="chhead"><b>Pościg ${esc((P.KINDS[st.kind]||'').toLowerCase())}</b> · runda ${esc(st.round)} · <span class="chip">${esc(CHPH[ph]||ph)}</span></div>
+ ${track}${ph==='koniec'&&st.end?`<div class="chend">🏁 ${esc(st.end.why)}${st.end.win?` – wygrywa: <b>${esc(chNameOf(st,st.end.win))}</b>`:''}${st.end.hide?'<br><small>MG może zamiast końca pościgu dać uciekającemu atak z zasadzki z wybranego dystansu.</small>':''}</div>`:''}
+ <div class="chsides">${chSideHtml(st,'U')}${chObsHtml(st)}${chSideHtml(st,'S')}</div>${gm}${picks}
+ ${ph==='wynik'||ph==='koniec'?chResHtml(st.last):st.last?`<details class="chprev"><summary>Poprzednia runda</summary>${chResHtml(st.last)}</details>`:''}
+ ${hist.length?`<details class="chprev"><summary>Historia pościgu (${hist.length})</summary>${hist.map(l=>chResHtml(l)).join('')}</details>`:''}`}
+async function chPut(st){await S.put(tp('table/chase'),st)}
+async function chDraw(){if(!GM||chBusy||!chOn()||CH.ph!=='wybór')return;const miss=['U','S'].filter(s=>!CV[s]);
+ if(miss.length&&!await ask('Nie wszyscy wybrali manewr',`${miss.map(s=>esc(chNameOf(CH,s))).join(' i ')} – brak wyboru. Po odkryciu przeszkody nie da się już wybrać ani zmienić manewru (można tylko zrezygnować). Losować mimo to?`))return;
+ chBusy=true;renderChase();try{const r=await R(['A']),n=Math.min(12,r.vals[0].v),ob=PC().OBST[CH.kind][n-1];
+  await chPut({...CH,obs:n,ph:'przeszkoda'});log({who:'Pościg',kind:'info',label:`Przeszkoda (k12 = ${n}): ${ob.n}`,vals:[],x:0,s:0,f:0,note:ob.d+' '+PC().obsTxt(ob)})}
+ catch(e){toast('Losowanie się nie udało – brak połączenia z serwerem.')}chBusy=false;renderChase()}
+async function chResolve(){if(!GM||chBusy||!chOn()||CH.ph!=='przeszkoda')return;const miss=['U','S'].filter(s=>!CV[s]);
+ if(miss.length&&!await ask('Brak wyboru manewru',`${miss.map(s=>esc(chNameOf(CH,s))).join(' i ')} – nie wybrano manewru. Rozstrzygnąć jako „bez manewru”?`))return;
+ chBusy=true;renderChase();
+ const st=JSON.parse(JSON.stringify(CH)),picks={U:CV.U?.m?CV.U:null,S:CV.S?.m?CV.S:null};
+ try{const r=await PC().resolve(st,picks,chIo(st));
+  const prev={dist:st.dist,sides:JSON.parse(JSON.stringify(st.sides)),round:st.round,obs:st.obs,picks};
+  const names={U:chNameOf(st,'U'),S:chNameOf(st,'S')},d0=st.dist;
+  for(const s of['U','S'])if(r.dmg[s])st.sides[s].dmg=(+st.sides[s].dmg||0)+r.dmg[s];
+  const dist=Math.max(0,r.dist);
+  if(r.swap){const a=st.sides.U;st.sides.U=st.sides.S;st.sides.S=a}
+  const last={round:st.round,obs:st.obs,kind:st.kind,man:r.man,names,lines:r.lines,d0,d1:dist,swap:!!r.swap,hurt:r.hurt};
+  st.hist=[...(st.hist||[]),last].slice(-12);st.last=last;st.dist=dist;st.prev=prev;
+  if(r.end){st.ph='koniec';st.end=r.end}else st.ph='wynik';
+  await chPut(st);S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));
+  const hurt=['U','S'].filter(s=>r.hurt[s]).map(s=>`${names[s]}: ${r.hurt[s]} obrażeń do wpisania w kartę.`).join(' ');
+  log({who:'Pościg',kind:'info',label:`Pościg – runda ${last.round}: ${PC().distName(dist)}${r.end?' – KONIEC':''}`,vals:[],x:0,s:0,f:0,note:r.lines.filter(l=>l.c!=='pick').map(l=>l.t).join(' ')+(hurt?' '+hurt:'')+(r.end?' Koniec: '+r.end.why+'.':'')})}
+ catch(e){toast('Rozstrzygnięcie przerwane – brak połączenia z serwerem. Spróbuj jeszcze raz.')}
+ chBusy=false;renderChase()}
+async function chUndo(){if(!GM||!CH?.prev)return;if(!await ask('Cofnąć rozstrzygnięcie?','Dystans, strony i przeszkoda wrócą do stanu sprzed rozstrzygnięcia, a wybrane manewry wrócą na swoje miejsca. Rzuty zostają w dzienniku.'))return;
+ const p=CH.prev,hist=(CH.hist||[]).slice(0,-1);
+ await chPut({...CH,dist:p.dist,sides:p.sides,round:p.round,obs:p.obs,ph:'przeszkoda',end:null,prev:null,hist,last:hist[hist.length-1]||null});
+ for(const s of['U','S'])if(p.picks?.[s])S.put(tp('table/cv-'+s),p.picks[s])}
+async function chAct(op,a){if(!GM||!CH)return;
+ if(op==='draw')return chDraw();if(op==='resolve')return chResolve();if(op==='undo')return chUndo();
+ if(op==='next')return chPut({...CH,round:(+CH.round||1)+1,ph:'wybór',obs:0,prev:null});
+ if(op==='d+'||op==='d-')return chPut({...CH,dist:Math.max(0,(+CH.dist||0)+(op==='d+'?1:-1))});
+ if(op==='dmg+'||op==='dmg-'){const sd={...CH.sides[a]};sd.dmg=Math.max(0,(+sd.dmg||0)+(op==='dmg+'?1:-1));return chPut({...CH,sides:{...CH.sides,[a]:sd}})}
+ if(op==='end'){const r=await form('Zakończ pościg',[['why','Jak się skończył?','Uciekający się poddaje']]);if(!r||r==='del')return;
+  await chPut({...CH,ph:'koniec',end:{why:String(r.why||'Koniec pościgu').slice(0,200)},prev:null});S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));
+  return log({who:'Pościg',kind:'info',label:'Pościg zakończony',vals:[],x:0,s:0,f:0,note:String(r.why||'')})}
+ if(op==='close'){if(!await ask('Zamknąć pościg?','Panel się wyczyści. Przebieg pościgu zostaje w dzienniku.'))return;S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));return S.del(tp('table/chase'))}}
+$('#chBody').addEventListener('click',e=>{const m=e.target.closest('[data-chm]');if(m&&!m.disabled){const[s,k]=m.dataset.chm.split('|');if(!chCan(s)||!chOn()||CH.ph!=='wybór')return;
+  const o=CV[s]&&CV[s].m?CV[s]:{};return S.put(tp('table/cv-'+s),{m:k,po:o.po||'atak',pass:false})}
+ const b=e.target.closest('button[data-cha]');if(b){const[op,a]=b.dataset.cha.split('|');chAct(op,a)}});
+$('#chBody').addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.chp){const s=t.dataset.chp;if(CV[s]&&chCan(s))S.put(tp('table/cv-'+s),{...CV[s],pass:t.checked});return}
+ if(t.dataset.chpo){if(CV.S&&CV.S.m&&chCan('S'))S.put(tp('table/cv-S'),{...CV.S,po:t.value});else toast('Najpierw wybierz manewr.');return}
+ if(t.dataset.cha==='obs'&&GM&&CH){const n=+t.value;chPut({...CH,obs:n,ph:n?'przeszkoda':'wybór'})}});
+/* nowy pościg: strony, prowadzący, pojazdy, dystans */
+function chSideForm(s,kind){const cs=chars.filter(c=>c.game===GAME?.id&&(!TEAM||c.group===TEAM)),vdef=kind==='powietrzny'?'AV – latający pojazd':kind==='naziemny'?'Samochód osobowy':'';
+ const vs=(typeof stashes!=='undefined'?stashes:[]).filter(x=>x.kind==='veh'&&x.veh);
+ return`<fieldset class="chf" data-side="${s}"><legend>${s==='U'?'🏃 Uciekający':'🎯 Ścigający'}</legend>
+ <div class="row"><div><label>Nazwa strony</label><input data-f="name" placeholder="${s==='U'?'np. Kurier Arasaki':'np. Nasza drużyna'}"></div>
+ <div><label>Prowadzący (jego pule idą do testów)</label><select data-f="lead"><option value="">NPC – pule poniżej</option>${cs.map(c=>`<option value="${esc(c.id)}" ${s==='S'&&c.id===cs[0]?.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+ <div class="row chnpc"><div><label>NPC: ruch</label><input data-f="mov" value="CC"></div><div><label>zmysły</label><input data-f="sen" value="CC"></div><div><label>gadka</label><input data-f="soc" value="CD"></div><div><label>walka</label><input data-f="fig" value="CC"></div></div>
+ <div class="row"><div><label>Pojazd</label><select data-f="veh"><option value="">🦶 pieszo</option>${Object.entries(VPRE).map(([k,v])=>`<option value="${esc(k)}" data-hp="${v.hp}" data-ar="${v.ar}" ${k===vdef?'selected':''}>${esc(k)} (wytrz. ${v.hp})</option>`).join('')}${vs.map(x=>`<option value="${esc(x.name)}" data-hp="${Math.max(1,(+x.veh.hp||0)-(+x.veh.dmg||0))}" data-ar="${+x.veh.ar||0}">${esc(x.name)} – nasz (zostało ${Math.max(0,(+x.veh.hp||0)-(+x.veh.dmg||0))})</option>`).join('')}</select></div>
+ <div><label>Wytrzymałość</label><input data-f="hp" type="number" min="1" value="${VPRE[vdef]?.hp||''}"></div>
+ <div><label>Pancerz tyłu</label><input data-f="ar" type="number" min="0" value="${VPRE[vdef]?.ar??''}"></div>
+ <div><label>Modyfikator ruchu</label><select data-f="mod">${[-2,-1,0,1,2].map(v=>`<option value="${v}" ${v===0?'selected':''}>${v>0?'+':''}${v}${v?' poziom':''}</option>`).join('')}</select></div></div></fieldset>`}
+function chSetup(){if(!GM||noTeam())return;const w=$('#chSet');const kind=w.dataset.kind||'pieszy';
+ w.innerHTML=`<h3>Nowy pościg</h3><div class="row"><div><label>Rodzaj (tabela przeszkód)</label><select id="chK">${Object.entries(PC().KINDS).map(([k,v])=>`<option value="${k}" ${k===kind?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
+ <div><label>Dystans na start</label><select id="chD">${PC().DIST.slice(0,4).map((d,i)=>`<option value="${i}" ${i===2?'selected':''}>${esc(d[0])} – ${esc(d[1])}</option>`).join('')}</select></div></div>
+ ${chSideForm('U',kind)}${chSideForm('S',kind)}
+ <p class="mut">Grupa porusza się tempem najwolniejszego – jako prowadzącego wybierz postać z najsłabszym ruchem. Strzelać może każdy (⚔ w karcie postaci). Modyfikator ruchu: zwrotność pojazdu, wszczepy nóg, dopalacze.</p>
+ <div class="tools"><button class="pri" id="chGo">🏁 Zaczynamy</button><button id="chX">Anuluj</button></div>`;
+ for(const fs of w.querySelectorAll('fieldset'))fs.querySelector('.chnpc').classList.toggle('hide',!!fs.querySelector('[data-f=lead]').value);
+ w.classList.remove('hide');w.scrollIntoView({block:'nearest'})}
+$('#chNew').onclick=()=>{if(chOn()&&CH.ph!=='koniec')return;chSetup()};
+$('#chSet').addEventListener('change',e=>{const t=e.target;if(t.id==='chK'){$('#chSet').dataset.kind=t.value;return chSetup()}
+ if(t.dataset.f==='veh'){const o=t.selectedOptions[0],fs=t.closest('fieldset');fs.querySelector('[data-f=hp]').value=o?.dataset.hp||'';fs.querySelector('[data-f=ar]').value=o?.dataset.ar||''}
+ if(t.dataset.f==='lead')t.closest('fieldset').querySelector('.chnpc').classList.toggle('hide',!!t.value)});
+$('#chSet').addEventListener('click',async e=>{if(e.target.id==='chX'){$('#chSet').classList.add('hide');return}
+ if(e.target.id!=='chGo'||!GM||noTeam())return;const sides={};
+ for(const fs of $$('#chSet fieldset')){const f=k=>fs.querySelector(`[data-f=${k}]`).value.trim(),lv=v=>[...v.toUpperCase()].filter(x=>LV.includes(x)).slice(0,2).join('')||'CC';
+  const lead=f('lead'),veh=f('veh');sides[fs.dataset.side]={name:f('name').slice(0,60),lead,npc:lead?null:{mov:lv(f('mov')),sen:lv(f('sen')),soc:lv(f('soc')),fig:lv(f('fig'))},veh:veh.slice(0,60),hp:veh?Math.max(1,Math.min(99,Math.round(+f('hp')||6))):0,ar:veh?Math.max(0,Math.min(20,Math.round(+f('ar')||0))):0,mod:+f('mod')||0,dmg:0}}
+ if(sides.U.lead&&sides.U.lead===sides.S.lead)return info('Ta sama postać','Jedna postać nie może prowadzić obu stron pościgu.');
+ const st={on:1,kind:$('#chK').value,round:1,ph:'wybór',dist:+$('#chD').value,obs:0,sides,hist:[],last:null,end:null,prev:null,t:Date.now()};
+ S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));await chPut(st);$('#chSet').classList.add('hide');
+ log({who:'Pościg',kind:'info',label:`Pościg się zaczyna: ${chNameOf(st,'U')} ucieka, ${chNameOf(st,'S')} goni`,vals:[],x:0,s:0,f:0,note:`${PC().KINDS[st.kind]}, dystans: ${PC().distName(st.dist)}.`})});
+chReady=true;chSeen=CH?.t||0;renderChase();
 }
 
 /* paleta kolorów całego systemu (zapamiętana w tej przeglądarce) */

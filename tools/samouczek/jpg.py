@@ -8,7 +8,7 @@ SRC = os.path.join(HERE, 'out', 'shots')
 DST = os.path.join(HERE, '..', '..', 'public', 'samouczek')
 os.makedirs(DST, exist_ok=True)
 # pliki, które samouczek pokazuje (reszta zrzutów zostaje tylko w out/)
-USE = ['login', 'pokaz', 'lobby', 'zaproszenie', 'kreator-1', 'kreator-2', 'kreator-3', 'kreator-4', 'kreator-5', 'karta-podglad', 'karta', 'bron', 'strzal', 'strzal-wynik', 'bilans', 'pojazdy',
+USE = ['login', 'pokaz', 'lobby', 'zaproszenie', 'kreator-1', 'kreator-2', 'kreator-3', 'kreator-4', 'kreator-5', 'karta-podglad', 'karta', 'bron', 'strzal', 'strzal-wynik', 'poscig-nowy', 'poscig-wybor', 'poscig-mg', 'poscig-wynik', 'bilans', 'pojazdy',
        'kosci', 'ekran-mg', 'mapa-mg', 'mgla-mg', 'mgla-gracz', 'linijka-ping', 'inicjatywa', 'walka', 'walka-mapa', 'testy',
        'ksiega', 'katalog', 'rozdaj', 'zestaw', 'baza', 'handout-form', 'handout-okno', 'teczka', 'czat', 'przygoda', 'npc', 'npcgen', 'relacje', 'swiat', 'notatki',
        'kampania', 'zapros', 'telefon']

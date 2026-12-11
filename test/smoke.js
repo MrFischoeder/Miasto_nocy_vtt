@@ -317,6 +317,32 @@ function client(cookie, q = '') {
   await p1.wait(() => !p1.cache[tk].npc1, 'NPC wchodzi w mgłę');
   gm.send({ op: 'put', coll: `g/${g1}/table`, id: 'map', doc: { ...mp, fog: false, fogc: fc.join('') } });
   await p1.wait(() => p1.cache[tk].npc1, 'wyłączona mgła pokazuje wszystko');
+  // pościg: tajny wybór manewru – treść widzi tylko MG i wybierający, po odkryciu przeszkody można już tylko zrezygnować
+  const tb = `g/${g1}/table`;
+  e0 = errs();
+  p1.send({ op: 'put', coll: tb, id: 'cv-U', doc: { m: 'pu' } });
+  await p1.wait(() => errs() > e0, 'bez pościgu nie ma wyboru manewru');
+  gm.send({ op: 'put', coll: tb, id: 'chase', doc: { on: 1, ph: 'wybór', kind: 'pieszy', dist: 2, sides: { U: { lead: 'c1' }, S: { lead: '' } } } });
+  await p1.wait(() => p1.cache[tb]?.chase, 'gracz widzi pościg');
+  e0 = errs();
+  p1.send({ op: 'put', coll: tb, id: 'cv-S', doc: { m: 'cut' } });
+  await p1.wait(() => errs() > e0, 'gracz nie wybiera za cudzą stronę');
+  p1.send({ op: 'put', coll: tb, id: 'cv-U', doc: { m: 'hide', uid: 'podrobiony', pass: true } });
+  await gm.wait(() => gm.cache[tb]?.['cv-U']?.m === 'hide', 'MG widzi wybór gracza');
+  assert.ok(!gm.cache[tb]['cv-U'].pass && gm.cache[tb]['cv-U'].uid !== 'podrobiony', 'w fazie wyboru bez rezygnacji i podrobionego autora');
+  gm.send({ op: 'put', coll: tb, id: 'cv-S', doc: { m: 'cut' } });
+  await p1.wait(() => p1.cache[tb]?.['cv-S'], 'gracz widzi, że druga strona wybrała');
+  assert.ok(!p1.cache[tb]['cv-S'].m && p1.cache[tb]['cv-S'].ready, 'ale nie widzi jaki manewr');
+  gm.send({ op: 'put', coll: tb, id: 'chase', doc: { ...gm.cache[tb].chase, ph: 'przeszkoda', obs: 3 } });
+  await p1.wait(() => p1.cache[tb].chase.ph === 'przeszkoda', 'przeszkoda odkryta');
+  p1.send({ op: 'put', coll: tb, id: 'cv-U', doc: { m: 'pu', pass: true } });
+  await gm.wait(() => gm.cache[tb]['cv-U'].pass, 'rezygnacja po odkryciu przeszkody');
+  assert.strictEqual(gm.cache[tb]['cv-U'].m, 'hide', 'manewru nie da się już zmienić');
+  e0 = errs();
+  p1.send({ op: 'del', coll: tb, id: 'cv-U' });
+  await p1.wait(() => errs() > e0, 'wyboru nie da się wycofać po odkryciu przeszkody');
+  gm.send({ op: 'del', coll: tb, id: 'cv-U' }); gm.send({ op: 'del', coll: tb, id: 'cv-S' }); gm.send({ op: 'del', coll: tb, id: 'chase' });
+  await p1.wait(() => !p1.cache[tb].chase && !p1.cache[tb]['cv-S'], 'pościg zamknięty');
   // czat i szepty
   const ch = `g/${g1}/chat`, gmid = gm.game.gm;
   p1.send({ op: 'put', coll: ch, id: 'm1', doc: { text: 'Cześć', uid: 'podrobiony', name: 'ktoś' } });

@@ -553,9 +553,29 @@ function stashAccess(g, uid, d, mg) {
   return false;
 }
 // co dostaje dany gracz: cudze zamknięte schowki bez zawartości
-function docOut(g, uid, coll, d) {
+function docOut(g, uid, coll, d, id) {
+  // pościg: tajny wybór manewru – inni gracze widzą tylko, że strona już wybrała
+  if (/^cv-/.test(id || '') && /\/table$/.test(coll) && g.gm !== uid && d.uid !== uid) return { ready: 1, side: d.side };
   if (coll !== 'stash' || g.gm === uid) return d;
   return { ...d, boxes: (d.boxes || []).map(b => b.lock && b.owner !== uid ? { id: b.id, n: b.n, owner: b.owner, lock: 1, hidden: 1, items: [] } : b) };
+}
+/* pościg: manewr strony wybiera w tajemnicy gracz prowadzący (albo MG). Po odkryciu przeszkody można już tylko zrezygnować. */
+const CHASE_MAN = { U: ['pu', 'hide', 'block', 'shoot', 'other'], S: ['pu', 'cut', 'shoot', 'other'] };
+function chaseChoice(g, coll, uid, gm, id, doc) {
+  const side = id.slice(3), ch = g.colls[coll]?.chase, old = g.colls[coll]?.[id];
+  if (!CHASE_MAN[side]) return { err: 'Zła strona pościgu.' };
+  if (!doc) return gm || (old && old.uid === uid && ch?.ph === 'wybór') ? { doc: null } : { err: 'Wybranego manewru nie da się już cofnąć.' };
+  const clean = { side, m: CHASE_MAN[side].includes(doc.m) ? doc.m : 'pu', po: ['atak', 'trzymaj', 'wyprzedź'].includes(doc.po) ? doc.po : 'atak', pass: !!doc.pass, uid, t: Date.now() };
+  if (gm) return { doc: clean };
+  if (!ch || !ch.on) return { err: 'Nie trwa żaden pościg.' };
+  const lead = db.chars[String(ch.sides?.[side]?.lead || '')];
+  if (!lead || lead.owner !== uid || lead.game !== g.id) return { err: 'Manewr tej strony wybiera gracz prowadzący albo MG.' };
+  if (ch.ph === 'wybór') return { doc: { ...clean, pass: false } };
+  if (ch.ph === 'przeszkoda') {
+    if (!old) return { err: 'Za późno – przeszkoda jest już odkryta.' };
+    return { doc: { ...old, pass: !!doc.pass, t: Date.now() } };
+  }
+  return { err: 'Teraz nie wybiera się manewrów.' };
 }
 function putStash(g, uid, mg, id, doc) {
   const store = g.colls.stash ??= {}, old = store[id], gm = g.gm === uid;
@@ -918,7 +938,7 @@ function snap(ws) {
     const gm = coll.match(GCOLL);
     if ((gm && !mg.has(gm[1])) || (coll in GM_ONLY && g.gm !== ws.uid)) continue;
     const o = {};
-    for (const [id, d] of Object.entries(docs)) if (docVisible(g, ws.uid, coll, { ...d, id }, mg)) o[id] = docOut(g, ws.uid, coll, d);
+    for (const [id, d] of Object.entries(docs)) if (docVisible(g, ws.uid, coll, { ...d, id }, mg)) o[id] = docOut(g, ws.uid, coll, d, id);
     colls[coll] = o;
   }
   colls.chars = {};
@@ -981,7 +1001,7 @@ function broadcastDoc(g, coll, id) {
   for (const ws of clients) {
     if (ws.game !== g.id || (coll in GM_ONLY && ws.uid !== g.gm) || (coll === 'pnotes' && ws.uid !== g.gm && ws.uid !== id)) continue;
     const vis = d && docVisible(g, ws.uid, coll, { ...d, id }, myGroups(g, ws.uid));
-    send(ws, { op: 'upd', coll, id, doc: vis ? docOut(g, ws.uid, coll, d) : null });
+    send(ws, { op: 'upd', coll, id, doc: vis ? docOut(g, ws.uid, coll, d, id) : null });
   }
 }
 function broadcastChar(id) {
@@ -1187,7 +1207,11 @@ function handle(ws, m) {
       const mm = coll.match(GCOLL);
       if (!mm || !g.colls.groups[mm[1]]) return fail(ws, 'Nieznana kolekcja.');
       if (!gm && !mg.has(mm[1])) return denied('To nie twoja drużyna.');
-      if (mm[2] === 'table' && !gm && id !== 'init') return denied('Mapę zmienia MG.');
+      if (mm[2] === 'table' && /^cv-/.test(id)) {
+        const r = chaseChoice(g, coll, uid, gm, id, doc);
+        if (r.err) return denied(r.err);
+        doc = r.doc;
+      } else if (mm[2] === 'table' && !gm && id !== 'init') return denied('Mapę zmienia MG.');
       if (mm[2] === 'chat') {
         const old = g.colls[coll]?.[id];
         if (!doc) { if (old && old.uid !== uid && !gm) return denied('Cudzą wiadomość usuwa MG.'); }

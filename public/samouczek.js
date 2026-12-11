@@ -12,6 +12,13 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-11-poscigi', date: '2026-12-11', who: 'all', t: 'Pościgi: manewry, przeszkody K12, dystans', show: { tab: 'chase', sel: '#chBody' },
+      h: `<p>Nowa zakładka <b>🏎️ Pościg</b> (w grupie Stół). Pościg pieszy, uliczny albo w powietrzu rozgrywa się w rundach:</p>
+        <ol><li>obie strony <b>w tajemnicy</b> wybierają manewr – pościg/ucieczka, ukrycie, blokowanie, odcięcie drogi, strzał albo inny;</li>
+        <li>MG losuje <b>przeszkodę K12</b> – ślepa uliczka, patrol NCPD, autonomiczna ciężarówka, wielki neon…;</li>
+        <li>po odkryciu przeszkody można już tylko zrezygnować z manewru;</li>
+        <li>MG klika <b>Rozstrzygnij</b> – aplikacja rzuca wszystkie testy, przesuwa dystans i opisuje skutki.</li></ol>
+        <p>Wynik i dystans widzą wszyscy, rzuty trafiają do dziennika, a stan pościgu zostaje zapisany między sesjami.</p>` },
     { id: '2026-12-10-gadzety', date: '2026-12-10', who: 'all', t: 'Nowy pakiet: 74 gadżety nowej generacji', show: { tab: 'ks', sel: '[data-go=cat]' },
       h: `<p>W katalogu każdej gry jest nowa kategoria <b>Gadżety</b>: media i nagrywanie, łączność i dane, optyka i detekcja, narzędzia, medycyna, życie codzienne, drony, AI, sprzęt terenowy.</p>
         <p>Parametry są przeliczone na nasze zasady: premie to <b>+1</b> (jeden poziom kości), zawsze tylko w opisanej sytuacji, i nie sumują się z innymi gadżetami do tego samego testu. Ceny pasują do reszty katalogu.</p>` },
@@ -178,6 +185,11 @@
         <li><b>Zastosuj</b> rozlicza lokację, pancerz, rany, krytyki i amunicję. Możesz też <b>Forsuj</b> albo <b>Odrzuć</b>.</li></ol>
         <p>Trafiony ogniem testuje <b>CUF</b> – przycisk testu pojawi się właścicielowi postaci.</p>
         <p>Pula sama dolicza <b>wszczepy</b> atakującego. Po forsowaniu każda jedynka obniża <b>niezawodność</b> broni palnej (przy 0 – naprawa), dwie jedynki ją zacinają; przycisk obok broni zmienia się wtedy na 🔧.</p>` },
+      { t: 'Pościg', img: ['poscig-wybor', 'poscig-wynik'], show: { tab: 'chase', sel: '#chBody' }, h: `<p>Gdy MG zacznie pościg, zakładka <b>🏎️ Pościg</b> dostaje znaczek <b>wybierz</b>. Jeśli prowadzisz swoją stronę, wybierasz manewr – kartę z opisem:</p>
+        <ul><li><b>Pościg / ucieczka</b> – każdy sukces zmienia dystans o 1; dogonienie daje atak albo taran;</li>
+        <li><b>Ukrycie</b> (uciekający, od „Średnio”), <b>Blokowanie</b> (uciekający), <b>Odcięcie drogi</b> (ścigający);</li>
+        <li><b>Zatrzymaj się i strzelaj</b> albo <b>Inny manewr</b> – dystans się nie zmienia.</li></ul>
+        <p>Twojego wyboru nikt nie widzi – druga strona widzi tylko „✓ wybrano”. Po odkryciu przeszkody możesz już tylko zrezygnować. Wynik rundy, dystans i przebieg widać na dole, a każdy rzut w dzienniku.</p>` },
       { t: 'Bilans walki', img: 'bilans', show: { tab: 'fight', sel: '#fTally' }, h: `<p>Pod wynikiem ataku jest <b>📊 Bilans walki</b>. Każde „Zastosuj” dopisuje: ile razy kto atakował i trafił, <b>ile obrażeń zadał</b> (już po pancerzu), ile przyjął, kogo wyłączył z walki i ile zużył amunicji.</p>
         <p>Wynik każdego ataku w dzienniku też kończy się linijką „Zadane obrażenia”. <b>Zakończ walkę</b> w Inicjatywie zapisuje podsumowanie bilansu w dzienniku i czyści tabelę.</p>` },
       { t: 'Testy specjalne', img: 'testy', show: { tab: 'tools', sel: '#t-tools' }, h: `<p>Gotowe testy z zasad grupy: przygwożdżenie (CUF), cyberpsychoza, netrunning, dostępność towaru, rzut przeciwstawny, reputacja. Program sam dobiera kości i opisuje wynik.</p>` },
@@ -224,6 +236,11 @@
         <li><b>Shift + dwuklik</b> – ping, który przewija widok wszystkich graczy w to miejsce.</li></ul>` },
       { t: 'Walka z NPC', img: 'walka-mapa', show: { tab: 'fight', sel: '#fList' }, h: `<p>Walka działa tak samo jak u graczy – jako MG atakujesz każdym tokenem NPC. Strzałki na mapie pokazują, kto w kogo celuje (czerwone – wrogowie).</p>
         <p>W „Uczestnicy” ustawiasz stronę (pc / sojusznik / wróg), leżenie, przygwożdżenie i <b>🛡</b> broń i pancerz NPC (są gotowe wzorce). Inicjatywę rozdajesz w zakładce Inicjatywa.</p>` },
+      { t: 'Prowadzenie pościgu', img: ['poscig-nowy', 'poscig-mg'], show: { tab: 'chase', sel: '#chNew' }, h: `<p>W zakładce <b>🏎️ Pościg</b> kliknij <b>🏁 Nowy pościg</b>:</p>
+        <ul><li><b>rodzaj</b> – pieszy, naziemny albo powietrzny (od tego zależy tabela przeszkód) i <b>dystans na start</b>;</li>
+        <li>dla każdej strony <b>prowadzącego</b> – postać gracza (jej pule idą do testów, a gracz sam wybiera manewr) albo NPC z czterema pulami: ruch, zmysły, gadka, walka;</li>
+        <li><b>pojazd</b> – gotowy typ albo wóz drużyny z „Pojazdy i bazy”, z wytrzymałością i pancerzem tyłu (do taranowania).</li></ul>
+        <p>Runda: wybierasz manewr za NPC, klikasz <b>🃏 Losuj przeszkodę</b> (albo ustawiasz ją ręcznie), potem <b>▶ Odkryj manewry i rozstrzygnij</b>. Aplikacja rzuca testy przeszkody i manewrów, liczy ułatwienia i utrudnienia, uszkodzenia pojazdów i koniec pościgu. Możesz <b>cofnąć rozstrzygnięcie</b>, poprawić dystans i uszkodzenia albo zakończyć pościg w każdej chwili.</p>` },
       { t: 'Przygoda – notatnik MG', img: ['przygoda', 'npc'], show: { tab: 'adv', sel: '#advTabs' }, h: `<p>Zakładka <b>Przygoda (MG)</b> jest tylko dla ciebie:</p>
         <ul><li><b>Drzewo przygody</b> – akty, sceny i wątki z punktami do odhaczenia i rezultatem.</li>
         <li><b>NPC</b> – kartoteka z sekretami i kreatorem (archetyp, waga, losowe imię); z karty rzucasz za NPC i wystawiasz tokeny, także całe grupy.</li>

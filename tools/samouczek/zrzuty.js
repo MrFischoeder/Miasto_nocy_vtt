@@ -198,6 +198,21 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
       throw new Error('brak wyniku strzału: ' + res.slice(0, 80) + ' | okno: ' + dt.slice(0, 200) + ' | info: ' + (await P.$eval('#fInfo', e => e.textContent.replace(/\s+/g, ' '))).slice(0, 300)); }
     await P.locator('#t-fight .fcard').screenshot({ path: O + 'strzal-wynik.png' });
     if (await P.$('#fCancel')) { await P.click('#fCancel'); await sl(300); } });
+  // pościg: MG ustawia strony, gracz w tajemnicy wybiera manewr, MG losuje przeszkodę i rozstrzyga
+  await step('poscig', async () => { const cc = p => p.locator('#t-chase .card');
+    await go(G, 'chase'); await G.click('#chNew'); await sl(300); await G.selectOption('#chK', 'naziemny'); await sl(300);
+    await G.fill('#chSet fieldset[data-side=U] [data-f=name]', 'Kurier korporacji'); await G.selectOption('#chSet fieldset[data-side=U] [data-f=lead]', '');
+    await G.selectOption('#chSet fieldset[data-side=U] [data-f=veh]', 'Motocykl');
+    await G.fill('#chSet fieldset[data-side=S] [data-f=name]', 'Nocne Kruki'); await G.selectOption('#chSet fieldset[data-side=S] [data-f=lead]', 'kira');
+    await G.selectOption('#chSet fieldset[data-side=S] [data-f=veh]', 'Szara Furgonetka'); await sl(200);
+    await cc(G).screenshot({ path: O + 'poscig-nowy.png' }); await G.click('#chGo'); await sl(800);
+    await go(P, 'chase'); await P.click('[data-chm="S|pu"]'); await sl(500); await cc(P).screenshot({ path: O + 'poscig-wybor.png' });
+    await G.click('[data-chm="U|pu"]'); await sl(300); await G.click('[data-cha=draw]'); await sl(1200); await cc(G).screenshot({ path: O + 'poscig-mg.png' });
+    await G.click('[data-cha=resolve]'); for (let i = 0; i < 40 && !(await P.$('#chBody > .chres')); i++) await sl(200);
+    if (!(await P.$('#chBody > .chres'))) throw new Error('brak wyniku rundy pościgu u gracza'); await sl(600);
+    await cc(P).screenshot({ path: O + 'poscig-wynik.png' });
+    if (await G.$('[data-cha=end]')) { await G.click('[data-cha=end]'); await sl(300); await ok(G); }
+    await G.click('[data-cha=close]'); await sl(300); await ok(G); });
   // pokaz strzelaniny: osobna, jednorazowa gra z /api/demo, zrzut z kroku „Kira strzela”
   await step('pokaz', async () => { const ctx = await br.newContext({ viewport: { width: 1360, height: 950 }, deviceScaleFactor: 1.5 }); const p = await ctx.newPage();
     await p.goto(B); await p.click('#auth [data-demo]'); await p.waitForSelector('#demoBar');

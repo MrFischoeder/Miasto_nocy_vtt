@@ -82,6 +82,45 @@
       { n: 'Nagła ulewa', d: 'Ściana deszczu.', m: { hide: 1 } },
       { n: 'Piorun', d: 'Wyładowanie trafia w jeden z pojazdów.', bolt: 1 }]
   };
+  /* trafienia krytyczne pojazdów (K6–K12): im większa kość, tym groźniejsze wyniki. Wartości przeliczone na skalę Miasta Nocy:
+     wytrzymałość pojazdów 3–16, postacie wytrzymują ok. 4–7 obrażeń, więc obrażenia ludzi są małe i ograniczone. */
+  const CRIT = [
+    { n: 'Rykoszet', d: 'Odłamki i rykoszet – poza uszkodzeniem kadłuba bez dodatkowych skutków.' },
+    { n: 'Poślizg', f: 'skid', d: 'Kierowca od razu robi test kierowania; porażka: strona traci następny manewr.' },
+    { n: 'Rozbita szyba', f: 'glass', d: 'Do naprawy: −1 poziom do spostrzegawczości i strzelania z pojazdu.' },
+    { n: 'Trafienie kierowcy', f: 'driver', d: 'Kierowca dostaje połowę obrażeń trafienia (w górę, 1–3) i 1 stres.' },
+    { n: 'Trafienie pasażera', f: 'pass', d: 'Losowy pasażer dostaje połowę obrażeń trafienia (w górę, 1–3) i 1 stres; bez pasażerów obrywa kierowca.' },
+    { n: 'Uszkodzony napęd', f: 'drive', d: 'Do naprawy: −1 poziom do wszystkich testów ruchu pojazdem.' },
+    { n: 'Utrata kontroli', f: 'spin', d: 'Kierowca od razu robi test kierowania; porażka: wypadek – wrak, każdy w środku K3 obrażeń (w powietrzu +2).' },
+    { n: 'Pożar', f: 'fire', d: 'Dopóki się pali: na koniec każdej rundy pojazd −1 i każdy w środku 1 obrażenie. Gaszenie: inny manewr i udany test techniki – MG zdejmuje status.' },
+    { n: 'Awaria uzbrojenia', f: 'arms', d: 'Zamontowana broń milknie do naprawy (bez broni na pojeździe – bez skutku).' },
+    { n: 'Poważna katastrofa', f: 'crash', d: 'Wrak – każdy w środku K3+1 obrażeń (w powietrzu +2).' },
+    { n: 'Awaria silnika', f: 'stall', d: 'Pojazd staje (AV ląduje awaryjnie) – ta strona wypada z pościgu. Do naprawy wystarczy jedna zmiana.' },
+    { n: 'Eksplozja', f: 'boom', d: 'Pojazd zniszczony bez możliwości naprawy – każdy w środku K6 obrażeń.' }];
+  const CRITST = { glass: '🪟 rozbita szyba', drive: '⚙️ uszkodzony napęd', fire: '🔥 pożar', arms: '🔇 broń nie działa', skip: '🌀 poślizg – traci manewr', boom: '💀 zniszczony' };
+  const critDie = n => n >= 6 ? 12 : n >= 5 ? 10 : n >= 4 ? 8 : 6;            // kość krytyka wg siły uszkodzenia
+  const hullDie = hp => hp >= 11 ? 12 : hp >= 9 ? 10 : hp >= 7 ? 8 : 6;        // taran: wg wytrzymałości taranującego
+  async function critCore(s, die, base, why, c) {
+    const v = Math.max(1, Math.min(die, await c.io.d(die))), k = CRIT[v - 1], n = Math.min(3, Math.max(1, Math.ceil(base / 2)));
+    c.line(`💥 Krytyk – ${SN[s].toLowerCase()} (${why}, K${die} = ${v}): ${k.n}. ${k.d}`, 'bad', s);
+    const wreck = (w, extra) => ({ why: `${SN[s]}: ${w}`, win: other(s), wreck: s, ...(extra || {}) });
+    switch (k.f) {
+      case 'skid': { const r = await c.io.roll(s, 'drive', 0, 'Poślizg'); if (r.s) c.line(`${SN[s]}: kierowca opanowuje poślizg (${r.s} s.).`, 'ok', s); else { c.cr[s].skip = 1; c.line(`${SN[s]}: poślizg – traci następny manewr.`, 'bad', s); } break; }
+      case 'glass': c.cr[s].glass = 1; break;
+      case 'driver': c.ppl.push({ s, who: 'driver', n, stress: 1, why: 'trafienie kierowcy' }); break;
+      case 'pass': c.ppl.push({ s, who: 'one', n, stress: 1, why: 'trafienie pasażera' }); break;
+      case 'drive': c.cr[s].drive = 1; break;
+      case 'spin': { const r = await c.io.roll(s, 'drive', 0, 'Utrata kontroli'); if (r.s) { c.line(`${SN[s]}: kierowca odzyskuje panowanie (${r.s} s.).`, 'ok', s); break; }
+        c.ppl.push({ s, who: 'all', k: 3, plus: c.air ? 2 : 0, why: 'wypadek', crash: 1 }); return wreck('utrata kontroli i wypadek'); }
+      case 'fire': c.cr[s].fire = 1; break;
+      case 'arms': c.cr[s].arms = 1; break;
+      case 'crash': c.ppl.push({ s, who: 'all', k: 3, plus: 1 + (c.air ? 2 : 0), why: 'poważna katastrofa', crash: 1 }); return wreck('poważna katastrofa');
+      case 'stall': return { why: `${SN[s]}: awaria silnika – pojazd staje`, win: other(s), stall: s };
+      case 'boom': c.cr[s].boom = 1; c.ppl.push({ s, who: 'all', k: 6, plus: 0, why: 'eksplozja', crash: 1 }); return wreck('pojazd eksploduje', { boom: 1 });
+    }
+    return null;
+  }
+  const crOf = st => ({ U: { ...((st.sides && st.sides.U && st.sides.U.cr) || {}) }, S: { ...((st.sides && st.sides.S && st.sides.S.cr) || {}) } });
   const KINDS = { pieszy: 'Pieszy', naziemny: 'Naziemny (pojazdy)', powietrzny: 'Powietrzny (AV)' };
   const KEY = { pu: { U: 'flee', S: 'pursue' } };
   const mk = (s, m) => m === 'pu' ? KEY.pu[s] : m;
@@ -95,12 +134,16 @@
     let d = st.dist, end = null, swap = false, ambush = false;
     const dmg = { U: 0, S: 0 }, hurt = { U: 0, S: 0 };
     const man = {}, cancel = {}, extra = { U: {}, S: {} }, ignore = { U: false, S: false };
+    const ppl = [], cr = crOf(st), air = st.kind === 'powietrzny';
+    const out = () => ({ dist: d, lines: L, end, dmg, hurt, swap, man, ambush, ppl, cr });
     for (const s of ['U', 'S']) {
       const p = picks[s] || {};
       man[s] = p.pass ? 'pass' : (MAN[p.m] && MAN[p.m].who.includes(s) ? p.m : 'pass');
       cancel[s] = man[s] === 'pass';
       line(`${SN[s]}: ${MAN[man[s]].ic} ${MAN[man[s]].n}${s === 'S' && man[s] === 'pu' ? ' (' + PO[picks.S?.po || 'atak'] + ')' : ''}${p.pass ? ' – rezygnacja' : !picks[s] ? ' – brak wyboru' : ''}`, 'pick', s);
+      if (cr[s].skip) { cr[s].skip = 0; if (!cancel[s]) { cancel[s] = true; line(`${SN[s]}: po poślizgu traci ten manewr.`, 'bad', s); } }
     }
+    const critHit = async (s, die, base, why) => { const e = await critCore(s, die, base, why, { io, line, ppl, cr, air }); if (e && !end) end = e; };
     if (man.U === 'hide' && d < 2) { cancel.U = true; line('Ukrycie możliwe dopiero od dystansu „Średnio” – manewr przepada.', 'bad', 'U'); }
     const R = async (s, t, mod, label) => io.roll(s, t, mod, label);
 
@@ -135,16 +178,18 @@
             const f = p.fail, bits = [];
             if (f.cancel && !cancel[s]) { cancel[s] = true; bits.push('manewr przepada'); }
             if (f.hurt) { const n = Math.ceil((await io.d(6)) / 2); hurt[s] += n; bits.push(`${n} obrażeń`); }
-            if (f.dmg) { const n = f.dmg === 1 ? 1 : f.dmg === 3 ? Math.ceil((await io.d(6)) / 2) : await io.d(6); dmg[s] += n; bits.push(`pojazd −${n}`); }
+            let crit = 0;
+            if (f.dmg) { const n = f.dmg === 1 ? 1 : f.dmg === 3 ? Math.ceil((await io.d(6)) / 2) : await io.d(6); dmg[s] += n; bits.push(`pojazd −${n}`); if (n >= 3) crit = n; }
             if (ob.gang) bits.push('jeden z gangu atakuje wręcz');
             if (f.wreck) { bits.push('rozbity pojazd'); end = end || { why: `${SN[s]} rozbija się (${ob.n.toLowerCase()})`, win: other(s), wreck: s }; }
             line(`${SN[s]}: ${ob.n} – porażka: ${bits.join(', ') || 'bez skutku'}.`, 'bad', s);
+            if (crit && !end) await critHit(s, critDie(crit), crit, ob.n.toLowerCase());
           }
           if (end) break;
         }
       }
     }
-    if (end) return { dist: d, lines: L, end, dmg, hurt, swap, man };
+    if (end) return out();
 
     /* modyfikator testu: przeszkoda + dystans + przewaga pojazdu; po zbilansowaniu najwyżej jedno ułatwienie albo utrudnienie */
     const modOf = (s, key) => {
@@ -159,17 +204,18 @@
     };
     const tag = v => v > 0 ? ' (+)' : v < 0 ? ' (−)' : '';
     const failNote = (s, v, r) => { if (ob && ob.coll && v < 0 && !r.s) line(`${SN[s]}: utrudniony manewr się nie udał – szkody uboczne wśród przechodniów.`, 'bad', s); };
-    const puFail = (s, r) => {
+    const puFail = async (s, r) => {
       if (!ob || !ob.puFail || r.s) return;
       if (ob.puFail.crash) { end = { why: `${SN[s]} wbija się w ${ob.n.toLowerCase()} – katastrofa`, win: other(s), wreck: s }; line(`${SN[s]}: ${ob.n} – nieudany manewr kończy się katastrofą!`, 'bad', s); }
-      else return io.d(6).then(x => { const n = ob.puFail.dmg === 3 ? Math.ceil(x / 2) : x; dmg[s] += n; line(`${SN[s]}: ${ob.n} – nieudany manewr, pojazd −${n}.`, 'bad', s); });
+      else { const x = await io.d(6), n = ob.puFail.dmg === 3 ? Math.ceil(x / 2) : x; dmg[s] += n; line(`${SN[s]}: ${ob.n} – nieudany manewr, pojazd −${n}.`, 'bad', s); if (n >= 3) await critHit(s, critDie(n), n, ob.n.toLowerCase()); }
     };
     const attack = async () => {
       const veh = io.veh('S'), r = await R('S', 'melee', 0, veh ? 'Taran po dogonieniu' : 'Atak po dogonieniu');
       if (!r.s) return line(`Ścigający dopada celu, ale ${veh ? 'taran chybia' : 'atak chybia'}.`, 'bad', 'S');
       if (veh) {
         const n = Math.ceil((io.hp('S') || 6) / 2);
-        if (io.veh('U')) { const ar = (io.armor && io.armor('U')) || 0, dd = Math.max(0, n - ar); dmg.U += dd; line(`Taran trafia (${r.s} s.): ${n} − pancerz tyłu ${ar} = pojazd uciekającego −${dd}.`, 'ok', 'S'); }
+        if (io.veh('U')) { const ar = (io.armor && io.armor('U')) || 0, dd = Math.max(0, n - ar); dmg.U += dd; line(`Taran trafia (${r.s} s.): ${n} − pancerz tyłu ${ar} = pojazd uciekającego −${dd}.`, 'ok', 'S');
+          if (dd > 0 && r.s >= 2) await critHit('U', hullDie(io.hp('S') || 6), dd, 'taran'); }
         else { hurt.U += n; line(`Taran trafia pieszego (${r.s} s.): ${n} obrażeń miażdżących.`, 'ok', 'S'); }
       }
       else line(`Atak wręcz trafia (${r.s} s.) – obrażenia według broni / pięści.`, 'ok', 'S');
@@ -198,7 +244,7 @@
       if (ob && ob.police && !ignore.U) line('Patrol NCPD otwiera ogień do uciekającego!', 'bad', 'U');
       failNote('U', v, r);
     } else if (man.U === 'other') line('Uciekający: inny manewr – test i skutek ustala MG.', '', 'U');
-    if (end) return { dist: d, lines: L, end, dmg, hurt, swap, man, ambush };
+    if (end) return out();
 
     /* 2. manewr ścigającego */
     if (blockOn && !cancel.S) {
@@ -232,12 +278,16 @@
     } else if (man.S === 'other') line('Ścigający: inny manewr – test i skutek ustala MG.', '', 'S');
 
     if (!end && d > 4) end = { why: 'Uciekający odrywa się – dystans poza „Bardzo daleko”', win: 'U' };
-    return { dist: d, lines: L, end, dmg, hurt, swap, man, ambush };
+    return out();
   }
 
   /* po rundzie: uszkodzenia pojazdów sumują się z wcześniejszymi – wyczerpana wytrzymałość to wrak i koniec pościgu */
   async function resolve(st, picks, io) {
     const r = await resolve0(st, picks, io);
+    for (const s of ['U', 'S']) if (r.cr[s].fire && io.veh(s) && !(r.end && r.end.wreck === s)) {
+      r.dmg[s] += 1; r.ppl.push({ s, who: 'all', n: 1, why: 'pożar' });
+      r.lines.push({ t: `${SN[s]}: pożar – pojazd −1, każdy w środku 1 obrażenie.`, c: 'bad', s });
+    }
     for (const s of ['U', 'S']) {
       const hp = io.veh(s) ? io.hp(s) : 0, tot = ((st.sides && st.sides[s] && st.sides[s].dmg) || 0) + r.dmg[s];
       if (hp && r.dmg[s] && tot >= hp && !r.end) {
@@ -246,6 +296,15 @@
       }
     }
     return r;
+  }
+  /* trafienie pojazdu poza rundą (np. ostrzał): n uszkodzeń po pancerzu, die – kość krytyka albo 0 */
+  async function vehHit(st, s, n, die, io) {
+    const L = [], line = (t, c, x) => L.push({ t, c: c || '', s: x || '' }), ppl = [], cr = crOf(st), dmg = { U: 0, S: 0 };
+    dmg[s] = n; line(`${SN[s]}: trafienie – pojazd −${n}.`, 'bad', s);
+    let end = die && n > 0 ? await critCore(s, die, n, 'trafienie', { io, line, ppl, cr, air: st.kind === 'powietrzny' }) : null;
+    const hp = io.hp(s), tot = ((st.sides && st.sides[s] && st.sides[s].dmg) || 0) + n;
+    if (!end && hp && n && tot >= hp) { end = { why: `${SN[s]}: pojazd rozbity (${tot}/${hp} uszkodzeń)`, win: other(s), wreck: s }; line(`${SN[s]}: pojazd nie wytrzymuje – wrak!`, 'bad', s); }
+    return { lines: L, ppl, cr, end, dmg, hurt: { U: 0, S: 0 } };
   }
   /* opis skutków przeszkody dla graczy – generowany z danych, żeby tekst zawsze zgadzał się z tym, co liczy silnik */
   const MK = { flee: 'ucieczka', pursue: 'pościg', hide: 'ukrycie', block: 'blokowanie', cut: 'odcięcie drogi', shoot: 'strzelanie' };
@@ -279,5 +338,5 @@
     return b.join('. ') + (b.length ? '.' : '');
   }
 
-  root.POSCIG = { DIST, distName, MAN, PO, TEST, OBST, KINDS, SN, resolve, obsTxt };
+  root.POSCIG = { DIST, distName, MAN, PO, TEST, OBST, KINDS, SN, resolve, obsTxt, CRIT, CRITST, critDie, hullDie, vehHit };
 })(typeof window !== 'undefined' ? window : globalThis);

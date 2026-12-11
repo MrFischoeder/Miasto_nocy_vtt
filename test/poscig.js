@@ -10,7 +10,7 @@ function io(scr, opt = {}) {
   return {
     calls,
     roll: async (s, t, mod) => { calls.push([s, t, mod]); const q = scr[s + t] || []; return { s: q.length ? q.shift() : 0, f: 0 }; },
-    d: async () => opt.d || 1,
+    d: async () => Array.isArray(opt.d) ? (opt.d.length ? opt.d.shift() : 1) : (opt.d || 1),
     veh: s => !!(opt.veh && opt.veh[s]),
     cop: s => !!(opt.cop && opt.cop[s]),
     hp: s => (opt.hp && opt.hp[s]) || 6
@@ -90,6 +90,35 @@ async function t(name, fn) { await fn(); n++; }
     const i = io({ Smob: [1] }, { veh: { S: 1 } });
     await P.resolve(st(3, 10), { U: { m: 'pass' }, S: { m: 'pu' } }, i);
     assert.deepStrictEqual(i.calls[0], ['S', 'mob', 1]);
+  });
+  await t('Taran z sukcesem krytycznym: krytyk wg wytrzymałości taranującego (trafienie kierowcy)', async () => {
+    const r = await P.resolve(st(1, 0, 'naziemny'), { U: { m: 'pass' }, S: { m: 'pu', po: 'atak' } }, io({ Smob: [1], Smelee: [2] }, { veh: { U: 1, S: 1 }, hp: { U: 9, S: 6 }, d: [4] }));
+    assert.strictEqual(r.dmg.U, 3); assert.deepStrictEqual(r.ppl[0], { s: 'U', who: 'driver', n: 2, stress: 1, why: 'trafienie kierowcy' });
+  });
+  await t('Taran z jednym sukcesem nie daje krytyka', async () => {
+    const r = await P.resolve(st(1, 0, 'naziemny'), { U: { m: 'pass' }, S: { m: 'pu', po: 'atak' } }, io({ Smob: [1], Smelee: [1] }, { veh: { U: 1, S: 1 }, hp: { U: 9, S: 6 }, d: [4] }));
+    assert.strictEqual(r.ppl.length, 0);
+  });
+  await t('Ciężarówka K6 = 6 → krytyk K12 = 12: eksplozja, wrak, K6 dla każdego w środku', async () => {
+    const r = await P.resolve(st(2, 11, 'naziemny'), { U: { m: 'pass' }, S: { m: 'pu' } }, io({}, { veh: { U: 1, S: 1 }, hp: { S: 12 }, d: [6, 12] }));
+    assert.ok(r.end && r.end.boom && r.end.wreck === 'S'); assert.ok(r.cr.S.boom); assert.strictEqual(r.ppl[0].k, 6);
+  });
+  await t('Poślizg: nieudany test kierowania zabiera manewr w następnej rundzie', async () => {
+    const r = await P.resolve(st(2, 11, 'naziemny'), { U: { m: 'pass' }, S: { m: 'pu' } }, io({ Sdrive: [0] }, { veh: { U: 1, S: 1 }, hp: { S: 12 }, d: [3, 2] }));
+    assert.strictEqual(r.cr.S.skip, 1);
+    const i = io({ Smob: [3] }, { veh: { U: 1, S: 1 } });
+    const r2 = await P.resolve({ ...st(2, 0, 'naziemny'), sides: { U: { dmg: 0 }, S: { dmg: 0, cr: r.cr.S } } }, { U: { m: 'pass' }, S: { m: 'pu' } }, i);
+    assert.ok(!i.calls.some(c => c[1] === 'mob')); assert.ok(!r2.cr.S.skip);
+  });
+  await t('Pożar: pojazd −1 i 1 obrażenie dla każdego w środku na koniec rundy', async () => {
+    const r = await P.resolve({ ...st(2, 0, 'naziemny'), sides: { U: { dmg: 0, cr: { fire: 1 } }, S: { dmg: 0 } } }, { U: { m: 'pass' }, S: { m: 'pass' } }, io({}, { veh: { U: 1, S: 1 }, hp: { U: 9 } }));
+    assert.strictEqual(r.dmg.U, 1); assert.deepStrictEqual(r.ppl[0], { s: 'U', who: 'all', n: 1, why: 'pożar' });
+  });
+  await t('Trafienie poza rundą: krytyk K8 = 11 to awaria silnika i koniec pościgu', async () => {
+    const r = await P.vehHit(st(2, 0, 'naziemny'), 'U', 2, 8, io({}, { veh: { U: 1 }, hp: { U: 9 }, d: [11] }));
+    assert.ok(!r.end && r.cr.U.fire, 'K8 nie sięga wyniku 11 – najwyżej 8 (pożar)');
+    const r2 = await P.vehHit(st(2, 0, 'naziemny'), 'U', 2, 12, io({}, { veh: { U: 1 }, hp: { U: 9 }, d: [11] }));
+    assert.strictEqual(r2.end.stall, 'U');
   });
   await t('Każda przeszkoda ma nazwę i opis, tabele mają po 12 pól', async () => {
     for (const k of Object.keys(P.OBST)) { assert.strictEqual(P.OBST[k].length, 12, k); P.OBST[k].forEach(o => assert.ok(o.n && o.d)); }

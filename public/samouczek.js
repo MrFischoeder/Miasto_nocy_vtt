@@ -12,10 +12,16 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-11-poscig-krytyki', date: '2026-12-11', who: 'all', t: 'Pościg: trafienia krytyczne pojazdów', show: { tab: 'chase', sel: '#chBody' },
+      h: `<p>Pojazdy w pościgu mają <b>tabelę trafień krytycznych</b> (12 wyników: od rykoszetu, przez rozbitą szybę, uszkodzony napęd i pożar, po katastrofę i eksplozję). Skutki trwają, dopóki MG ich nie zdejmie – widać je jako znaczki przy pojeździe:</p>
+        <ul><li><b>rozbita szyba</b> – −1 do testów przeszkód i strzelania z pojazdu; <b>uszkodzony napęd</b> – −1 do manewrów jazdy;</li>
+        <li><b>pożar</b> – co rundę pojazd −1, a każdy w środku 1 obrażenie; <b>poślizg</b> – strona traci manewr w następnej rundzie;</li>
+        <li><b>awaria silnika</b> kończy pościg, <b>katastrofa</b> i <b>eksplozja</b> rozbijają pojazd (K3+1 albo K6 obrażeń każdemu w środku, w powietrzu +2).</li></ul>
+        <p>Krytyk wypada tylko wtedy, gdy uszkodzenie <b>przejdzie przez pancerz</b>: przeszkoda zadaje pojazdowi 3+ (kość K6–K12 zależnie od siły), taran z 2+ sukcesami (kość wg wytrzymałości taranującego), albo MG wpisuje <b>💥 trafienie</b> – np. ostrzał z broni. Mała kość daje łagodne skutki, K12 – także najgorsze. Obrażenia ludzi są w skali naszych postaci (1–3, rzadko więcej), a stary „wstrząs” za każde uszkodzenie zniknął.</p>` },
     { id: '2026-12-11-poscig-pasazerowie', date: '2026-12-11', who: 'all', t: 'Pościg: karty pojazdów NPC i obrażenia pasażerów', show: { tab: 'chase', sel: '#chBody' },
       h: `<p><b>Pojazd NPC</b> (albo każdy gotowy typ spoza „Pojazdy i bazy”) dostaje na czas pościgu <b>tymczasową kartę pojazdu</b> – MG widzi i poprawia jego uszkodzenia jak przy wozie drużyny. Przy zamykaniu pościgu MG usuwa ją albo zostawia (np. gdy drużyna przejmuje wóz).</p>
         <p>Przy każdej stronie zaznaczasz, <b>kto jedzie albo biegnie</b> – postacie i żetony NPC. Obrażenia trafiają do ich kart same:</p>
-        <ul><li>pojazd traci w rundzie 2 lub więcej wytrzymałości – każdy na pokładzie dostaje połowę tego (w dół) – wstrząs;</li>
+        <ul><li>trafienia krytyczne pojazdu – trafienie kierowcy, pasażera, pożar, katastrofa, eksplozja (zob. „Trafienia krytyczne pojazdów”);</li>
         <li>pojazd rozbity – każdy na pokładzie dostaje K3 obrażeń (w powietrzu K3+2);</li>
         <li>pieszo – obrażenia od przeszkody albo taranu dostaje prowadzący grupy.</li></ul>
         <p>Wszystko widać w wyniku rundy i w dzienniku, a <b>cofnięcie rozstrzygnięcia</b> zdejmuje też te obrażenia.</p>` },
@@ -250,8 +256,8 @@
         <ul><li><b>rodzaj</b> – pieszy, naziemny albo powietrzny (od tego zależy tabela przeszkód) i <b>dystans na start</b>;</li>
         <li>dla każdej strony <b>prowadzącego</b> – postać gracza (jej pule idą do testów, a gracz sam wybiera manewr) albo NPC z czterema pulami: ruch, zmysły, gadka, walka;</li>
         <li><b>pojazd</b> – gotowy typ albo wóz drużyny z „Pojazdy i bazy” (wytrzymałość i pancerz tyłu – do taranowania). Uszkodzenia wozu drużyny zapisują się od razu w jego karcie, a gotowy typ dostaje <b>tymczasową kartę</b>, którą przy zamykaniu pościgu usuwasz albo zostawiasz;</li>
-        <li><b>kto jedzie z tą stroną</b> – postacie i żetony NPC; obrażenia z pościgu (wstrząs w uszkodzonym wozie, rozbicie, przeszkody pieszo) zapisują się w ich kartach.</li></ul>
-        <p>Runda: wybierasz manewr za NPC, klikasz <b>🃏 Losuj przeszkodę</b> (albo ustawiasz ją ręcznie), potem <b>▶ Odkryj manewry i rozstrzygnij</b>. Aplikacja rzuca testy przeszkody i manewrów, liczy ułatwienia i utrudnienia, uszkodzenia pojazdów i koniec pościgu. Możesz <b>cofnąć rozstrzygnięcie</b>, poprawić dystans i uszkodzenia albo zakończyć pościg w każdej chwili.</p>` },
+        <li><b>kto jedzie z tą stroną</b> – postacie i żetony NPC; obrażenia z pościgu (trafienia krytyczne, rozbicie, przeszkody pieszo) zapisują się w ich kartach.</li></ul>
+        <p>Runda: wybierasz manewr za NPC, klikasz <b>🃏 Losuj przeszkodę</b> (albo ustawiasz ją ręcznie), potem <b>▶ Odkryj manewry i rozstrzygnij</b>. Aplikacja rzuca testy przeszkody i manewrów, liczy ułatwienia i utrudnienia, uszkodzenia pojazdów, <b>trafienia krytyczne</b> (przy mocnym uderzeniu: przeszkoda 3+ albo taran z 2 sukcesami) i koniec pościgu. Trafienie spoza pościgu – np. ostrzał – wpisujesz przyciskiem <b>💥 trafienie</b> przy pojeździe (uszkodzenia po pancerzu i kość krytyka), a znaczki skutków (pożar, szyba, napęd) zdejmujesz ×. Możesz <b>cofnąć rozstrzygnięcie</b>, poprawić dystans i uszkodzenia albo zakończyć pościg w każdej chwili.</p>` },
       { t: 'Przygoda – notatnik MG', img: ['przygoda', 'npc'], show: { tab: 'adv', sel: '#advTabs' }, h: `<p>Zakładka <b>Przygoda (MG)</b> jest tylko dla ciebie:</p>
         <ul><li><b>Drzewo przygody</b> – akty, sceny i wątki z punktami do odhaczenia i rezultatem.</li>
         <li><b>NPC</b> – kartoteka z sekretami i kreatorem (archetyp, waga, losowe imię); z karty rzucasz za NPC i wystawiasz tokeny, także całe grupy.</li>

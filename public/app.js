@@ -57,6 +57,9 @@ function onMsg(m){
  if(m.op==='cast'){onCast(m);return}
  if(m.op==='libDone'){toast(m.msg);return}
  if(m.op==='lib'){libDlg(m.items||[]);return}
+ if(m.op==='cityGames'){const f=cityGamesCb;cityGamesCb=null;if(f)f(m.games||[]);return}
+ if(m.op==='cityHit'){cityMode='view';cSel=m.id;renderCity();info('❓ To miejsce jest zajęte',m.msg);return}
+ if(m.op==='cityDone'){cFitted=false;toast(`Mapa z „${m.from}”: dodano ${m.added}, zaktualizowano ${m.upd}.`);return}
  if(m.op==='catDone'){toast(`Katalog: dodano ${m.added}, razem ${m.total} pozycji.`);return}}
 let games=[];
 /* ---------- drużyny (grupy w grze) ---------- */
@@ -1423,6 +1426,10 @@ $('#toLobby').addEventListener('click',()=>{$('#acct').open=false});
    i tylko te dzielnice i lokacje, które MG mu pokazał (pilnuje serwer). */
 var city=[];let cityMode='view',cZ=1,cX=0,cY=0,cSel=null,cDraft=null,cFitted=false,cDrag=null,cPan=null,cRaf=0,cQ='';
 const CW=1000,cAr=()=>+city.find(x=>x.id==='cfg')?.ar||1.5,cH=()=>CW/cAr(),cCfg=()=>city.find(x=>x.id==='cfg')||{};
+/* widoczność lokacji: all – wszystkie drużyny, disc – drużyny, które ją odkryły (vis), gm – tylko MG; unk – „❓ coś tu jest” dla gracza */
+const cSee=d=>['all','disc','gm'].includes(d.see)?d.see:d.hid?'gm':(d.vis||[]).length?'disc':'all',cPP=()=>cCfg().pp!==false;
+const cMine=x=>!GM&&!!x?.by&&teamList().some(t=>t.id===x.by);
+const cUndisc=x=>cSee(x)==='disc'&&!(x.vis||[]).length;
 const CDANGER=['spokojna','niespokojna','niebezpieczna','strefa wojny'],CDCOL=['#05d9e8','#f9f002','#ff8a2a','#ff2a6d'];
 const CCOLORS=[['#05d9e8','błękit'],['#ff2a6d','róż neonu'],['#f9f002','żółć'],['#39ff88','zieleń'],['#b14cff','fiolet'],['#ff8a2a','pomarańcz'],['#e7f6ff','biel'],['#8f88b3','szarość']];
 const CICONS=['📍','🍸','🏢','💊','🔫','🏥','🚓','⚠️','🏠','🛒','⚙️','💀','🔌','🚇','⚡','📜'];
@@ -1442,15 +1449,17 @@ function cityFit(){const v=$('#cityV');if(!v.clientWidth)return;cZ=Math.min(v.cl
 function cityZoom(f,cx,cy){const v=$('#cityV');cx??=v.clientWidth/2;cy??=v.clientHeight/2;const nz=Math.max(.15,Math.min(12,cZ*f));cX=cx-(cx-cX)*nz/cZ;cY=cy-(cy-cY)*nz/cZ;cZ=nz;cityApply()}
 function cityOverlay(){cancelAnimationFrame(cRaf);cRaf=requestAnimationFrame(cityDraw)}
 function cityDraw(){const o=$('#cityO');if(!o)return;const H=cH(),s=1/cZ,P=(x,y)=>`${(x*CW).toFixed(1)},${(y*H).toFixed(1)}`;o.setAttribute('viewBox',`0 0 ${CW} ${H}`);
- const showZ=$('#cZones').checked,zones=city.filter(x=>x.k==='zone'),pins=city.filter(x=>x.k==='pin'),tms=city.filter(x=>x.k==='team');
+ const showZ=$('#cZones').checked,zones=city.filter(x=>x.k==='zone'),pins=city.filter(x=>x.k==='pin'&&!x.unk),ghosts=city.filter(x=>x.unk),tms=city.filter(x=>x.k==='team');
+ const dim=x=>x.hid||(GM&&cUndisc(x));
  let h='';
- if(showZ){h+=zones.map(z=>{const sel=cSel===z.id;return`<g class="cz${sel?' sel':''}${z.hid?' hidd':''}" data-cs="${esc(z.id)}"><polygon points="${z.pts.map(p=>P(...p)).join(' ')}" style="fill:${z.color}${sel?'44':'22'};stroke:${z.color};stroke-width:${(sel?3:1.6)*s}"/></g>`}).join('');
+ if(showZ){h+=zones.map(z=>{const sel=cSel===z.id;return`<g class="cz${sel?' sel':''}${dim(z)?' hidd':''}" data-cs="${esc(z.id)}"><polygon points="${z.pts.map(p=>P(...p)).join(' ')}" style="fill:${z.color}${sel?'44':'22'};stroke:${z.color};stroke-width:${(sel?3:1.6)*s}"/></g>`}).join('');
   // podpis: najwyżej 13 px na ekranie, ale nie szerszy niż dzielnica; za małe chowamy (pojawią się po przybliżeniu)
   h+='<g class="czl">'+zones.map(z=>{const[cx,cy]=cLp(z),fs=Math.min(13*s,Math.sqrt(polyArea(z.pts)*CW*H)*1.6/Math.max(4,(z.name||'').length));return fs*cZ>=8?`<text x="${cx*CW}" y="${cy*H}" style="font-size:${fs}px;stroke-width:${fs/3.2}px">${esc(z.name)}</text>`:''}).join('')+'</g>'}
  if(GM&&cSel&&cityMode==='view'){const z=zones.find(x=>x.id===cSel);if(z&&showZ)h+=z.pts.map((p,i)=>`<circle class="cv" data-cv="${i}" cx="${p[0]*CW}" cy="${p[1]*H}" r="${6*s}" style="stroke-width:${2*s}"/>`).join('')}
  if(cDraft?.length)h+=`<polyline class="cdraft" points="${cDraft.map(p=>P(...p)).join(' ')}" style="stroke-width:${2*s}"/>`+cDraft.map((p,i)=>`<circle class="cv${i?'':' first'}" cx="${p[0]*CW}" cy="${p[1]*H}" r="${(i?5:8)*s}" style="stroke-width:${2*s}"/>`).join('');
- h+=pins.filter(p=>!p.icon).map(p=>`<g class="ch${cSel===p.id?' sel':''}${p.hid?' hidd':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H})"><circle r="${Math.max(5.5,9*s)}" style="stroke-width:${3*s}"/><text class="cl" x="${Math.max(7,11*s)}" y="${4*s}" style="font-size:${12*s}px;stroke-width:${4*s}px">${esc((p.code?p.code+' ':'')+p.name)}</text></g>`).join('');
- h+=pins.filter(p=>p.icon).map(p=>`<g class="cp${cSel===p.id?' sel':''}${p.hid?' hidd':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H}) scale(${s})"><circle r="11" style="fill:#07040fdd;stroke:${p.color}"/><text class="ci" y="5">${esc(p.icon||'📍')}</text><text class="cl" x="15" y="5">${esc(p.name)}</text></g>`).join('');
+ h+=ghosts.map(p=>`<g class="cp cg${cSel===p.id?' sel':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H}) scale(${s})"><circle r="11"/><text class="ci" y="5">❓</text></g>`).join('');
+ h+=pins.filter(p=>!p.icon).map(p=>`<g class="ch${cSel===p.id?' sel':''}${dim(p)?' hidd':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H})"><circle r="${Math.max(5.5,9*s)}" style="stroke-width:${3*s}"/><text class="cl" x="${Math.max(7,11*s)}" y="${4*s}" style="font-size:${12*s}px;stroke-width:${4*s}px">${esc((p.code?p.code+' ':'')+p.name)}</text></g>`).join('');
+ h+=pins.filter(p=>p.icon).map(p=>`<g class="cp${cSel===p.id?' sel':''}${dim(p)?' hidd':''}${p.by?' cby':''}" data-cs="${esc(p.id)}" transform="translate(${p.x*CW},${p.y*H}) scale(${s})"><circle r="11" style="fill:#07040fdd;stroke:${p.color}"/><text class="ci" y="5">${esc(p.icon||'📍')}</text><text class="cl" x="15" y="5">${esc(p.name)}</text></g>`).join('');
  h+=tms.map(m=>{const t=team(m.team);return`<g class="ct${m.team===TEAM?' mine':''}${cSel===m.id?' sel':''}" data-cs="${esc(m.id)}" transform="translate(${m.x*CW},${m.y*H}) scale(${s})" style="--c:${col(t.color)}"><circle class="pulse" r="14"/><circle r="9"/><text x="0" y="-18">${esc(m.team===TEAM&&!GM?'Tu jesteście':t.name)}</text></g>`}).join('');
  o.innerHTML=h}
 function renderCity(){if(!$('#t-city'))return;const cfg=cCfg(),url=cfg.bg?upUrl(cfg.bg,cfg.bgx):'';
@@ -1462,21 +1471,29 @@ function renderCity(){if(!$('#t-city'))return;const cfg=cCfg(),url=cfg.bg?upUrl(
  $('#cityWhere').innerHTML=tl.length?tl.map(m=>{const zs=zonesAt(m.x,m.y);return`<span class="cw" style="--c:${col(team(m.team).color)}"><b>${esc(GM?team(m.team).name:'Jesteście')}:</b> ${zs.length?zs.map(z=>esc(z.name)).join(' · '):'poza oznaczonymi dzielnicami'}${m.note?` <span class="mut">– ${esc(m.note)}</span>`:''}</span>`}).join(''):`<span class="mut">${GM?'Żadna drużyna nie ma jeszcze znacznika – użyj „🚩 drużyna”.':'MG nie zaznaczył jeszcze, gdzie jest wasza drużyna.'}</span>`;
  if(GM){const v=$('#cTeam').value;$('#cTeam').innerHTML=teamList().map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');if(teamList().some(t=>t.id===v))$('#cTeam').value=v;else if(TEAM)$('#cTeam').value=TEAM}
  $$('[data-cm]').forEach(b=>b.classList.toggle('on',b.dataset.cm===cityMode));
+ $('#cAddP').classList.toggle('hide',GM||!cPP()||!TEAM);$('#cAddP').classList.toggle('on',!GM&&cityMode==='pin');
  $('#cHint').textContent={view:'Przeciągnij, żeby przesunąć; kółko myszy – przybliżenie. Kliknij dzielnicę lub lokację. Wybraną dzielnicę zmieniasz, przeciągając jej punkty.',pin:'Kliknij miejsce nowej lokacji.',zone:'Klikaj kolejne rogi dzielnicy. Kliknij pierwszy punkt albo Enter, żeby zamknąć; Esc anuluje.',team:'Kliknij, gdzie jest wybrana drużyna.'}[cityMode];
  cityPanel();if($('#t-city').classList.contains('on')&&!cFitted)cityFit();else cityApply()}
 const cLabel=x=>(x.code?x.code+' ':'')+(x.name||'');
 function cityPanel(){const x=city.find(c=>c.id===cSel),box=$('#cityP');
  const legend=()=>{const q=cQ.trim().toLowerCase(),hit=c=>!q||(cLabel(c)+' '+(c.desc||'')+' '+(c.faction||'')).toLowerCase().includes(q);
-  const zs=city.filter(c=>c.k==='zone').sort((a,b)=>(a.name||'').localeCompare(b.name||'')),ps=city.filter(c=>c.k==='pin'&&hit(c));
+  const zs=city.filter(c=>c.k==='zone').sort((a,b)=>(a.name||'').localeCompare(b.name||'')),ps=city.filter(c=>c.k==='pin'&&!c.unk&&hit(c));
   const groups=new Map();for(const p of ps){const z=zonesAt(p.x,p.y)[0],k=z?z.name:'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)}
-  const row=p=>`<div class="cli${p.hid?' hid':''}" data-cs="${esc(p.id)}">${p.hid?'🔒 ':''}${p.icon?esc(p.icon)+' ':''}${p.code?`<small>${esc(p.code)}</small> `:''}${esc(p.name)}${(p.log||[]).length?` <small>· ${p.log.length} wpis.</small>`:''}</div>`;
+  const row=p=>`<div class="cli${p.hid?' hid':''}" data-cs="${esc(p.id)}">${cBadge(p)}${p.icon?esc(p.icon)+' ':''}${p.code?`<small>${esc(p.code)}</small> `:''}${esc(p.name)}${(p.log||[]).length?` <small>· ${p.log.length} wpis.</small>`:''}</div>`;
   const byCode=(a,b)=>(a.code||'').localeCompare(b.code||'',undefined,{numeric:true})||(a.name||'').localeCompare(b.name||'');
   return`<input class="csq" id="cQ" placeholder="szukaj lokacji, dzielnicy…" value="${esc(cQ)}">
-  ${q?'':`<h3>Dzielnice</h3>${zs.map(z=>`<div class="cli${z.hid?' hid':''}" data-cs="${esc(z.id)}"><i style="background:${z.color}"></i>${z.hid?'🔒 ':''}${esc(z.name)}${z.danger?` <span style="color:${CDCOL[z.danger]}">· ${CDANGER[z.danger]}</span>`:''}</div>`).join('')||'<p class="mut">Brak.</p>'}`}
+  ${q?'':`<h3>Dzielnice</h3>${zs.map(z=>`<div class="cli${z.hid?' hid':''}" data-cs="${esc(z.id)}"><i style="background:${z.color}"></i>${cBadge(z)}${esc(z.name)}${z.danger?` <span style="color:${CDCOL[z.danger]}">· ${CDANGER[z.danger]}</span>`:''}</div>`).join('')||'<p class="mut">Brak.</p>'}`}
   ${q?zs.filter(hit).map(z=>`<div class="cli" data-cs="${esc(z.id)}"><i style="background:${z.color}"></i>${esc(z.name)}</div>`).join(''):''}
   <h3>Lokacje${ps.length?` <small class="mut">(${ps.length})</small>`:''}</h3>${[...groups.entries()].sort((a,b)=>(a[0]||'~').localeCompare(b[0]||'~')).map(([k,l])=>`<div class="cgrp">${esc(k||'poza dzielnicami')}</div>${l.sort(byCode).map(row).join('')}`).join('')||'<p class="mut">Brak.</p>'}`};
  if(!x){const f=document.activeElement?.id==='cQ',pos=f?document.activeElement.selectionStart:0;box.innerHTML=legend();if(f){const i=$('#cQ');i.focus();i.setSelectionRange(pos,pos)}return}
- const w=x.world&&world.find(e=>e.id===x.world),vis=GM&&x.hid?'<p class="mut">🔒 Ukryte – widzi tylko MG.</p>':GM&&(x.vis||[]).length?`<p class="mut">Widzą: ${x.vis.map(t=>esc(team(t).name)).join(', ')}</p>`:GM&&x.k!=='team'?'<p class="mut">Widzą wszystkie drużyny.</p>':'';
+ if(x.unk){const zs=zonesAt(x.x,x.y);box.innerHTML=`<button class="sm" data-cback style="float:right">× lista</button><h3>❓ Nieodkryta lokacja</h3>${zs.length?`<p class="mut">${zs.map(z=>esc(z.name)).join(' · ')}</p>`:''}<p>Coś już tu jest, ale wasza drużyna jeszcze tego nie odkryła – inna drużyna albo MG ma tu swoją lokację. Zapytajcie MG albo sprawdźcie to w grze.</p>`;return}
+ const w=x.world&&world.find(e=>e.id===x.world),see=cSee(x),tl=teamList();
+ let vis='';
+ if(GM&&x.k!=='team'){vis=see==='gm'?'<p class="mut">🔒 Ukryte – widzi tylko MG.</p>':see==='all'?'<p class="mut">Widzą wszystkie drużyny.</p>':`<p class="mut">${(x.vis||[]).length?'Odkryły: '+x.vis.map(t=>esc(team(t).name)).join(', '):'🌫 Jeszcze żadna drużyna jej nie odkryła.'}</p>`;
+  if(see!=='all'&&tl.length)vis+=`<div class="cdisc"><small class="mut">Odkryte przez:</small> ${tl.map(t=>{const on=see==='disc'&&(x.vis||[]).includes(t.id);return`<button class="sm${on?' on':''}" data-cdisc="${esc(t.id)}" title="${on?'Schowaj przed tą drużyną':'Ta drużyna odkryła lokację'}">${on?'✔':'＋'} ${esc(t.name)}</button>`}).join(' ')}</div>`;
+  if((x.kn||[]).length)vis+=`<p class="mut">❓ Wiedzą, że coś tu jest: ${x.kn.map(t=>esc(team(t).name)).join(', ')}</p>`;
+  if(x.by)vis+=`<p class="mut">Dodała drużyna ${esc(team(x.by).name)}${x.byn?` (${esc(x.byn)})`:''}.</p>`}
+ else if(x.by&&cMine(x))vis=`<p class="mut">Lokację dodała wasza drużyna${x.byn?` (${esc(x.byn)})`:''}. ${see==='all'?'MG pokazał ją wszystkim drużynom.':(x.vis||[]).length>1?'Widzą ją też inne drużyny, które ją odkryły.':'Widzicie ją tylko wy i MG.'}</p>`;
  let h=`<button class="sm" data-cback style="float:right">× lista</button>`;
  if(x.k==='team'){const zs=zonesAt(x.x,x.y);h+=`<h3>${esc(team(x.team).name)}</h3><p>${zs.length?'W dzielnicy: <b>'+zs.map(z=>esc(z.name)).join(' · ')+'</b>':'Poza oznaczonymi dzielnicami.'}</p>${x.note?`<p>${esc(x.note)}</p>`:''}`}
  else{h+=`<h3>${x.k==='pin'&&x.icon?esc(x.icon)+' ':''}${esc(cLabel(x))}</h3>`;
@@ -1489,20 +1506,51 @@ function cityPanel(){const x=city.find(c=>c.id===cSel),box=$('#cityP');
   if(log.length||GM)h+=`<h3>Kronika</h3>${log.map(([e,i])=>`<div class="clog">${GM?`<button class="sm" data-clx="${i}" title="Usuń wpis">×</button>`:''}${e.d?`<b>${esc(e.d)}</b>`:''}<p>${esc(e.text)}</p></div>`).join('')||'<p class="mut">Nic tu się jeszcze nie wydarzyło.</p>'}`;
   h+=vis}
  if(GM)h+=`<div class="tools">${x.k!=='team'?'<button class="sm" data-clog>+ wpis do kroniki</button>':''}<button class="sm" data-ced>Edytuj</button>${x.k!=='team'?`<button class="sm" data-chid>${x.hid?'👁 pokaż graczom':'🔒 ukryj'}</button>`:''}<button class="sm" data-cdl>Usuń</button></div>`;
+ else if(cMine(x))h+=`<div class="tools"><button class="sm" data-ced>Edytuj</button>${see==='disc'&&(x.vis||[]).every(t=>t===x.by)?'<button class="sm" data-cdl>Usuń</button>':''}</div>`;
  box.innerHTML=h}
+const cBadge=x=>{if(!GM)return'';const s=cSee(x);return s==='gm'?'🔒 ':s==='disc'?(x.vis||[]).length?'👥 ':'🌫 ':''};
 const wOpts=()=>[['','— brak —'],...world.map(e=>[e.id,e.title])];
 async function cityEdit(x,pos){const tl=teamList(),isZ=(x?.k||pos.k)==='zone',isP=(x?.k||pos.k)==='pin';
+ if(!GM)return cityEditP(x,pos);
  if((x?.k||pos.k)==='team'){const r=await form(`Znacznik: ${team(x.team).name}`,[['note','Notatka (np. „w kryjówce pod mostem”)',x.note||'']],'Usuń znacznik');if(!r)return;if(r==='del')return S.del('city/'+x.id);return S.put('city/'+x.id,{...x,note:r.note})}
  const f=[['name','Nazwa',x?.name||''],...(isP?[['code','Kod na mapie (np. A7)',x?.code||''],['icon','Ikona',x?.icon??'📍','select',[...CICONS.map(i=>[i,i]),['','• punkt bez ikony (np. na nadrukowanym znaczniku)']]]]:[]),['color','Kolor',x?.color||(isZ?'#05d9e8':'#f9f002'),'select',CCOLORS],
   ...(isZ?[['faction','Kto kontroluje (gang, korporacja…)',x?.faction||''],['danger','Stan dzielnicy',String(x?.danger||0),'select',CDANGER.map((d,i)=>[String(i),d])]]:[]),
   ['desc','Opis',x?.desc||'','area'],['url','Link (np. do notatek, muzyki, obrazka)',x?.url||''],['world','Powiąż z wpisem Świata',x?.world||'','select',wOpts()],
-  ['hid','Kto widzi',x?.hid?'1':'0','select',[['0','gracze (wg listy drużyn poniżej)'],['1','🔒 tylko MG']]],
-  ['vis','Widoczne tylko dla (nic nie zaznaczone = wszystkie drużyny)',x?.vis||[],'checks',tl.map(t=>[t.id,t.name])]];
+  ['see','Kto widzi',x?cSee(x):'all','select',[['all','wszystkie drużyny'],['disc','tylko drużyny, które ją odkryły (zaznaczone poniżej)'],['gm','🔒 tylko MG']]],
+  ['vis','Odkryły (przy „tylko drużyny, które ją odkryły”; nic nie zaznaczone = jeszcze nikt)',x?.vis||[],'checks',tl.map(t=>[t.id,t.name])],
+  ...(isP?[['kn','Wiedzą, że coś tu jest – widzą ❓ zamiast lokacji',x?.kn||[],'checks',tl.map(t=>[t.id,t.name])]]:[])];
  const r=await form(x?(isZ?'Edytuj dzielnicę':'Edytuj lokację'):(isZ?'Nowa dzielnica':'Nowa lokacja'),f,x?(isZ?'Usuń dzielnicę':'Usuń lokację'):null);
  if(!r)return false;if(r==='del'){if(await ask('Usunąć?',`„${esc(x.name)}” zniknie z mapy.`)){S.del('city/'+x.id);cSel=null}return}
  if(!r.name.trim())return info('Brak nazwy','Podaj nazwę.'),false;
  if(r.url&&!/^https?:\/\/\S+$/.test(r.url.trim()))return info('Zły link','Link musi zaczynać się od http:// albo https://.'),false;
- const id=x?.id||rid();await S.put('city/'+id,{...(x||pos),...r,name:r.name.trim(),url:(r.url||'').trim(),hid:r.hid==='1',danger:+r.danger||0});cSel=id;renderCity();return true}
+ const id=x?.id||rid();await S.put('city/'+id,{...(x||pos),...r,name:r.name.trim(),url:(r.url||'').trim(),hid:r.see==='gm',kn:r.kn||x?.kn||[],danger:+r.danger||0});cSel=id;renderCity();return true}
+/* gracz: lokacja jego drużyny – widzi ją drużyna i MG; serwer sprawdza, czy w tym miejscu nie ma już nieodkrytej lokacji */
+async function cityEditP(x,pos){if(x&&!cMine(x))return false;
+ const r=await form(x?'Edytuj lokację drużyny':'Nowa lokacja drużyny',[['name','Nazwa',x?.name||''],['icon','Ikona',x?.icon??'📍','select',CICONS.map(i=>[i,i])],['color','Kolor',x?.color||'#f9f002','select',CCOLORS],
+  ['desc','Opis (co to za miejsce, kto tu bywa)',x?.desc||'','area'],['url','Link (opcjonalnie)',x?.url||'']],x&&cSee(x)==='disc'&&(x.vis||[]).every(t=>t===x.by)?'Usuń lokację':null);
+ if(!r)return false;if(r==='del'){if(await ask('Usunąć?',`„${esc(x.name)}” zniknie z mapy.`)){S.del('city/'+x.id);cSel=null;renderCity()}return false}
+ if(!r.name.trim())return info('Brak nazwy','Podaj nazwę.'),false;
+ if(r.url&&!/^https?:\/\/\S+$/.test(r.url.trim()))return info('Zły link','Link musi zaczynać się od http:// albo https://.'),false;
+ const id=x?.id||rid();await S.put('city/'+id,{...(x||{k:'pin',x:pos.x,y:pos.y,see:'disc',vis:[TEAM],by:TEAM,byn:ME?.login||''}),name:r.name.trim(),icon:r.icon,color:r.color,desc:r.desc,url:(r.url||'').trim(),k:'pin'});cSel=id;renderCity();return true}
+/* zasady mapy: lokacje graczy i ❓ */
+async function cityRules(){const c=cCfg();
+ const r=await form('Zasady mapy miasta',[['pp','Gracze mogą dodawać lokacje swojej drużyny',c.pp===false?'0':'1','select',[['1','tak'],['0','nie']]],
+  ['ghost','Kiedy drużyna widzi ❓ w miejscu lokacji, której jeszcze nie odkryła',c.ghost||'hit','select',[['hit','gdy chce postawić swoją lokację w tym samym miejscu'],['all','zawsze – każda nieodkryta lokacja (poza „tylko MG”) to ❓ na mapie'],['off','nigdy – lokacje graczy mogą się nakładać']]],
+  ['rad','Co znaczy „to samo miejsce” – promień w % szerokości mapy (np. 1,5)',String(c.rad||1.5)]]);
+ if(!r||r==='del')return;S.put('city/cfg',{...c,pp:r.pp==='1',ghost:r.ghost,rad:+String(r.rad).replace(',','.')||1.5});toast('Zapisano zasady mapy.')}
+/* kopiowanie mapy z innej kampanii prowadzonej przez tego samego MG */
+var cityGamesCb=null;
+async function cityCopyDlg(){const src=await new Promise(ok=>{cityGamesCb=ok;send({op:'cityGames',game:GAME?.id});setTimeout(()=>{if(cityGamesCb===ok){cityGamesCb=null;ok([])}},5000)});
+ if(!src.length)return info('Brak innych kampanii','Mapę można skopiować z innej kampanii, którą prowadzisz. Załóż ją w lobby i wróć tutaj.');
+ const r=await form('Kopiuj mapę z innej kampanii',[['from','Z kampanii',src[0].id,'select',src.map(x=>[x.id,`${x.name} (${x.n} na mapie)`])],
+  ['mode','Jak',`merge`,'select',[['merge','uzupełnij – dodaj nowe, zaktualizuj wspólne; tutejsze odkrycia i kronika zostają'],['replace','zastąp – usuń tutejsze dzielnice i lokacje, wstaw tamte']]],
+  ['bg','Obrazek mapy','1','select',[['1','skopiuj też obrazek mapy i kafelki'],['0','tylko dzielnice i lokacje']]],
+  ['disc','Co widzą drużyny tej kampanii','keep','select',[['keep','jak w tamtej: publiczne zostają publiczne, odkrywane – jeszcze nieodkryte, tylko MG – tylko MG'],['undisc','wszystko nieodkryte (poza „tylko MG”) – odkrywasz drużynom ręcznie'],['all','wszystko widoczne (poza „tylko MG”)']]],
+  ['log','Kronika miejsc (co się tam wydarzyło)','0','select',[['0','nie kopiuj – nowa kampania, nowa historia'],['1','skopiuj']]],
+  ['pl','Lokacje dodane przez drużyny tamtej kampanii','0','select',[['0','pomiń'],['1','skopiuj jako nieodkryte']]]]);
+ if(!r||r==='del')return;
+ if(r.mode==='replace'&&!await ask('Zastąpić mapę?','Tutejsze dzielnice i lokacje (z kroniką i odkryciami) zostaną usunięte. Znaczniki drużyn zostają.'))return;
+ send({op:'cityFrom',from:r.from,mode:r.mode,bg:r.bg==='1',disc:r.disc,log:r.log==='1',pl:r.pl==='1'});toast('Kopiuję mapę…')}
 async function cityBgDlg(){const cfg=cCfg();$('#dlgT').textContent='Mapa miasta';
  $('#dlgB').innerHTML=`<div class="wiz"><p class="mut">Wgraj obrazek mapy miasta (PNG, JPG, WEBP do 10 MB; duże pliki przeglądarka zmniejszy do 4096 px). Obrazek leży na serwerze tej gry i dostają go tylko jej gracze – nie trafia do repozytorium programu. Używaj map, do których macie prawo, np. z własnego podręcznika.</p>
  <label>Nazwa miasta (nagłówek zakładki)<input id="cbN" value="${esc(cfg.name||'')}" maxlength="80"></label>
@@ -1535,7 +1583,7 @@ async function cityPackDlg(){$('#dlgT').textContent='Importuj pakiet mapy miasta
    for(const n of need){toast(`Wysyłam mapę… ${++i}/${need.length}`);up[n]=await upRaw(byName(n))}
    const ov=up[pk.overview];
    await S.put('city/cfg',{name:pk.name||'Mapa miasta',bg:ov?.id||'',bgx:ov?.ext||'',ar:+pk.ar||1,tw:+pk.tw||0,tiles:(pk.tiles||[]).map(t=>({f:up[t.file].id,e:up[t.file].ext,x:t.x,y:t.y,w:t.w,h:t.h}))});
-   const keep=o=>o?{log:o.log,url:o.url,world:o.world,vis:o.vis}:{};
+   const keep=o=>o?{log:o.log,url:o.url,world:o.world,vis:o.vis,see:o.see,kn:o.kn}:{};
    for(const z of pk.zones||[]){const id='pz-'+String(z.id).replace(/[^\w-]/g,'').slice(0,20),o=city.find(c=>c.id===id);
     await S.put('city/'+id,{k:'zone',name:z.name,desc:z.desc||'',faction:z.faction||'',color:z.color||'#05d9e8',danger:+z.danger||0,pts:z.pts,lp:z.lp||null,hid:o?o.hid:!showZ,...keep(o)})}
    for(const p of pk.pins||[]){const id='pp-'+String(p.id).replace(/[^\w-]/g,'').slice(0,20),o=city.find(c=>c.id===id);
@@ -1559,20 +1607,22 @@ $('#cityV').addEventListener('pointerup',e=>{
  if(cDrag?.k==='p'){const d=cDrag;cDrag=null;if(d.moved)return S.put('city/'+d.it.id,d.it);cSel=d.it.id;return renderCity()}
  const p=cPan;cPan=null;if(!p||p.moved)return;
  const [x,y]=cPos(e);
- if(GM&&cityMode==='pin')return cityEdit(null,{k:'pin',x,y}).then(ok=>{if(ok)cityMode='view',renderCity()});
+ if((GM||cPP())&&cityMode==='pin')return cityEdit(null,{k:'pin',x,y}).then(ok=>{if(ok||!GM)cityMode='view',renderCity()});
  if(GM&&cityMode==='team'){const t=$('#cTeam').value;if(!t)return toast('Najpierw dodaj drużynę.');const ex=city.find(m=>m.k==='team'&&m.team===t);S.put('city/'+(ex?.id||'tm-'+t),{...(ex||{}),k:'team',team:t,x,y});toast(`Przesunięto znacznik: ${team(t).name}.`);return}
  if(GM&&cityMode==='zone'){if(cDraft?.length>2){const r=$('#cityS').getBoundingClientRect(),f=cDraft[0];if(Math.hypot((f[0]-x)*r.width,(f[1]-y)*r.height)<12)return cityFinish()}(cDraft??=[]).push([x,y]);return cityOverlay()}
  cSel=p.g?.dataset.cs||null;renderCity()});
-$('#cityV').addEventListener('dblclick',e=>{const g=e.target.closest('[data-cs]');if(GM&&g&&cityMode==='view')cityEdit(city.find(x=>x.id===g.dataset.cs))});
+$('#cityV').addEventListener('dblclick',e=>{const g=e.target.closest('[data-cs]'),x=g&&city.find(c=>c.id===g.dataset.cs);if(x&&(GM||cMine(x))&&cityMode==='view')cityEdit(x)});
 document.addEventListener('keydown',e=>{if(!$('#t-city')?.classList.contains('on')||!cDraft||dlg.open||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;if(e.key==='Enter'){e.preventDefault();setTimeout(cityFinish)}if(e.key==='Escape'){cDraft=null;cityOverlay()}if(e.key==='Backspace'){cDraft.pop();cityOverlay()}});
 $$('[data-cm]').forEach(b=>b.onclick=()=>{cityMode=b.dataset.cm;if(cityMode!=='zone')cDraft=null;renderCity()});
-$('#cBg').onclick=cityBgDlg;$('#cPack').onclick=cityPackDlg;$('#cZones').onchange=cityOverlay;$('#czIn').onclick=()=>cityZoom(1.3);$('#czOut').onclick=()=>cityZoom(1/1.3);$('#czFit').onclick=cityFit;
+$('#cBg').onclick=cityBgDlg;$('#cRules').onclick=cityRules;$('#cCopy').onclick=cityCopyDlg;
+$('#cAddP').onclick=()=>{cityMode=cityMode==='pin'?'view':'pin';if(cityMode==='pin')toast('Kliknij na mapie miejsce nowej lokacji waszej drużyny.');renderCity()};$('#cPack').onclick=cityPackDlg;$('#cZones').onchange=cityOverlay;$('#czIn').onclick=()=>cityZoom(1.3);$('#czOut').onclick=()=>cityZoom(1/1.3);$('#czFit').onclick=cityFit;
 $('#cityP').addEventListener('input',e=>{if(e.target.id==='cQ'){cQ=e.target.value;cityPanel()}});
 $('#cityP').addEventListener('click',e=>{const c=e.target.closest('[data-cs]');if(c){cSel=c.dataset.cs;const x=city.find(q=>q.id===cSel);
   if(x){const[cx,cy]=x.k==='zone'?cLp(x):[x.x,x.y],v=$('#cityV');if(x.k==='pin'&&cZ<2.5)cZ=Math.min(12,Math.max(cZ,(v.clientWidth/CW)*4));cX=v.clientWidth/2-cx*CW*cZ;cY=v.clientHeight/2-cy*cH()*cZ}return renderCity()}
  if(e.target.closest('[data-cback]')){cSel=null;return renderCity()}
  const x=city.find(q=>q.id===cSel);if(!x)return;if(e.target.closest('[data-ced]'))cityEdit(x);
- if(e.target.closest('[data-chid]'))S.put('city/'+x.id,{...x,hid:!x.hid});
+ if(e.target.closest('[data-chid]')){const sg=cSee(x)==='gm',see=sg?((x.vis||[]).length?'disc':'all'):'gm';S.put('city/'+x.id,{...x,see,hid:see==='gm'})}
+ const dc=e.target.closest('[data-cdisc]');if(dc&&GM){const t=dc.dataset.cdisc,was=cSee(x)==='disc'?x.vis||[]:[],vis=was.includes(t)?was.filter(v=>v!==t):[...was,t];S.put('city/'+x.id,{...x,see:'disc',hid:false,vis,kn:(x.kn||[]).filter(v=>v!==t)})}
  if(e.target.closest('[data-clog]'))form(`Kronika: ${cLabel(x)}`,[['d','Kiedy (data w świecie gry, np. „12.03.2045, noc”)',''],['text','Co się tu wydarzyło','','area']]).then(r=>{if(r&&r!=='del'&&r.text.trim())S.put('city/'+x.id,{...x,log:[...(x.log||[]),{d:r.d.trim(),text:r.text.trim(),t:Date.now()}]})});
  const lx=e.target.closest('[data-clx]');if(lx)ask('Usunąć wpis z kroniki?','Wpis zniknie także u graczy.').then(o=>{if(o)S.put('city/'+x.id,{...x,log:(x.log||[]).filter((_,i)=>i!==+lx.dataset.clx)})});
  if(e.target.closest('[data-cdl]'))ask('Usunąć z mapy?',`„${esc(x.name||team(x.team).name)}” zniknie z mapy miasta.`).then(o=>{if(o){S.del('city/'+x.id);cSel=null;renderCity()}})});

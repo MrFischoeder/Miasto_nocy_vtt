@@ -294,6 +294,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--bg) 80%,transparent);backdro
 #cityO .cdraft{fill:none;stroke:var(--warn);stroke-dasharray:6 4}
 #cityO .cp{cursor:pointer}#cityO .cp circle{stroke-width:2}#cityO .cp.sel circle{stroke-width:4}
 #cityO .cp .ci{font-size:12px;text-anchor:middle}#cityO .cp .cl{fill:#fff;font:600 12px 'Chakra Petch',sans-serif;paint-order:stroke;stroke:#000;stroke-width:4px}
+#cityO .cg circle{fill:#07040fcc;stroke:#b14cff;stroke-dasharray:4 3}#cityO .cg .ci{opacity:.9}.cdisc{margin:6px 0}.cdisc button{margin:2px 2px 0 0}.cdisc button.on{border-color:var(--team,#05d9e8);color:var(--ink)}
 #cityO .ct circle{fill:var(--c);stroke:#fff;stroke-width:2}#cityO .ct .pulse{fill:none;stroke:var(--c);stroke-width:3;animation:ctp 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
 #cityO .ct text{fill:var(--c);font:700 13px 'Chakra Petch',sans-serif;text-anchor:middle;paint-order:stroke;stroke:#000;stroke-width:4px}
 #cityO .ct{cursor:pointer}
@@ -1032,12 +1033,12 @@ button.tutbig.demob{margin-top:8px}
     <h2 id="cityT" class="f0" style="margin:0">Mapa miasta</h2>
     <div id="cityWhere" class="cwhere"></div>
     <span class="f0 tools" style="margin:0"><label class="f0" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cZones" checked> dzielnice</label>
-      <button class="sm" id="czOut" aria-label="Oddal">−</button><button class="sm" id="czFit">dopasuj</button><button class="sm" id="czIn" aria-label="Przybliż">+</button></span>
+      <button class="sm hide" id="cAddP" title="Dodaj lokację waszej drużyny – zobaczy ją wasza drużyna i MG">📍 dodaj lokację</button><button class="sm" id="czOut" aria-label="Oddal">−</button><button class="sm" id="czFit">dopasuj</button><button class="sm" id="czIn" aria-label="Przybliż">+</button></span>
   </div>
   <div class="tools gmonly" style="margin:0 0 8px">
     <button class="sm" data-cm="view">✋ przeglądaj</button><button class="sm" data-cm="pin">📍 lokacja</button><button class="sm" data-cm="zone">⬡ dzielnica</button>
     <button class="sm" data-cm="team">🚩 drużyna</button><select id="cTeam" class="f0" style="width:auto"></select>
-    <button class="sm" id="cBg">🖼 mapa miasta</button><button class="sm" id="cPack">📦 importuj pakiet</button>
+    <button class="sm" id="cBg">🖼 mapa miasta</button><button class="sm" id="cPack">📦 importuj pakiet</button><button class="sm" id="cRules" title="Lokacje graczy i ❓ nieodkrytych miejsc">⚙ zasady</button><button class="sm" id="cCopy" title="Skopiuj mapę z innej kampanii, którą prowadzisz">📋 z innej kampanii</button>
   </div>
   <p class="mut gmonly" id="cHint" style="margin:0 0 8px"></p>
   <div class="citygrid">

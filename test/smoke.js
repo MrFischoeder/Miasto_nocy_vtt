@@ -343,6 +343,41 @@ function client(cookie, q = '') {
   await p1.wait(() => errs() > e0, 'wyboru nie da się wycofać po odkryciu przeszkody');
   gm.send({ op: 'del', coll: tb, id: 'cv-U' }); gm.send({ op: 'del', coll: tb, id: 'cv-S' }); gm.send({ op: 'del', coll: tb, id: 'chase' });
   await p1.wait(() => !p1.cache[tb].chase && !p1.cache[tb]['cv-S'], 'pościg zamknięty');
+  // mapa miasta: lokacje drużyn, odkrywanie i ❓ przy kolizji
+  gm.send({ op: 'put', coll: 'city', id: 'cfg', doc: { name: 'Miasto', ar: 1 } });
+  gm.send({ op: 'put', coll: 'city', id: 'tajna', doc: { k: 'pin', name: 'Kryjówka Triady', x: 0.5, y: 0.5, see: 'disc', vis: [] } });
+  gm.send({ op: 'put', coll: 'city', id: 'bar', doc: { k: 'pin', name: 'Bar', x: 0.1, y: 0.1, hid: true } });
+  await gm.wait(() => gm.cache.city?.tajna && gm.cache.city?.bar, 'lokacje MG');
+  assert.strictEqual(gm.cache.city.bar.see, 'gm', 'stare „hid” = tylko MG');
+  await sleep(200);
+  assert.ok(!p1.cache.city?.tajna && !p1.cache.city?.bar, 'nieodkrytych lokacji gracz nie dostaje');
+  p1.send({ op: 'put', coll: 'city', id: 'pl1', doc: { k: 'pin', name: 'Nasza melina', x: 0.3, y: 0.3, by: g1, see: 'all', vis: ['g2'] } });
+  await p1.wait(() => p1.cache.city?.pl1, 'gracz dodaje lokację drużyny');
+  await gm.wait(() => gm.cache.city?.pl1, 'MG widzi lokację gracza');
+  assert.deepStrictEqual([gm.cache.city.pl1.see, gm.cache.city.pl1.vis, gm.cache.city.pl1.by], ['disc', [g1], g1], 'lokacja gracza widoczna tylko dla jego drużyny');
+  await sleep(200);
+  assert.ok(!p2.cache.city?.pl1, 'inna drużyna nie widzi cudzej lokacji');
+  p2.send({ op: 'put', coll: 'city', id: 'pl2', doc: { k: 'pin', name: 'Też melina', x: 0.305, y: 0.302, by: 'g2' } });
+  await p2.wait(() => p2.msgs.some(m => m.op === 'cityHit' && m.id === 'pl1'), 'kolizja z nieodkrytą lokacją');
+  await p2.wait(() => p2.cache.city?.pl1?.unk, 'druga drużyna widzi ❓');
+  assert.deepStrictEqual(Object.keys(p2.cache.city.pl1).sort(), ['id', 'k', 'unk', 'x', 'y'].filter(k => k !== 'id').sort(), '❓ bez nazwy i opisu');
+  assert.ok(!p2.cache.city.pl2, 'odrzucona lokacja nie zostaje');
+  assert.ok(!p1.cache.city.pl1.unk && gm.cache.city.pl1.kn.includes('g2'), 'MG widzi, kto wie o miejscu');
+  p2.send({ op: 'put', coll: 'city', id: 'pl3', doc: { k: 'pin', name: 'Kolizja z tajną', x: 0.5, y: 0.505, by: 'g2' } });
+  await p2.wait(() => p2.cache.city?.tajna?.unk, '❓ także dla lokacji MG');
+  p2.send({ op: 'put', coll: 'city', id: 'pl1', doc: { k: 'pin', name: 'Przejęta', x: 0.3, y: 0.3 } });
+  await p2.wait(() => p2.msgs.some(m => m.op === 'err' && /inna drużyna/.test(m.msg)), 'cudzej lokacji gracz nie zmienia');
+  gm.send({ op: 'put', coll: 'city', id: 'pl1', doc: { ...gm.cache.city.pl1, vis: [g1, 'g2'], kn: [] } });
+  await p2.wait(() => p2.cache.city?.pl1?.name === 'Nasza melina', 'MG odkrywa lokację drugiej drużynie');
+  assert.strictEqual(gm.cache.city.pl1.by, g1, 'autor zostaje po zmianie MG');
+  p1.send({ op: 'del', coll: 'city', id: 'pl1' });
+  await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /odkryły już inne/.test(m.msg)), 'odkrytej przez innych gracz nie usuwa');
+  // kopia mapy do innej kampanii tego MG
+  gm.send({ op: 'cityFrom', game: game2, from: gameId, mode: 'merge', disc: 'keep' });
+  await gm.wait(() => gm.msgs.some(m => m.op === 'cityDone'), 'mapa skopiowana');
+  assert.strictEqual(gm.msgs.find(m => m.op === 'cityDone').added, 2, 'bez lokacji drużyn: tajna + bar');
+  p1.send({ op: 'cityFrom', game: game2, from: gameId });
+  await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /tylko MG/.test(m.msg)), 'gracz nie kopiuje map');
   // czat i szepty
   const ch = `g/${g1}/chat`, gmid = gm.game.gm;
   p1.send({ op: 'put', coll: ch, id: 'm1', doc: { text: 'Cześć', uid: 'podrobiony', name: 'ktoś' } });
@@ -380,10 +415,10 @@ function client(cookie, q = '') {
   await p1.wait(() => p1.cache.nprop?.np3, 'odrzucona propozycja u gracza');
   p1.send({ op: 'put', coll: 'nprop', id: 'np3', doc: { char: 'c1', name: 'Wąż 2' } });
   await gm.wait(() => gm.cache.nprop.np3.status === 'oczekuje' && gm.cache.nprop.np3.name === 'Wąż 2', 'poprawiona wraca do MG');
-  // mapa miasta: zmienia tylko MG, ukryte lokacje i znaczniki drużyn tylko dla właściwych graczy
+  // mapa miasta: dzielnice rysuje tylko MG, ukryte lokacje i znaczniki drużyn tylko dla właściwych graczy
   e0 = p1.msgs.filter(m => m.op === 'err').length;
-  p1.send({ op: 'put', coll: 'city', id: 'z0', doc: { k: 'pin', name: 'moja', x: .5, y: .5 } });
-  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'gracz nie zmienia mapy miasta');
+  p1.send({ op: 'put', coll: 'city', id: 'z0', doc: { k: 'zone', name: 'moja', pts: [[0, 0], [.2, 0], [.1, .1]] } });
+  await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'gracz nie rysuje dzielnic');
   const f3 = await (await up(gmC, png)).json();
   assert.strictEqual(await get(p1C, f3), 404, 'plik przed podpięciem jako mapa miasta niewidoczny');
   gm.send({ op: 'put', coll: 'city', id: 'cfg', doc: { bg: f3.id, ar: 1.5, name: 'Miasto' } });

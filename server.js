@@ -556,6 +556,7 @@ function stashAccess(g, uid, d, mg) {
 function docOut(g, uid, coll, d, id) {
   // pościg: tajny wybór manewru – inni gracze widzą tylko, że strona już wybrała
   if (/^cv-/.test(id || '') && /\/table$/.test(coll) && g.gm !== uid && d.uid !== uid) return { ready: 1, side: d.side };
+  if (coll === 'city' && g.gm !== uid && d.k && d.k !== 'team') { const mg = myGroups(g, uid); if (!citySees(d, mg)) return { k: 'pin', x: d.x, y: d.y, unk: 1 }; }
   if (coll !== 'stash' || g.gm === uid) return d;
   return { ...d, boxes: (d.boxes || []).map(b => b.lock && b.owner !== uid ? { id: b.id, n: b.n, owner: b.owner, lock: 1, hidden: 1, items: [] } : b) };
 }
@@ -665,13 +666,21 @@ function fogOpen(g, grp, x, y) {
 // Współrzędne są względne (0–1), więc pasują do obrazka w każdej rozdzielczości.
 const CITY_CAP = 2000;
 const c01 = v => Math.round(Math.min(1, Math.max(0, +v || 0)) * 100000) / 100000;
+// widoczność lokacji na mapie miasta; stare wpisy (bez 'see') liczą się po staremu: hid = tylko MG, lista drużyn = tylko one, pusto = wszyscy
+const citySee = d => ['all', 'disc', 'gm'].includes(d.see) ? d.see : d.hid ? 'gm' : (d.vis || []).length ? 'disc' : 'all';
+const citySees = (d, mg) => { const s = citySee(d); return s === 'all' || (s === 'disc' && (d.vis || []).some(x => mg.has(x))); };
+// ❓ – drużyna wie, że coś tu jest, ale tego nie odkryła: przy kolizji z jej nową lokacją albo gdy MG pokazuje wszystkie nieodkryte
+const cityGhost = (g, d, mg) => d.k === 'pin' && ((d.kn || []).some(x => mg.has(x)) || (g.colls.city?.cfg?.ghost === 'all' && citySee(d) === 'disc'));
+const cityDist = (g, a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / (+g.colls.city?.cfg?.ar || 1)) * 100;
 function cleanCity(g, id, d) {
   const vis = Array.isArray(d.vis) ? [...new Set(d.vis.map(String))].filter(x => g.colls.groups[x]).slice(0, 50) : [];
   const okF = f => FILE_ID.test(f || '') && g.files?.[f];
   if (id === 'cfg') {
     // kafelki: ta sama mapa w pełnej rozdzielczości, pocięta na kawałki – doczytywane dopiero przy przybliżeniu
     const tiles = Array.isArray(d.tiles) ? d.tiles.slice(0, 400).filter(t => okF(t?.f)).map(t => ({ f: t.f, e: g.files[t.f].ext, x: c01(t.x), y: c01(t.y), w: c01(t.w), h: c01(t.h) })) : [];
-    return { bg: okF(d.bg) ? d.bg : '', bgx: okF(d.bg) ? g.files[d.bg].ext : '', ar: Math.min(10, Math.max(0.1, +d.ar || 1)), name: str(d.name, 80), tiles, tw: Math.max(0, Math.min(100000, Math.round(+d.tw || 0))) };
+    // zasady mapy: czy gracze dodają lokacje (pp), kiedy pokazywać ❓ nieodkrytych lokacji (ghost), promień kolizji w % szerokości mapy (rad)
+    return { bg: okF(d.bg) ? d.bg : '', bgx: okF(d.bg) ? g.files[d.bg].ext : '', ar: Math.min(10, Math.max(0.1, +d.ar || 1)), name: str(d.name, 80), tiles, tw: Math.max(0, Math.min(100000, Math.round(+d.tw || 0))),
+      pp: d.pp !== false, ghost: ['hit', 'all', 'off'].includes(d.ghost) ? d.ghost : 'hit', rad: Math.max(0.2, Math.min(10, +d.rad || 1.5)) };
   }
   const k = ['zone', 'pin', 'team'].includes(d.k) ? d.k : null;
   if (!k) return null;
@@ -679,11 +688,78 @@ function cleanCity(g, id, d) {
   // kronika miejsca: co się tu wydarzyło w kampanii (data w świecie gry + opis)
   const log = Array.isArray(d.log) ? d.log.slice(-200).map(e => ({ d: str(e?.d, 40), text: str(e?.text, 1000), t: +e?.t || Date.now() })).filter(e => e.text) : [];
   const url = typeof d.url === 'string' && /^https?:\/\/[^\s"'<>]{3,490}$/.test(d.url) ? d.url : '';
-  const base = { k, name: str(d.name, 80), code: str(d.code, 8), desc: str(d.desc, 3000), vis, hid: !!d.hid, world: str(d.world, 40), url, log, t: Date.now() };
+  // see: all – wszystkie drużyny, disc – tylko drużyny z listy vis (odkrywcy; pusta = jeszcze nikt), gm – tylko MG
+  const see = citySee({ ...d, vis }), grp = a => Array.isArray(a) ? [...new Set(a.map(String))].filter(x => g.colls.groups[x]).slice(0, 50) : [];
+  const by = g.colls.groups[d.by] ? String(d.by) : '';
+  const base = { k, name: str(d.name, 80), code: str(d.code, 8), desc: str(d.desc, 3000), see, vis, hid: see === 'gm', kn: grp(d.kn), world: str(d.world, 40), url, log, t: Date.now(), ...(by ? { by, byn: str(d.byn, 40) } : {}) };
   if (k === 'pin') return { ...base, x: c01(d.x), y: c01(d.y), icon: str(d.icon, 4), color: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#f9f002' };
   const pts = Array.isArray(d.pts) ? d.pts.slice(0, 300).filter(p => Array.isArray(p)).map(p => [c01(p[0]), c01(p[1])]) : [];
   if (pts.length < 3) return null;
   return { ...base, pts, color: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#05d9e8', faction: str(d.faction, 120), danger: Math.max(0, Math.min(3, Math.round(+d.danger || 0))), lp: Array.isArray(d.lp) && d.lp.length === 2 ? [c01(d.lp[0]), c01(d.lp[1])] : null };
+}
+/* gracz dodaje lokację swojej drużyny na mapie miasta. Lokację widzi tylko ta drużyna (i MG), dopóki MG nie pokaże jej innym.
+   Gdy w tym miejscu stoi już lokacja, której drużyna nie odkryła, zapis jest odrzucany, a drużyna widzi tam ❓. */
+function cityPlayerPut(g, uid, mg, id, doc) {
+  const store = g.colls.city ??= {}, old = store[id], cfg = store.cfg || {};
+  if (cfg.pp === false) return { err: 'MG wyłączył dodawanie lokacji przez graczy.' };
+  if (old && !(old.by && mg.has(old.by))) return { err: 'Tę lokację dodał MG albo inna drużyna – zmiany zgłoś MG.' };
+  if (!doc) {
+    if (old && ((old.vis || []).some(x => !mg.has(x)) || citySee(old) !== 'disc')) return { err: 'Tę lokację odkryły już inne drużyny – usunąć ją może MG.' };
+    return { doc: null };
+  }
+  if (doc.k !== 'pin') return { err: 'Gracze dodają tylko lokacje (punkty), dzielnice rysuje MG.' };
+  const team = old ? old.by : mg.has(doc.by) ? String(doc.by) : [...mg][0];
+  if (!team) return { err: 'Nie należysz do żadnej drużyny w tej grze.' };
+  if (!old && Object.values(store).filter(x => x.by === team).length >= 300) return { err: 'Wasza drużyna ma już 300 lokacji na mapie.' };
+  const keep = old ? { see: citySee(old), vis: old.vis || [], kn: old.kn || [], log: old.log || [], world: old.world || '', byn: old.byn } : { see: 'disc', vis: [team], kn: [], log: [], world: '', byn: db.users[uid]?.login || '?' };
+  const c = cleanCity(g, id, { ...doc, ...keep, k: 'pin', by: team });
+  if (!c || !c.name) return { err: 'Podaj nazwę lokacji.' };
+  if (cfg.ghost !== 'off' && (!old || old.x !== c.x || old.y !== c.y)) {
+    const tm = new Set([team]), rad = +cfg.rad || 1.5;
+    const near = Object.entries(store).filter(([k, p]) => k !== id && p.k === 'pin' && !citySees(p, tm) && cityDist(g, p, c) < rad).sort(([, a], [, b]) => cityDist(g, a, c) - cityDist(g, b, c))[0];
+    if (near) {
+      const [nid, p] = near;
+      if (!(p.kn || []).includes(team)) { p.kn = [...(p.kn || []), team]; save(); broadcastDoc(g, 'city', nid); }
+      return { hit: nid, err: 'W tym miejscu jest już lokacja, której wasza drużyna jeszcze nie odkryła – zaznaczyliśmy ją na mapie znakiem ❓. Postawcie swoją lokację dalej albo zapytajcie MG, co tu jest.' };
+    }
+  }
+  return { doc: c };
+}
+/* MG kopiuje mapę miasta z innej swojej kampanii: tło z kafelkami, dzielnice i lokacje.
+   'merge' dopisuje nowe i aktualizuje wspólne (te same id), zostawiając tutejsze odkrycia i kronikę; 'replace' zastępuje całą mapę. */
+function cityCopy(g, f, o) {
+  const src = f.colls.city || {}, dst = g.colls.city ??= {}, files = g.files ??= {};
+  const fmap = {};
+  const cpFile = fid => {
+    if (!fid || !f.files?.[fid]) return '';
+    if (fmap[fid]) return fmap[fid];
+    const fr = f.files[fid];
+    if (!files[fid]) {
+      if (Object.keys(files).length >= 500) throw new Error('W tej kampanii jest już 500 plików – usuń niepotrzebne.');
+      fs.mkdirSync(path.join(UP_DIR, g.id), { recursive: true });
+      fs.copyFileSync(path.join(UP_DIR, f.id, fid + '.' + fr.ext), path.join(UP_DIR, g.id, fid + '.' + fr.ext));
+      files[fid] = { ...fr, t: Date.now() };
+    }
+    return fmap[fid] = fid;
+  };
+  if (o.bg && src.cfg) {
+    const need = [src.cfg.bg, ...(src.cfg.tiles || []).map(t => t.f)].filter(x => x && f.files?.[x] && !files[x]).reduce((n, x) => n + f.files[x].size, 0);
+    const used = Object.values(files).reduce((n, x) => n + x.size, 0);
+    if (used + need > UP_GAME_MAX) throw new Error(`Brak miejsca na obrazek mapy: kampania może mieć ${UP_GAME_MAX / 1048576} MB plików.`);
+    const c = src.cfg;
+    dst.cfg = cleanCity(g, 'cfg', { ...(dst.cfg || {}), name: c.name, ar: c.ar, tw: c.tw, bg: cpFile(c.bg), tiles: (c.tiles || []).map(t => ({ ...t, f: cpFile(t.f) })).filter(t => t.f) });
+  }
+  if (o.mode === 'replace') for (const k of Object.keys(dst)) if (k !== 'cfg' && dst[k].k !== 'team') delete dst[k];
+  let added = 0, upd = 0;
+  for (const [id, d] of Object.entries(src)) {
+    if (id === 'cfg' || d.k === 'team' || (d.by && !o.pl)) continue;
+    const old = dst[id], s0 = citySee(d);
+    const see = o.disc === 'all' ? (s0 === 'gm' ? 'gm' : 'all') : o.disc === 'undisc' ? (s0 === 'gm' ? 'gm' : 'disc') : s0;
+    const fresh = { ...d, see, vis: [], kn: [], by: '', log: o.log ? d.log || [] : [] };
+    if (old && old.k === d.k) { dst[id] = cleanCity(g, id, { ...fresh, see: citySee(old), vis: old.vis, kn: old.kn, log: o.log ? d.log || [] : old.log, by: old.by, byn: old.byn }); upd++; }
+    else if (Object.keys(dst).length < CITY_CAP) { const c = cleanCity(g, id, fresh); if (c) { dst[id] = c; added++; } }
+  }
+  return { added, upd };
 }
 // Pakiety katalogu wczytywane do gier automatycznie: publiczne z public/katalog/ (własne opracowania grupy)
 // i prywatne z CATALOG_PACK_DIR (np. pakiet z PDF-ów grupy z ilustracjami – tylko na tym serwerze).
@@ -909,7 +985,7 @@ function docVisible(g, uid, coll, doc, mg) {
   if (coll === 'cat') return !doc.hid;
   if (coll === 'stash') return stashAccess(g, uid, doc, mg);
   if (coll === 'nprop') return doc.uid === uid;
-  if (coll === 'city') return doc.id === 'cfg' || (doc.k === 'team' ? mg.has(doc.team) : !doc.hid && (!(doc.vis || []).length || doc.vis.some(x => mg.has(x))));
+  if (coll === 'city') return doc.id === 'cfg' || (doc.k === 'team' ? mg.has(doc.team) : citySees(doc, mg) || cityGhost(g, doc, mg));
   if (coll === 'hand') return !!doc.sent && (doc.to === 'all' || (doc.to || []).includes(uid));
   if (coll === 'chron') {
     if (mg.has(doc.team)) return true;
@@ -1171,10 +1247,22 @@ function handle(ws, m) {
       if (doc && !store[id] && Object.keys(store).length >= 1000) return fail(ws, 'Osiągnięto limit handoutów (1000).');
       if (doc) doc = cleanHand(g, doc);
     } else if (coll === 'city') {
-      if (!gm) return denied('Mapę miasta zmienia MG.');
       const store = g.colls.city ??= {};
       if (doc && !store[id] && Object.keys(store).length >= CITY_CAP) return fail(ws, 'Za dużo elementów na mapie miasta.');
-      if (doc) { doc = cleanCity(g, id, doc); if (!doc) return fail(ws, 'Złe dane mapy miasta (dzielnica potrzebuje co najmniej 3 punktów).'); }
+      if (!gm) {
+        const r = cityPlayerPut(g, uid, mg, id, doc);
+        if (r.hit) { send(ws, { op: 'cityHit', id: r.hit, msg: r.err }); return snap(ws); }
+        if (r.err) return denied(r.err);
+        doc = r.doc;
+      } else if (doc) {
+        const old = store[id];
+        if (id === 'cfg') doc = { ...(old || {}), ...doc };
+        // MG zapisuje lokację gracza – autor zostaje
+        else if (old?.by && doc.by === undefined) doc = { ...doc, by: old.by, byn: old.byn };
+        const ghostWas = store.cfg?.ghost;
+        doc = cleanCity(g, id, doc); if (!doc) return fail(ws, 'Złe dane mapy miasta (dzielnica potrzebuje co najmniej 3 punktów).');
+        if (id === 'cfg' && doc.ghost !== ghostWas) full = true;
+      }
     } else if (coll === 'nprop') {
       const store = g.colls.nprop ??= {}, old = store[id];
       if (!gm) {
@@ -1264,7 +1352,7 @@ function handle(ws, m) {
   const g = db.games[m.game || ws.game];
   if (!g) return fail(ws, 'Nie ma takiej gry.');
   if (g.gm !== uid) return fail(ws, 'To może zrobić tylko MG tej gry.');
-  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk', 'catFrom', 'libList', 'libPull', 'libPush', 'libSaveAll', 'libDel'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
+  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk', 'catFrom', 'cityFrom', 'cityGames', 'libList', 'libPull', 'libPush', 'libSaveAll', 'libDel'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
   switch (m.op) {
     case 'gameRename': {
       const name = str(m.name, 60);
@@ -1313,6 +1401,17 @@ function handle(ws, m) {
       }
       save(); resnapGame(g);
       return send(ws, { op: 'catDone', added, total: Object.keys(store).length });
+    }
+    case 'cityGames': return send(ws, { op: 'cityGames', games: Object.values(db.games).filter(x => x.gm === uid && x.id !== g.id && !x.demo).map(x => ({ id: x.id, name: x.name, n: Object.keys(x.colls.city || {}).filter(k => k !== 'cfg').length })) });
+    case 'cityFrom': {
+      const f = db.games[m.from];
+      if (!f || f.gm !== uid || f.id === g.id) return fail(ws, 'Mapę możesz skopiować tylko z innej kampanii, którą prowadzisz.');
+      if (!f.colls.city || !Object.keys(f.colls.city).length) return fail(ws, 'W tamtej kampanii mapa miasta jest pusta.');
+      let r;
+      try { r = cityCopy(g, f, { mode: m.mode === 'replace' ? 'replace' : 'merge', bg: m.bg !== false, disc: ['keep', 'undisc', 'all'].includes(m.disc) ? m.disc : 'keep', log: !!m.log, pl: !!m.pl }); }
+      catch (e) { save(); resnapGame(g); return fail(ws, e.message); }
+      save(); resnapGame(g);
+      return send(ws, { op: 'cityDone', ...r, from: f.name });
     }
     case 'libList': {
       const lib = libOf(uid);

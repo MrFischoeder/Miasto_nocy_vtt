@@ -12,6 +12,10 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-11-miasto-odkrycia', date: '2026-12-11', who: 'all', t: 'Mapa miasta: odkrywanie lokacji, lokacje graczy, kopia mapy', show: { tab: 'city', sel: '#t-city' },
+      h: `<p>Na wspólnej mapie miasta każda drużyna widzi tylko to, co <b>odkryła</b>. MG zaznacza odkrycia jednym kliknięciem w panelu lokacji.</p>
+        <p>Gracze dodają <b>własne lokacje drużyny</b> (📍 dodaj lokację). Widzi je ich drużyna i MG. Jeśli w tym miejscu jest już lokacja, której drużyna nie odkryła, mapa pokazuje <b>❓</b> – „coś tu już jest”.</p>
+        <p>MG może <b>skopiować mapę z innej swojej kampanii</b> (📋), uzupełniając albo zastępując tutejszą, i ustawić zasady (⚙): czy gracze dodają lokacje i kiedy pokazywać ❓.</p>` },
     { id: '2026-12-11-poscig-krytyki', date: '2026-12-11', who: 'all', t: 'Pościg: trafienia krytyczne pojazdów', show: { tab: 'chase', sel: '#chBody' },
       h: `<p>Pojazdy w pościgu mają <b>tabelę trafień krytycznych</b> (12 wyników: od rykoszetu, przez rozbitą szybę, uszkodzony napęd i pożar, po katastrofę i eksplozję). Skutki trwają, dopóki MG ich nie zdejmie – widać je jako znaczki przy pojeździe:</p>
         <ul><li><b>rozbita szyba</b> – −1 do testów przeszkód i strzelania z pojazdu; <b>uszkodzony napęd</b> – −1 do manewrów jazdy;</li>
@@ -192,7 +196,9 @@
         <li><b>Dwuklik</b> w puste pole = ping „tu patrzcie!” u całej drużyny (na telefonie: przytrzymaj palec).</li>
         <li><b>📏 linijka</b> liczy pola i metry i ostrzega o ścianie na linii. Zasięg broni liczy się w tych samych polach.</li>
         <li>Mgła wojny: widzisz tylko to, co MG odsłonił.</li></ul>` },
-      { t: 'Miasto', show: { tab: 'city', sel: '#t-city' }, h: `<p>Zakładka <b>Miasto</b> to duża mapa Miasta Nocy z dzielnicami i miejscami z kampanii. Przybliżasz kółkiem myszy albo dwoma palcami, przesuwasz przeciągając.</p>` },
+      { t: 'Miasto', show: { tab: 'city', sel: '#t-city' }, h: `<p>Zakładka <b>Miasto</b> to duża mapa Miasta Nocy z dzielnicami i miejscami z kampanii. Przybliżasz kółkiem myszy albo dwoma palcami, przesuwasz przeciągając.</p>
+        <p>Każda drużyna widzi tylko miejsca, które już <b>odkryła</b> (albo które MG pokazał wszystkim). Przyciskiem <b>📍 dodaj lokację</b> wstawiasz własne miejsce drużyny – kryjówkę, kontakt, bar. Widzi je wasza drużyna i MG, dopóki MG nie pokaże go innym.</p>
+        <p>Jeśli w tym miejscu stoi już lokacja, której jeszcze nie odkryliście, mapa jej nie zdradzi, ale pokaże tam <b>❓ nieodkrytą lokację</b> – coś tu jest, zapytajcie MG albo sprawdźcie to w grze.</p>` },
       { t: 'Inicjatywa', img: 'inicjatywa', show: { tab: 'init', sel: '#iniNow' }, h: `<p>W walce każdy token dostaje kartę <b>1–10</b>; działa się od najniższej. Duża karta u góry pokazuje, <b>kto teraz działa</b> i kto będzie następny.</p>
         <p><b>Następny ▶</b> przekazuje turę (obezwładnionych pomija), <b>⚔ Atak</b> prowadzi prosto do zakładki Walka. Korekty („2 karty”, zamiana kolejności) są pod <b>⚙</b>.</p>` },
       { t: 'Walka', img: 'walka', show: { tab: 'fight', sel: '#fGo' }, h: `<ol><li><b>Kto atakuje</b>, <b>cel</b> i <b>broń</b> – z listy albo ⌖, żeby wskazać token na mapie.</li>
@@ -258,6 +264,11 @@
         <li><b>pojazd</b> – gotowy typ albo wóz drużyny z „Pojazdy i bazy” (wytrzymałość i pancerz tyłu – do taranowania). Uszkodzenia wozu drużyny zapisują się od razu w jego karcie, a gotowy typ dostaje <b>tymczasową kartę</b>, którą przy zamykaniu pościgu usuwasz albo zostawiasz;</li>
         <li><b>kto jedzie z tą stroną</b> – postacie i żetony NPC; obrażenia z pościgu (trafienia krytyczne, rozbicie, przeszkody pieszo) zapisują się w ich kartach.</li></ul>
         <p>Runda: wybierasz manewr za NPC, klikasz <b>🃏 Losuj przeszkodę</b> (albo ustawiasz ją ręcznie), potem <b>▶ Odkryj manewry i rozstrzygnij</b>. Aplikacja rzuca testy przeszkody i manewrów, liczy ułatwienia i utrudnienia, uszkodzenia pojazdów, <b>trafienia krytyczne</b> (przy mocnym uderzeniu: przeszkoda 3+ albo taran z 2 sukcesami) i koniec pościgu. Trafienie spoza pościgu – np. ostrzał – wpisujesz przyciskiem <b>💥 trafienie</b> przy pojeździe (uszkodzenia po pancerzu i kość krytyka), a znaczki skutków (pożar, szyba, napęd) zdejmujesz ×. Możesz <b>cofnąć rozstrzygnięcie</b>, poprawić dystans i uszkodzenia albo zakończyć pościg w każdej chwili.</p>` },
+      { t: 'Mapa miasta dla kilku drużyn i kampanii', show: { tab: 'city', sel: '#cRules' }, h: `<p>Wszystkie drużyny kampanii grają na <b>jednej mapie miasta</b>, ale każda widzi swoje. W edycji lokacji (i dzielnicy) wybierasz <b>Kto widzi</b>:</p>
+        <ul><li><b>wszystkie drużyny</b>; <b>tylko drużyny, które ją odkryły</b> – a nic nie zaznaczone znaczy „jeszcze nikt”; <b>🔒 tylko MG</b>.</li>
+        <li>W panelu lokacji klikasz <b>＋ nazwa drużyny</b> przy „Odkryte przez”, gdy drużyna trafi na miejsce w grze. Na liście 🌫 to lokacja jeszcze nieodkryta, 👥 – odkryta przez część drużyn.</li></ul>
+        <p>Gracze mogą dodawać lokacje swojej drużyny. Gdy chcą postawić je tam, gdzie jest już lokacja, której nie odkryli, zapis się nie uda, a drużyna widzi tam <b>❓</b>. W panelu widzisz, kto wie o miejscu i kto je dodał. Pod <b>⚙ zasady</b> ustawiasz, czy gracze mogą dodawać lokacje, kiedy pokazywać ❓ (przy kolizji, zawsze albo nigdy) i jak duży jest promień „tego samego miejsca”.</p>
+        <p><b>📋 z innej kampanii</b> kopiuje mapę z innej kampanii, którą prowadzisz: obrazek z kafelkami, dzielnice i lokacje. Możesz <b>uzupełnić</b> mapę (nowe dochodzą, wspólne się aktualizują, a tutejsze odkrycia i kronika zostają) albo ją <b>zastąpić</b>. Wybierasz też, co drużyny tej kampanii zobaczą na start, i czy skopiować kronikę miejsc oraz lokacje dodane przez tamte drużyny.</p>` },
       { t: 'Przygoda – notatnik MG', img: ['przygoda', 'npc'], show: { tab: 'adv', sel: '#advTabs' }, h: `<p>Zakładka <b>Przygoda (MG)</b> jest tylko dla ciebie:</p>
         <ul><li><b>Drzewo przygody</b> – akty, sceny i wątki z punktami do odhaczenia i rezultatem.</li>
         <li><b>NPC</b> – kartoteka z sekretami i kreatorem (archetyp, waga, losowe imię); z karty rzucasz za NPC i wystawiasz tokeny, także całe grupy.</li>

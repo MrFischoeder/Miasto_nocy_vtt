@@ -204,7 +204,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await G.fill('#chSet fieldset[data-side=U] [data-f=name]', 'Kurier korporacji'); await G.selectOption('#chSet fieldset[data-side=U] [data-f=lead]', '');
     await G.selectOption('#chSet fieldset[data-side=U] [data-f=veh]', 'Motocykl');
     await G.fill('#chSet fieldset[data-side=S] [data-f=name]', 'Nocne Kruki'); await G.selectOption('#chSet fieldset[data-side=S] [data-f=lead]', 'kira');
-    await G.selectOption('#chSet fieldset[data-side=S] [data-f=veh]', 'st:woz'); await sl(200);
+    await G.selectOption('#chSet fieldset[data-side=S] [data-f=veh]', 'st:woz'); await G.check('#chSet fieldset[data-side=S] [data-pas][value="c:vex"]'); await sl(200);
     await cc(G).screenshot({ path: O + 'poscig-nowy.png' }); await G.click('#chGo'); await sl(800);
     await go(P, 'chase'); await P.click('[data-chm="S|pu"]'); await sl(500); await cc(P).screenshot({ path: O + 'poscig-wybor.png' });
     await G.click('[data-chm="U|pu"]'); await sl(300); await G.click('[data-cha=draw]'); await sl(1200); await cc(G).screenshot({ path: O + 'poscig-mg.png' });
@@ -212,7 +212,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     if (!(await P.$('#chBody > .chres'))) throw new Error('brak wyniku rundy pościgu u gracza'); await sl(600);
     await cc(P).screenshot({ path: O + 'poscig-wynik.png' });
     if (await G.$('[data-cha=end]')) { await G.click('[data-cha=end]'); await sl(300); await ok(G); }
-    await G.click('[data-cha=close]'); await sl(300); await ok(G); });
+    await G.click('[data-cha=close]'); await sl(300); await ok(G); await sl(300); if (await G.$('#dlg[open]')) await ok(G); });
   // pokaz strzelaniny: osobna, jednorazowa gra z /api/demo, zrzut z kroku „Kira strzela”
   await step('pokaz', async () => { const ctx = await br.newContext({ viewport: { width: 1360, height: 950 }, deviceScaleFactor: 1.5 }); const p = await ctx.newPage();
     await p.goto(B); await p.click('#auth [data-demo]'); await p.waitForSelector('#demoBar');

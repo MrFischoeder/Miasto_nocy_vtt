@@ -12,6 +12,9 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-11-poscig-karta-pojazdu', date: '2026-12-11', who: 'all', t: 'Pościg zapisuje uszkodzenia w karcie pojazdu', show: { tab: 'chase', sel: '#chBody' },
+      h: `<p>Jeśli w pościgu jedzie <b>pojazd drużyny</b> z zakładki „Pojazdy i bazy”, pościg startuje z jego aktualnym stanem, a każde uszkodzenie – od przeszkody, taranu albo korekty MG – od razu zapisuje się w <b>karcie pojazdu</b> (z wpisem w dzienniku).</p>
+        <p>Naprawa w karcie pojazdu w trakcie pościgu też się liczy, a cofnięcie rundy cofa uszkodzenia.</p>` },
     { id: '2026-12-11-poscigi', date: '2026-12-11', who: 'all', t: 'Pościgi: manewry, przeszkody K12, dystans', show: { tab: 'chase', sel: '#chBody' },
       h: `<p>Nowa zakładka <b>🏎️ Pościg</b> (w grupie Stół). Pościg pieszy, uliczny albo w powietrzu rozgrywa się w rundach:</p>
         <ol><li>obie strony <b>w tajemnicy</b> wybierają manewr – pościg/ucieczka, ukrycie, blokowanie, odcięcie drogi, strzał albo inny;</li>
@@ -239,7 +242,7 @@
       { t: 'Prowadzenie pościgu', img: ['poscig-nowy', 'poscig-mg'], show: { tab: 'chase', sel: '#chNew' }, h: `<p>W zakładce <b>🏎️ Pościg</b> kliknij <b>🏁 Nowy pościg</b>:</p>
         <ul><li><b>rodzaj</b> – pieszy, naziemny albo powietrzny (od tego zależy tabela przeszkód) i <b>dystans na start</b>;</li>
         <li>dla każdej strony <b>prowadzącego</b> – postać gracza (jej pule idą do testów, a gracz sam wybiera manewr) albo NPC z czterema pulami: ruch, zmysły, gadka, walka;</li>
-        <li><b>pojazd</b> – gotowy typ albo wóz drużyny z „Pojazdy i bazy”, z wytrzymałością i pancerzem tyłu (do taranowania).</li></ul>
+        <li><b>pojazd</b> – gotowy typ albo wóz drużyny z „Pojazdy i bazy” (wytrzymałość i pancerz tyłu – do taranowania). Uszkodzenia wozu drużyny zapisują się od razu w jego karcie.</li></ul>
         <p>Runda: wybierasz manewr za NPC, klikasz <b>🃏 Losuj przeszkodę</b> (albo ustawiasz ją ręcznie), potem <b>▶ Odkryj manewry i rozstrzygnij</b>. Aplikacja rzuca testy przeszkody i manewrów, liczy ułatwienia i utrudnienia, uszkodzenia pojazdów i koniec pościgu. Możesz <b>cofnąć rozstrzygnięcie</b>, poprawić dystans i uszkodzenia albo zakończyć pościg w każdej chwili.</p>` },
       { t: 'Przygoda – notatnik MG', img: ['przygoda', 'npc'], show: { tab: 'adv', sel: '#advTabs' }, h: `<p>Zakładka <b>Przygoda (MG)</b> jest tylko dla ciebie:</p>
         <ul><li><b>Drzewo przygody</b> – akty, sceny i wątki z punktami do odhaczenia i rezultatem.</li>

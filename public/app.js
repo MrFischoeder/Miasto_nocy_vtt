@@ -1323,7 +1323,7 @@ function form(t,f,delLabel){$('#dlgT').textContent=t;const pr=o=>Array.isArray(o
 /* ---------- drużyny, świat, kronika ---------- */
 function attachGlobal(){gunsub.forEach(f=>f&&f());gunsub=[
  S.col('chars',a=>{chars=a.map(c=>({...c,attr:{...blank().attr,...(c.attr||{})}})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));renderChars();renderAssign();renderAdv();renderStash()}),
- S.col('stash',a=>{stashes=a;renderStash()}),
+ S.col('stash',a=>{stashes=a;renderStash();if(chReady)renderChase()}),
  S.col('members',a=>{members=a;renderMembers();renderInv();renderAssign();renderNotes();renderHand();renderChat()}),
  S.col('groups',a=>{teams=a;if(TEAM&&!a.some(t=>t.id===TEAM)){pickTeam();attach()}renderTeams();renderAssign()}),
  S.col('world',a=>{world=a.sort((x,y)=>(x.title||'').localeCompare(y.title||''));renderWorld();renderAdv();renderCity()}),
@@ -2291,10 +2291,10 @@ function chSideHtml(st,s){const P=PC(),sd=st.sides[s]||{},c=chLeadOf(st,s),cv=CV
  let pick='';
  if(ph==='wybór'||ph==='przeszkoda'){if(!cv)pick='<span class="chip bad">⏳ wybiera…</span>';else if(cv.m){const m=P.MAN[cv.m];pick=`<span class="chip ok">${cv.pass?'⏸ rezygnuje':`${m.ic} ${esc(m.n)}`}</span>`}else pick='<span class="chip ok">✓ wybrano</span>'}
  else if(st.last?.man&&!st.last.swap){const m=P.MAN[st.last.man[s]];if(m)pick=`<span class="chip">${m.ic} ${esc(m.n)}</span>`}
- const hp=+sd.hp||0,dm=+sd.dmg||0;
+ const{hp,dmg:dm}=chVeh(sd);
  return`<div class="chside ${s}"><div class="chr">${s==='U'?'🏃 Uciekający':'🎯 Ścigający'}</div><b>${esc(chNameOf(st,s))}</b>
  <div class="mut">${c?`prowadzi: ${esc(c.name)}`:'NPC'+(sd.npc?` · ruch ${esc(sd.npc.mov||'CC')} · zmysły ${esc(sd.npc.sen||'CC')} · gadka ${esc(sd.npc.soc||'CC')} · walka ${esc(sd.npc.fig||'CC')}`:'')}${+sd.mod?` · modyfikator ${sd.mod>0?'+':''}${esc(sd.mod)}`:''}</div>
- <div class="mut">${sd.veh?`🚗 ${esc(sd.veh)} – wytrzymałość <b class="${hp&&dm>=hp?'bad':''}">${Math.max(0,hp-dm)}/${esc(hp)}</b>`:'🦶 pieszo'}${GM&&sd.veh?` <button class="sm" data-cha="dmg+|${s}" title="uszkodzenie +1">−1</button><button class="sm" data-cha="dmg-|${s}" title="naprawa +1">+1</button>`:''}</div>
+ <div class="mut">${sd.veh?`🚗 ${esc(sd.veh)}${sd.st?' <span class="chip" title="Uszkodzenia zapisują się w karcie pojazdu (Pojazdy i bazy)">karta pojazdu</span>':''} – wytrzymałość <b class="${hp&&dm>=hp?'bad':''}">${Math.max(0,hp-dm)}/${esc(hp)}</b>`:'🦶 pieszo'}${GM&&sd.veh?` <button class="sm" data-cha="dmg+|${s}" title="uszkodzenie +1">−1</button><button class="sm" data-cha="dmg-|${s}" title="naprawa +1">+1</button>`:''}</div>
  <div>${pick}</div></div>`}
 function chPickHtml(st,s){const P=PC(),cv=CV[s]&&CV[s].m?CV[s]:null,ph=st.ph,lock=ph!=='wybór';
  const list=Object.keys(P.MAN).filter(k=>k!=='pass'&&P.MAN[k].who.includes(s));
@@ -2306,7 +2306,14 @@ function chPickHtml(st,s){const P=PC(),cv=CV[s]&&CV[s].m?CV[s]:null,ph=st.ph,loc
 function chResHtml(l,title){if(!l)return'';const P=PC(),ob=l.obs?P.OBST[l.kind]?.[l.obs-1]:null;
  return`<div class="chres"><h4>${esc(title||'Runda '+l.round)}${ob?' · '+esc(ob.n):''}</h4><ul>${(l.lines||[]).map(x=>`<li class="${esc(x.c)} ${esc(x.s)}">${esc(x.t)}</li>`).join('')}</ul>
  <p>Dystans: ${esc(P.distName(l.d0))} → <b>${esc(P.distName(l.d1))}</b>${l.swap?' · role się odwróciły':''}</p></div>`}
-function renderChase(){chBadge();const el=$('#chBody');if(!el)return;const sig=JSON.stringify([CH,CV,chBusy,GM,ME?.id,TEAM]);if(sig===chSig)return;chSig=sig;
+/* wóz drużyny podpięty do pościgu: karta pojazdu jest źródłem prawdy – pościg czyta z niej stan i zapisuje do niej uszkodzenia */
+function chCard(sd){return sd&&sd.st?stashes.find(x=>x.id===sd.st&&x.veh)||null:null}
+function chVeh(sd){const x=chCard(sd);return x?{hp:+x.veh.hp||0,dmg:+x.veh.dmg||0}:{hp:+sd.hp||0,dmg:+sd.dmg||0}}
+function chFromCards(st){for(const s of['U','S']){const sd=st.sides[s],x=chCard(sd);if(x){sd.hp=+x.veh.hp||sd.hp;sd.dmg=+x.veh.dmg||0}}return st}
+function chToCards(st,why){for(const s of['U','S']){const sd=st.sides[s],x=chCard(sd);if(!x)continue;const hp=+x.veh.hp||0,nd=Math.max(0,Math.min(hp,+sd.dmg||0)),was=+x.veh.dmg||0;if(nd===was)continue;
+ const c=stGet(x.id);c.veh.dmg=nd;stPut(c);
+ if(TEAM)log({who:x.name,kind:'hit',label:`${nd>was?'Uszkodzenie':'Naprawa'} pojazdu w pościgu: ${x.name}`,vals:[],x:0,s:0,f:0,note:`${why}: wytrzymałość ${hp-was} → ${hp-nd}/${hp}${nd>=hp&&was<hp?' – POJAZD UNIERUCHOMIONY':''}.`})}}
+function renderChase(){chBadge();const el=$('#chBody');if(!el)return;const sig=JSON.stringify([CH,CV,chBusy,GM,ME?.id,TEAM,['U','S'].map(s=>CH?.sides?chVeh(CH.sides[s]||{}):0)]);if(sig===chSig)return;chSig=sig;
  const P=PC();if(!P)return;$('#chNew').classList.toggle('hide',!GM||chOn()&&CH.ph!=='koniec');
  if(!CH){el.innerHTML=`<p class="mut">Nie trwa żaden pościg.${GM?' Kliknij „🏁 Nowy pościg”, ustaw strony i dystans.':' Gdy MG go rozpocznie, tutaj wybierzesz manewr.'}</p>`;return}
  const st=CH,ph=st.ph,dist=Math.max(0,+st.dist||0),busy=chBusy?' disabled':'';
@@ -2335,7 +2342,7 @@ async function chDraw(){if(!GM||chBusy||!chOn()||CH.ph!=='wybór')return;const m
 async function chResolve(){if(!GM||chBusy||!chOn()||CH.ph!=='przeszkoda')return;const miss=['U','S'].filter(s=>!CV[s]);
  if(miss.length&&!await ask('Brak wyboru manewru',`${miss.map(s=>esc(chNameOf(CH,s))).join(' i ')} – nie wybrano manewru. Rozstrzygnąć jako „bez manewru”?`))return;
  chBusy=true;renderChase();
- const st=JSON.parse(JSON.stringify(CH)),picks={U:CV.U?.m?CV.U:null,S:CV.S?.m?CV.S:null};
+ const st=chFromCards(JSON.parse(JSON.stringify(CH))),picks={U:CV.U?.m?CV.U:null,S:CV.S?.m?CV.S:null};
  try{const r=await PC().resolve(st,picks,chIo(st));
   const prev={dist:st.dist,sides:JSON.parse(JSON.stringify(st.sides)),round:st.round,obs:st.obs,picks};
   const names={U:chNameOf(st,'U'),S:chNameOf(st,'S')},d0=st.dist;
@@ -2345,20 +2352,20 @@ async function chResolve(){if(!GM||chBusy||!chOn()||CH.ph!=='przeszkoda')return;
   const last={round:st.round,obs:st.obs,kind:st.kind,man:r.man,names,lines:r.lines,d0,d1:dist,swap:!!r.swap,hurt:r.hurt};
   st.hist=[...(st.hist||[]),last].slice(-12);st.last=last;st.dist=dist;st.prev=prev;
   if(r.end){st.ph='koniec';st.end=r.end}else st.ph='wynik';
-  await chPut(st);S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));
+  await chPut(st);S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));chToCards(st,`Pościg, runda ${last.round}`);
   const hurt=['U','S'].filter(s=>r.hurt[s]).map(s=>`${names[s]}: ${r.hurt[s]} obrażeń do wpisania w kartę.`).join(' ');
   log({who:'Pościg',kind:'info',label:`Pościg – runda ${last.round}: ${PC().distName(dist)}${r.end?' – KONIEC':''}`,vals:[],x:0,s:0,f:0,note:r.lines.filter(l=>l.c!=='pick').map(l=>l.t).join(' ')+(hurt?' '+hurt:'')+(r.end?' Koniec: '+r.end.why+'.':'')})}
  catch(e){toast('Rozstrzygnięcie przerwane – brak połączenia z serwerem. Spróbuj jeszcze raz.')}
  chBusy=false;renderChase()}
 async function chUndo(){if(!GM||!CH?.prev)return;if(!await ask('Cofnąć rozstrzygnięcie?','Dystans, strony i przeszkoda wrócą do stanu sprzed rozstrzygnięcia, a wybrane manewry wrócą na swoje miejsca. Rzuty zostają w dzienniku.'))return;
  const p=CH.prev,hist=(CH.hist||[]).slice(0,-1);
- await chPut({...CH,dist:p.dist,sides:p.sides,round:p.round,obs:p.obs,ph:'przeszkoda',end:null,prev:null,hist,last:hist[hist.length-1]||null});
+ const back={...CH,dist:p.dist,sides:p.sides,round:p.round,obs:p.obs,ph:'przeszkoda',end:null,prev:null,hist,last:hist[hist.length-1]||null};await chPut(back);chToCards(back,'Cofnięcie rundy pościgu');
  for(const s of['U','S'])if(p.picks?.[s])S.put(tp('table/cv-'+s),p.picks[s])}
 async function chAct(op,a){if(!GM||!CH)return;
  if(op==='draw')return chDraw();if(op==='resolve')return chResolve();if(op==='undo')return chUndo();
  if(op==='next')return chPut({...CH,round:(+CH.round||1)+1,ph:'wybór',obs:0,prev:null});
  if(op==='d+'||op==='d-')return chPut({...CH,dist:Math.max(0,(+CH.dist||0)+(op==='d+'?1:-1))});
- if(op==='dmg+'||op==='dmg-'){const sd={...CH.sides[a]};sd.dmg=Math.max(0,(+sd.dmg||0)+(op==='dmg+'?1:-1));return chPut({...CH,sides:{...CH.sides,[a]:sd}})}
+ if(op==='dmg+'||op==='dmg-'){const sd={...CH.sides[a]},v=chVeh(sd);sd.hp=v.hp;sd.dmg=Math.max(0,Math.min(v.hp||99,v.dmg+(op==='dmg+'?1:-1)));const st={...CH,sides:{...CH.sides,[a]:sd}};await chPut(st);return chToCards(st,'Korekta MG w pościgu')}
  if(op==='end'){const r=await form('Zakończ pościg',[['why','Jak się skończył?','Uciekający się poddaje']]);if(!r||r==='del')return;
   await chPut({...CH,ph:'koniec',end:{why:String(r.why||'Koniec pościgu').slice(0,200)},prev:null});S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));
   return log({who:'Pościg',kind:'info',label:'Pościg zakończony',vals:[],x:0,s:0,f:0,note:String(r.why||'')})}
@@ -2377,7 +2384,7 @@ function chSideForm(s,kind){const cs=chars.filter(c=>c.game===GAME?.id&&(!TEAM||
  <div class="row"><div><label>Nazwa strony</label><input data-f="name" placeholder="${s==='U'?'np. Kurier Arasaki':'np. Nasza drużyna'}"></div>
  <div><label>Prowadzący (jego pule idą do testów)</label><select data-f="lead"><option value="">NPC – pule poniżej</option>${cs.map(c=>`<option value="${esc(c.id)}" ${s==='S'&&c.id===cs[0]?.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
  <div class="row chnpc"><div><label>NPC: ruch</label><input data-f="mov" value="CC"></div><div><label>zmysły</label><input data-f="sen" value="CC"></div><div><label>gadka</label><input data-f="soc" value="CD"></div><div><label>walka</label><input data-f="fig" value="CC"></div></div>
- <div class="row"><div><label>Pojazd</label><select data-f="veh"><option value="">🦶 pieszo</option>${Object.entries(VPRE).map(([k,v])=>`<option value="${esc(k)}" data-hp="${v.hp}" data-ar="${v.ar}" ${k===vdef?'selected':''}>${esc(k)} (wytrz. ${v.hp})</option>`).join('')}${vs.map(x=>`<option value="${esc(x.name)}" data-hp="${Math.max(1,(+x.veh.hp||0)-(+x.veh.dmg||0))}" data-ar="${+x.veh.ar||0}">${esc(x.name)} – nasz (zostało ${Math.max(0,(+x.veh.hp||0)-(+x.veh.dmg||0))})</option>`).join('')}</select></div>
+ <div class="row"><div><label>Pojazd</label><select data-f="veh"><option value="">🦶 pieszo</option>${Object.entries(VPRE).map(([k,v])=>`<option value="${esc(k)}" data-hp="${v.hp}" data-ar="${v.ar}" ${k===vdef?'selected':''}>${esc(k)} (wytrz. ${v.hp})</option>`).join('')}${vs.length?`<optgroup label="pojazdy drużyny – uszkodzenia zapiszą się w karcie">${vs.map(x=>`<option value="st:${esc(x.id)}" data-hp="${+x.veh.hp||0}" data-ar="${+x.veh.ar||0}">${esc(x.name)} (wytrz. ${Math.max(0,(+x.veh.hp||0)-(+x.veh.dmg||0))}/${+x.veh.hp||0})</option>`).join('')}</optgroup>`:''}</select></div>
  <div><label>Wytrzymałość</label><input data-f="hp" type="number" min="1" value="${VPRE[vdef]?.hp||''}"></div>
  <div><label>Pancerz tyłu</label><input data-f="ar" type="number" min="0" value="${VPRE[vdef]?.ar??''}"></div>
  <div><label>Modyfikator ruchu</label><select data-f="mod">${[-2,-1,0,1,2].map(v=>`<option value="${v}" ${v===0?'selected':''}>${v>0?'+':''}${v}${v?' poziom':''}</option>`).join('')}</select></div></div></fieldset>`}
@@ -2396,7 +2403,9 @@ $('#chSet').addEventListener('change',e=>{const t=e.target;if(t.id==='chK'){$('#
 $('#chSet').addEventListener('click',async e=>{if(e.target.id==='chX'){$('#chSet').classList.add('hide');return}
  if(e.target.id!=='chGo'||!GM||noTeam())return;const sides={};
  for(const fs of $$('#chSet fieldset')){const f=k=>fs.querySelector(`[data-f=${k}]`).value.trim(),lv=v=>[...v.toUpperCase()].filter(x=>LV.includes(x)).slice(0,2).join('')||'CC';
-  const lead=f('lead'),veh=f('veh');sides[fs.dataset.side]={name:f('name').slice(0,60),lead,npc:lead?null:{mov:lv(f('mov')),sen:lv(f('sen')),soc:lv(f('soc')),fig:lv(f('fig'))},veh:veh.slice(0,60),hp:veh?Math.max(1,Math.min(99,Math.round(+f('hp')||6))):0,ar:veh?Math.max(0,Math.min(20,Math.round(+f('ar')||0))):0,mod:+f('mod')||0,dmg:0}}
+  const lead=f('lead'),vv=f('veh'),card=vv.startsWith('st:')?stashes.find(x=>x.id===vv.slice(3)&&x.veh):null,veh=card?card.name:vv;
+  sides[fs.dataset.side]={name:f('name').slice(0,60),lead,npc:lead?null:{mov:lv(f('mov')),sen:lv(f('sen')),soc:lv(f('soc')),fig:lv(f('fig'))},veh:veh.slice(0,60),hp:card?+card.veh.hp||1:veh?Math.max(1,Math.min(99,Math.round(+f('hp')||6))):0,ar:veh?Math.max(0,Math.min(20,Math.round(+f('ar')||0))):0,mod:+f('mod')||0,dmg:card?+card.veh.dmg||0:0,...(card?{st:card.id}:{})}}
+ if(sides.U.st&&sides.U.st===sides.S.st)return info('Ten sam pojazd','Jeden pojazd nie może jechać po obu stronach pościgu.');
  if(sides.U.lead&&sides.U.lead===sides.S.lead)return info('Ta sama postać','Jedna postać nie może prowadzić obu stron pościgu.');
  const st={on:1,kind:$('#chK').value,round:1,ph:'wybór',dist:+$('#chD').value,obs:0,sides,hist:[],last:null,end:null,prev:null,t:Date.now()};
  S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));await chPut(st);$('#chSet').classList.add('hide');

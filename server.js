@@ -878,7 +878,19 @@ function seedCatalog(g, packs = catalogPacks()) {
     pk.items.forEach((it, i) => {
       if (!it || typeof it !== 'object' || Object.keys(store).length >= CAT_CAP) return;
       const d = { ...it, t: Date.now() + i };
-      if (have.has((d.cat || 'Inne') + '|' + (d.n || 'Pozycja'))) return;
+      const key = (d.cat || 'Inne') + '|' + (d.n || 'Pozycja');
+      // pozycja zastępuje starszą wersję z innego pakietu (it.old: cena i parametry broni tamtej wersji),
+      // ale tylko gdy MG jej nie zmienił
+      const ex = byName.get(key), old = it.old;
+      if (ex && old && (old.price === undefined || ex.price === old.price) && Object.entries(old.w || {}).every(([k, v]) => ex.w?.[k] === v)) {
+        const { old: _o, ...nw } = d, cl = cleanCat({ ...nw, img: '' }, g);
+        for (const k of ['price', 'w', 'eff', 'desc', 'fam', 'where']) { if (cl[k] !== undefined) ex[k] = cl[k]; else delete ex[k]; }
+        const eid = Object.keys(store).find(k => store[k] === ex);
+        if (ex.lib && db.users[g.gm]?.lib?.[ex.lib]) libSave(g.gm, g, eid);
+        upd++; return;
+      }
+      delete d.old;
+      if (have.has(key)) return;
       // ilustracja z pakietu: kopia pliku do plików gry (raz na nazwę)
       if (typeof it.img === 'string' && /^[\w.-]{1,120}\.(jpe?g|png|webp|gif)$/i.test(it.img)) {
         if (!(it.img in up)) {

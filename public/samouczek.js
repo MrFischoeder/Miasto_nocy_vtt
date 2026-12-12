@@ -12,6 +12,12 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-12-bron-cpyze', date: '2026-12-12', who: 'all', t: 'Nowy pakiet: broń i wyposażenie z dokumentu grupy', show: { tab: 'ks', sel: '[data-go=cat]' },
+      h: `<p>Katalog w każdej kampanii dostał pakiet <b>„Broń i wyposażenie (cpyze)”</b>, przepisany wiernie z dokumentu grupy:</p>
+        <ul><li><b>broń biała</b> – maczeta, monokatana Kendachi, pałka policyjna, siekierka;</li>
+        <li><b>broń palna</b> – Glock 17, shotgun (pompka), M4A1, Militech Tactical, FN SCAR, granatniki M203 i M320;</li>
+        <li><b>systemy zabezpieczeń</b> – kamery (przemysłowa, jedno- i wielokanałowa, każda w dwóch wersjach) i modyfikacje zabezpieczeń.</li></ul>
+        <p>Parametry broni są z tabeli: obrażenia, próg krytyczny, mod. pancerza, zasięg, szybkostrzelność, magazynek i niezawodność. Kaliber i wagę (w jednostkach z tabeli) widać w opisie pozycji. Maczeta ma teraz parametry z dokumentu.</p>` },
     { id: '2026-12-12-mapa-pakiet-serwer', date: '2026-12-12', who: 'mg', t: 'Wymiana mapy miasta na nowy pakiet', show: { tab: 'city', sel: '#t-city' },
       h: `<p>W <b>Miasto → 📦 importuj pakiet</b> jest przycisk <b>📥 użyj pakietu z serwera</b>: wymienia mapę tej gry na pakiet wgrany przez administratora.</p>
         <p>Przy wymianie (z serwera albo z plików) możesz <b>usunąć dzielnice i lokacje poprzedniego pakietu</b>, których nie ma w nowym. Twoje własne lokacje i lokacje drużyn zostają, a dzielnice i lokacje o tych samych oznaczeniach zachowują odkrycia i kronikę.</p>

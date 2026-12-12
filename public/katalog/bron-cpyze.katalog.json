@@ -1,0 +1,367 @@
+{
+ "format": "miasto-nocy-katalog",
+ "v": 1,
+ "name": "Broń i wyposażenie (cpyze)",
+ "items": [
+  {
+   "n": "Maczeta",
+   "cat": "Broń",
+   "fam": "Broń biała – miecze",
+   "kind": "weapon",
+   "price": 100,
+   "w": {
+    "k": "melee",
+    "d": 3,
+    "c": 4,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 4,
+    "wt": 0
+   },
+   "eff": "waga 1/2, REL 4",
+   "desc": "Zwykła maczeta.\nParametry: 100e$ / ROF - / DAM 3 / CRIT 4 / PANC +1 / ZAS - / MAG - / REL 4 / WYB - / WAGA 1/2",
+   "old": {
+    "price": 120,
+    "w": {
+     "k": "melee",
+     "d": 2,
+     "c": 2
+    }
+   }
+  },
+  {
+   "n": "Monokatana Kendachi",
+   "cat": "Broń",
+   "fam": "Broń biała – miecze",
+   "kind": "weapon",
+   "price": 1250,
+   "w": {
+    "k": "melee",
+    "d": 3,
+    "c": 3,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": -1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "waga 1/2, REL 5",
+   "desc": "Stylizowane na miecz samurajski monokrystaliczne ostrze.\nParametry: 1.250e$ / ROF - / DAM 3 / CRIT 3 / PANC -1 / ZAS - / MAG - / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Pałka policyjna",
+   "cat": "Broń",
+   "fam": "Broń biała – inne",
+   "kind": "weapon",
+   "price": 100,
+   "w": {
+    "k": "melee",
+    "d": 2,
+    "c": 4,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 2,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "waga 1/2, REL 5",
+   "desc": "Standardowa przydziałowa pałka policyjna typu tonfa.\nParametry: 100e$ / ROF - / DAM 2 / CRIT 4 / PANC +2 / ZAS - / MAG - / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Siekierka",
+   "cat": "Broń",
+   "fam": "Broń biała – inne",
+   "kind": "weapon",
+   "price": 150,
+   "w": {
+    "k": "melee",
+    "d": 3,
+    "c": 3,
+    "r": 0,
+    "rof": 0,
+    "mag": 0,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "waga 1, REL 5",
+   "desc": "Zwykła siekierka.\nParametry: 150e$ / ROF - / DAM 3 / CRIT 3 / PANC +1 / ZAS - / MAG - / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "Glock 17",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 2,
+    "mag": 17,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9mm, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / 9mm / ROF 2 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 17 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Shotgun – pompka",
+   "cat": "Broń",
+   "fam": "Strzelby",
+   "kind": "weapon",
+   "price": 200,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 4,
+    "r": 2,
+    "rof": 1,
+    "mag": 5,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 4,
+    "wt": 0
+   },
+   "eff": "kaliber 12GA, waga 1",
+   "desc": "Standardowa strzelba przeładowywana suwadłem umieszczonym pod lufą.\nParametry: 200e$ / 12GA / ROF 1 / DAM 3 / CRIT 4 / PANC +1 / ZAS 2 / MAG 5 / REL 4 / WYB - / WAGA 1"
+  },
+  {
+   "n": "M4A1",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1750,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 5,
+    "rof": 6,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56, waga 3/4",
+   "desc": "Najpowszechniejszy na ulicy karabinek szturmowy zaliczany do klasy subkarabinków wywodzący się od prehistorycznego M16 i AR15.\nParametry: 1.750e$ / 5.56 / ROF 6 / DAM 2 / CRIT 3 / PANC 0 / ZAS 5 / MAG 30 / REL 5 / WYB - / WAGA 3/4"
+  },
+  {
+   "n": "Militech Tactical",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1950,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 4,
+    "rof": 8,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56, waga 3/4",
+   "desc": "Standardowy karabinek szturmowy będący na wyposażeniu sił zbrojnych i ochrony Militechu.\nParametry: 1.950e$ / 5.56 / ROF 8 / DAM 2 / CRIT 3 / PANC 0 / ZAS 4 / MAG 30 / REL 5 / WYB - / WAGA 3/4"
+  },
+  {
+   "n": "FN SCAR",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 3200,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 4,
+    "r": 8,
+    "rof": 4,
+    "mag": 20,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 7.62, waga 1",
+   "desc": "Ciężki karabin bojowy, rzadko spotykany, zasilany pełnym nabojem karabinowym w starym dobrym stylu. Opracowany dla sił specjalnych.\nParametry: 3.200e$ / 7.62 / ROF 4 / DAM 3 / CRIT 4 / PANC 0 / ZAS 8 / MAG 20 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "M203",
+   "cat": "Broń",
+   "fam": "Dodatki do broni palnej",
+   "kind": "weapon",
+   "price": 1500,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 4,
+    "rof": 1,
+    "mag": 1,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 40mm, WYB D, waga 1/2",
+   "desc": "Montowany pod lufą karabinu lub karabinku granatnik.\nParametry: 1.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1/2"
+  },
+  {
+   "n": "M320",
+   "cat": "Broń",
+   "fam": "Broń ciężka – granatniki",
+   "kind": "weapon",
+   "price": 3500,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 4,
+    "rof": 1,
+    "mag": 1,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 40mm, WYB D, waga 1",
+   "desc": "Montowany pod lufą karabinu lub karabinku granatnik.\nParametry: 3.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1"
+  },
+  {
+   "n": "Kamera przemysłowa – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Kamery",
+   "kind": "item",
+   "price": 100,
+   "eff": "Montaż 1 / Zdalna / AV / 2+D",
+   "desc": "Podstawowy, najprostszy model kamery. Bez bajerów, gwarancja niskiej ceny i kiepskiej jakości. Coś za coś."
+  },
+  {
+   "n": "Kamera przemysłowa – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Kamery",
+   "kind": "item",
+   "price": 80,
+   "eff": "Montaż 1 / Przewodowa / AV / 2+D",
+   "desc": "Podstawowy, najprostszy model kamery. Bez bajerów, gwarancja niskiej ceny i kiepskiej jakości. Coś za coś."
+  },
+  {
+   "n": "Kamera jednokanałowa – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Kamery",
+   "kind": "item",
+   "price": 200,
+   "eff": "Montaż 1 / Zdalna / AV / 2+D",
+   "desc": "Prosty model kamery, najczęściej działa w spektrum podczerwieni (IR) lub noktowizji (NV), lub termowizji (TH)."
+  },
+  {
+   "n": "Kamera jednokanałowa – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Kamery",
+   "kind": "item",
+   "price": 160,
+   "eff": "Montaż 1 / Przewodowa / AV / 2+D",
+   "desc": "Prosty model kamery, najczęściej działa w spektrum podczerwieni (IR) lub noktowizji (NV), lub termowizji (TH)."
+  },
+  {
+   "n": "Kamera wielokanałowa – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Kamery",
+   "kind": "item",
+   "price": 500,
+   "eff": "Montaż 1 / Zdalna / AV / 2+D",
+   "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH)."
+  },
+  {
+   "n": "Kamera wielokanałowa – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Kamery",
+   "kind": "item",
+   "price": 450,
+   "eff": "Montaż 1 / Przewodowa / AV / 2+D",
+   "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH)."
+  },
+  {
+   "n": "Zabezpieczenie sprzętowe +1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje",
+   "kind": "item",
+   "price": 150,
+   "eff": "+1 zab. sprz."
+  },
+  {
+   "n": "Zabezpieczenie sprzętowe +2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje",
+   "kind": "item",
+   "price": 300,
+   "eff": "+2 zab. sprz."
+  },
+  {
+   "n": "Zabezpieczenie sprzętowe +3",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje",
+   "kind": "item",
+   "price": 500,
+   "eff": "+3 zab. sprz."
+  },
+  {
+   "n": "Zabezpieczenie systemowe +1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje",
+   "kind": "item",
+   "price": 30,
+   "eff": "+1 zab. sys."
+  },
+  {
+   "n": "Zabezpieczenie systemowe +2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje",
+   "kind": "item",
+   "price": 70,
+   "eff": "+2 zab. sys."
+  },
+  {
+   "n": "Zabezpieczenie systemowe +3",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje",
+   "kind": "item",
+   "price": 160,
+   "eff": "+3 zab. sys."
+  },
+  {
+   "n": "Zabezpieczenie systemowe +4",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje",
+   "kind": "item",
+   "price": 350,
+   "eff": "+4 zab. sys."
+  }
+ ]
+}

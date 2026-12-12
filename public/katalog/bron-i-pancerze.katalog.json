@@ -716,28 +716,6 @@
    "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
   },
   {
-   "n": "Maczeta",
-   "cat": "Broń",
-   "fam": "Broń biała",
-   "kind": "weapon",
-   "price": 120,
-   "where": "sklep",
-   "w": {
-    "k": "melee",
-    "d": 2,
-    "c": 2,
-    "r": 0,
-    "rof": 0,
-    "mag": 0,
-    "am": 0,
-    "light": 0,
-    "sg": 0,
-    "rel": 0,
-    "wt": 0.8
-   },
-   "desc": "Broń do walki wręcz. Nie zacina się, nie kończy się w niej amunicja i nie robi hałasu."
-  },
-  {
    "n": "Kij bejsbolowy / łom",
    "cat": "Broń",
    "fam": "Broń biała",

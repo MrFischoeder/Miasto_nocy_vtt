@@ -65,7 +65,6 @@ W('Broń smart', 'Sowa SR – karabin smart', 7500, 'czarny rynek', { d: 2, c: 3
 // ---- broń biała
 W('Broń biała', 'Nóż bojowy', 50, 'sklep', { k: 'melee', d: 1, c: 2 }, '', D.bial);
 W('Broń biała', 'Pałka teleskopowa', 60, 'sklep', { k: 'melee', d: 1, c: 3, light: 1 }, 'składa się do kieszeni', D.bial);
-W('Broń biała', 'Maczeta', 120, 'sklep', { k: 'melee', d: 2, c: 2 }, '', D.bial);
 W('Broń biała', 'Kij bejsbolowy / łom', 40, 'sklep', { k: 'melee', d: 2, c: 4, am: 1 }, 'obuch', D.bial);
 W('Broń biała', 'Katana z kompozytu', 900, 'sklep', { k: 'melee', d: 2, c: 2 }, '', D.bial);
 W('Broń biała', 'Monoostrze', 4500, 'czarny rynek', { k: 'melee', d: 2, c: 2, am: -2 }, 'krawędź o grubości cząsteczki – tnie pancerz', D.bial);
@@ -105,7 +104,7 @@ const RW = {
   'Sokół L-308': [4, 6.5], 'Kruk DMR': [4, 5.5], 'Igła .50': [3, 13],
   'Młot LKM': [3, 8], 'Kolos KMO': [4, 11], 'Grad GL': [4, 6], 'Szerszeń': [4, 1.5], 'Pochodnia': [2, 18], 'Bazylika RPG': [3, 7],
   'Iskra SP': [3, 1.1], 'Rój-S': [3, 3], 'Sowa SR': [3, 4.5],
-  'Nóż bojowy': [0, 0.3], 'Pałka teleskopowa': [0, 0.6], 'Maczeta': [0, 0.8], 'Kij bejsbolowy / łom': [0, 1.2], 'Katana z kompozytu': [0, 1.1],
+  'Nóż bojowy': [0, 0.3], 'Pałka teleskopowa': [0, 0.6], 'Kij bejsbolowy / łom': [0, 1.2], 'Katana z kompozytu': [0, 1.1],
   'Monoostrze': [0, 0.5], 'Pałka paraliżująca': [0, 0.7], 'Młot udarowy': [0, 6], 'Noże do rzucania (3 szt.)': [0, 0.6],
   'Granat odłamkowy': [0, 0.4], 'Granat błyskowo-hukowy': [0, 0.4], 'Granat EMP': [0, 0.5],
 };

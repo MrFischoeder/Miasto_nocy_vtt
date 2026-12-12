@@ -1672,6 +1672,33 @@ setInterval(() => {
   }
 }, 30000).unref();
 
+// wycofane pakiety: pozycje znikają z katalogów gier i z baz sprzętu MG (raz). Plik zostaje w public/katalog/opcjonalne –
+// MG może go przejrzeć i dodać ręcznie (Katalog → pakiety). Pozycje o nazwach z zestawu startowego zostają.
+const RETIRED_PACKS = [{ key: 'pub:bron-i-pancerze.katalog.json', file: 'opcjonalne/bron-i-pancerze.katalog.json', id: 'bip',
+  keep: ['Amunicja|Magazynek do pistoletu', 'Amunicja|Magazynek do pistoletu maszynowego', 'Amunicja|Magazynek do karabinu', 'Amunicja|Naboje do strzelby (6 szt.)',
+    'Pancerz|Kurtka kevlarowa', 'Pancerz|Kamizelka kuloodporna', 'Pancerz|Hełm', 'Pancerz|Ciężki pancerz'] }];
+function retirePacks() {
+  let gn = 0, un = 0;
+  for (const rp of RETIRED_PACKS) {
+    let items; try { items = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'katalog', rp.file), 'utf8')).items; } catch (e) { continue; }
+    const keys = new Set(items.map(ckey).filter(k => !rp.keep.includes(k)));
+    for (const g of Object.values(db.games)) {
+      if (!g.catPacks?.[rp.key]) continue;
+      delete g.catPacks[rp.key];
+      const st = g.colls.cat || {};
+      for (const [id, e] of Object.entries(st)) if (e.kind !== 'kit' && keys.has(ckey(e))) { delete st[id]; gn++; }
+      for (const e of Object.values(st)) if (e.kind === 'kit' && Array.isArray(e.kit)) e.kit = e.kit.filter(x => st[x.id]);
+    }
+    if ((db.retired ??= []).includes(rp.id)) continue;
+    db.retired.push(rp.id);
+    for (const u of Object.values(db.users)) {
+      for (const [id, e] of Object.entries(u.lib || {})) if (e.kind !== 'kit' && keys.has(ckey(e))) { delete u.lib[id]; un++; }
+      for (const e of Object.values(u.lib || {})) if (e.kind === 'kit' && Array.isArray(e.kit)) e.kit = e.kit.filter(x => u.lib[x.id]);
+    }
+  }
+  if (gn || un) { console.log(`Wycofane pakiety katalogu: usunięto ${gn} pozycji z gier i ${un} z baz sprzętu MG.`); save(); }
+}
+retirePacks();
 { const packs = catalogPacks(); for (const g of Object.values(db.games)) if (!g.demo) { seedCity(g); seedCatalog(g, packs); } libMigrate(); }
 demoClean();
 server.listen(PORT, HOST, () => console.log(`Miasto Nocy VTT działa na http://${HOST}:${PORT}`));

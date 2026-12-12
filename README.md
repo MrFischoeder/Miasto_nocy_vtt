@@ -69,8 +69,10 @@ Jeden proces Node.js, bez zewnętrznej bazy danych – dane trzymane w pliku `da
   z repozytorium (`public/katalog/`): **Dragi i leki** (14 dragów, 18 leków) oraz **Nowe wszczepy** (90 pozycji
   przeliczonych na zasady grupy). Opisy i tabele przeliczeń są w `docs/katalog/`.
   **Pakiety wczytują się same:** każda gra (istniejąca i nowa) dostaje raz wszystkie pakiety z `public/katalog/`
-  (Broń i pancerze, Dragi i leki, Nowe wszczepy) oraz prywatne pakiety z serwera (`/var/lib/miasto-nocy/pakiet-katalog`,
+  (Broń i wyposażenie (cpyze), Dragi i leki, Nowe wszczepy, Gadżety) oraz prywatne pakiety z serwera (`/var/lib/miasto-nocy/pakiet-katalog`,
   wgrywane przez `deploy/pakiet.sh`). Dopisuje tylko pozycje, których w katalogu jeszcze nie ma; usunięte przez MG nie wracają.
+  Pakiety z `public/katalog/opcjonalne/` (np. wymyślone „Broń i pancerze”) nie wczytują się same: MG przegląda je
+  i dodaje w **Katalog → 📚 pakiety**.
 - **Układ.** Boczne menu z ikonami w grupach Postać, Stół, Świat, Zasady i MG (na telefonie dolny pasek).
   Gra otwiera się na karcie postaci. Kości są w panelu wysuwanym z prawej (przycisk 🎲 albo klawisz R),
   a rzadkie opcje rzutu leżą pod „więcej opcji”. Lobby, „gram jako”, paleta i wylogowanie są w menu konta (☰).

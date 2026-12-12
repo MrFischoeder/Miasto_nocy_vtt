@@ -87,7 +87,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await G.locator('#dlg').screenshot({ path: O + 'rozdaj.png' }); await ok(); await sl(800);
     // zestaw startowy: zaznacz kilka pozycji, zapisz, rozdaj
     const ids = await G.$$eval('#kL [data-ksel]', l => l.slice(0, 2).map(e => e.dataset.ksel)); for (const i of ids) { await G.check(`#kL [data-ksel="${i}"]`); await sl(150); }
-    await G.selectOption('#kK', 'armor'); await sl(300); await G.check('#kL [data-ksel]'); await sl(150);
+    await G.selectOption('#kK', 'item'); await sl(300); await G.check('#kL [data-ksel]'); await sl(150);
     await G.click('#kSel [data-ks=kit]'); await sl(300); await G.fill('#dlgB [data-kt=n]', 'Start drużyny – ulica'); await G.fill('#dlgB [data-kq="0"]', '2'); await sl(150);
     await G.locator('#dlg').screenshot({ path: O + 'zestaw.png' }); await ok();
     await G.selectOption('#kK', 'kit'); await sl(400); if (!await G.$('#kL [data-kg]')) throw new Error('zestaw nie zapisany');

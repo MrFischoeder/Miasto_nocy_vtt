@@ -139,7 +139,7 @@ label.ck{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}label.c
 .kit{border:1px solid var(--line);border-left:3px solid color-mix(in srgb,var(--acc2) 40%,transparent);padding:6px 10px;margin:6px 0;background:color-mix(in srgb,var(--pan2) 60%,transparent)}
 .kit.khid{opacity:.6;border-left-color:var(--acc)}
 .kit .kh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.kit .kp{font-family:"Orbitron",sans-serif;color:var(--warn)}.kit .kp.bad{color:#ff6a8d}
-.kit .kw{color:var(--acc2);font-size:13px}.kit .tools{margin-top:4px}.chip.warn{border-color:#f9a602;color:#f9a602}
+.kit .kw{color:var(--acc2);font-size:13px}.kit .tools{margin-top:8px;gap:6px 8px}.kit .tools .sm{flex:none}.kit .tools .sm:disabled{opacity:.5}.kgm{display:flex;flex-wrap:wrap;gap:6px 8px;margin-left:auto;padding-left:10px;border-left:1px solid var(--line)}.chip.warn{border-color:#f9a602;color:#f9a602}
 /* Księga – styl kartek z PDF-ów grupy */
 .ksw{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:start}
 @media(max-width:900px){.ksw{grid-template-columns:1fr}.kstoc{position:static!important;max-height:none!important}}
@@ -149,9 +149,10 @@ label.ck{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}label.c
 .ksp h3{font-size:21px;margin:0 0 10px;color:#151515;font-family:inherit}
 .ksp .ksi{display:block;width:100%;max-height:260px;object-fit:cover;margin:6px 0 12px}
 .ksp p{margin:6px 0}.ksp .ksd{white-space:pre-wrap}.ksp .ksh{font-weight:bold;margin-top:12px}
-.ksl{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:3px 0;border-bottom:1px dotted #0002;font-size:13px}
+.ksl{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px dotted #0002;font-size:13px}
+.ksl>div:first-child{flex:1 1 260px;min-width:0}.kpvl{max-height:55vh;overflow:auto;padding-right:6px}.kpv{padding:4px 0;border-bottom:1px dotted var(--line);font-size:14px}.kpv div{color:var(--mut);font-size:13px}
 .ksl .ksd2{white-space:pre-wrap;color:#444;margin:2px 0 0 14px}.ksl.khid{opacity:.55}
-.ksb{white-space:nowrap;display:flex;gap:4px}.ksb .sm{min-height:24px;padding:1px 8px;font-size:11px;background:#fff;color:#151515;border:1px solid #8888;clip-path:none}.ksb .sm:hover{background:#c8102e;color:#fff;border-color:#c8102e}
+.ksb{display:flex;flex:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}.ksb .sm{flex:none;min-width:58px;min-height:28px;padding:2px 10px;font-size:12px;font-weight:600;background:#fff;color:#151515;border:1px solid #8888;clip-path:none}.ksb .sm:hover{background:#c8102e;color:#fff;border-color:#c8102e}.ksb .sm:disabled{opacity:.55}
 .ksn{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#555;font-size:12px}
 .kstoc{position:sticky;top:8px;max-height:calc(100vh - 30px);overflow:auto;padding:20px 18px}
 .kstoc .kst{color:#c8102e;text-align:center;font-weight:bold;font-size:18px;margin-bottom:10px}
@@ -952,7 +953,7 @@ button.tutbig.demob{margin-top:8px}
       <div><label for="kFor">Dla postaci</label><select id="kFor"></select></div>
       <div class="gmonly tools" style="margin:0">
         <button class="sm" id="kNew">+ pozycja</button><button class="sm" id="kImp">import (tekst / plik)</button><button class="sm" id="kExp">eksport JSON</button><button class="sm" id="kLib" title="Jedna baza sprzętu dla wszystkich twoich kampanii">wspólna baza</button>
-        <button class="sm" id="kStart">zestaw startowy</button><button class="sm" id="kPack" title="Gotowe listy z repozytorium: nowe wszczepy, dragi i leki">pakiety</button><button class="sm" id="kDelC">usuń kategorię</button>
+        <button class="sm" id="kStart">zestaw startowy</button><button class="sm" id="kPack" title="Gotowe listy z repozytorium – wczytane i do dodania: przejrzyj albo dodaj">📚 pakiety</button><button class="sm" id="kDelC">usuń kategorię</button>
       </div>
     </div>
     <p class="mut" id="kSum" style="margin:8px 0"></p>

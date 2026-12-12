@@ -12,6 +12,10 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-12-bron-pancerze-opcjonalne', date: '2026-12-12', who: 'all', t: 'Katalog: wymyślona „Broń i pancerze” do dodania ręcznie, czytelniejsze przyciski', show: { tab: 'ks', sel: '[data-go=cat]' },
+      h: `<p>Pakiet <b>„Broń i pancerze”</b> (wymyślone modele) zniknął z katalogów wszystkich kampanii. Podstawowa broń to teraz pakiet z dokumentu grupy. Pozycje zestawu startowego zostały, a postacie zachowują to, co już mają.</p>
+        <p>MG może go dalej <b>przejrzeć i dodać</b>: Katalog → <b>📚 pakiety</b> → „➕ do dodania: Broń i pancerze” → przejrzyj pozycje.</p>
+        <p>Przyciski <b>kup / dodaj / edytuj</b> w Księdze już na siebie nie nachodzą. W katalogu przyciski MG (edytuj, rozdaj, ukryj, usuń) są oddzielone od kupowania.</p>` },
     { id: '2026-12-12-bron-cpyze', date: '2026-12-12', who: 'all', t: 'Nowy pakiet: broń i wyposażenie z dokumentu grupy', show: { tab: 'ks', sel: '[data-go=cat]' },
       h: `<p>Katalog w każdej kampanii dostał pakiet <b>„Broń i wyposażenie (cpyze)”</b>, przepisany wiernie z dokumentu grupy:</p>
         <ul><li><b>broń biała</b> – maczeta, monokatana Kendachi, pałka policyjna, siekierka;</li>
@@ -295,7 +299,7 @@
       { t: 'Handouty', img: ['handout-form', 'handout-okno'], show: { tab: 'hand', sel: '#hTpl' }, h: `<p>W zakładce <b>Handouty</b> wybierz jeden z 12 szablonów (korpo-mail, haker, brukowiec, raport policji, list gończy…), wpisz tekst – podgląd jest na żywo.</p>
         <ul><li><b>**ważne**</b>, <b>_kursywa_</b>, <b># śródtytuł</b>, <b>[[tajne]]</b> = zaczerniony fragment.</li>
         <li>Odbiorcy: wszyscy albo wybrani gracze. <b>Wyślij</b> – do teczki; <b>wyślij i pokaż</b> – od razu na ekranie.</li></ul>` },
-      { t: 'Katalog i Księga', img: 'katalog', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Katalog wypełnia się sam pakietami z serwera. W <b>🛒 lista i sklep</b> możesz dodawać i edytować pozycje, robić warianty, ukrywać je przed graczami (serwer ich nie wysyła), importować z tekstu i eksportować do innej gry.</p>` },
+      { t: 'Katalog i Księga', img: 'katalog', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Katalog wypełnia się sam pakietami z serwera. W <b>🛒 lista i sklep</b> możesz dodawać i edytować pozycje, robić warianty, ukrywać je przed graczami (serwer ich nie wysyła), importować z tekstu i eksportować do innej gry. <b>📚 pakiety</b> pokazuje gotowe listy – także te „➕ do dodania”, które nie trafiają do kampanii same: możesz je przejrzeć i dodać.</p>` },
       { t: 'Broń raz wpisana – rozdawana wiele razy', img: 'rozdaj', show: { tab: 'ks', sel: '[data-go=cat]' }, h: `<p>Raz wpisaną broń (i każdą inną pozycję) masz w katalogu gry i rozdajesz ją kliknięciem:</p>
         <ul><li><b>rozdaj</b> przy pozycji katalogu – zaznaczasz kilka postaci naraz, za darmo albo z odjęciem ceny z kasy.</li>
         <li><b>⧉ na bazie tej</b> – nowa pozycja jako kopia istniejącej; od razu wpisujesz nową nazwę i zmieniasz tylko to, czym się różni.</li>

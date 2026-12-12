@@ -1,10 +1,10 @@
-// Pakiet „Broń i pancerze” – własne, fikcyjne modele (marki wymyślone dla Miasta Nocy), statystyki w skali zasad grupy:
+// Pakiet OPCJONALNY „Broń i pancerze” (nie trafia sam do gier – MG może go przejrzeć i dodać w Katalog → pakiety) – własne, fikcyjne modele (marki wymyślone dla Miasta Nocy), statystyki w skali zasad grupy:
 // obr. 1–4, próg krytyczny (niżej = łatwiej o krytyk), zasięg w polach, szybkostrzelność, magazynek, mod. pancerza,
 // niezawodność (rel – jak w Twilight 2000: każda „1” po forsowaniu ataku obniża ją o 1, przy 0 broń jest uszkodzona) i waga w kg.
 // Wynik: public/katalog/bron-i-pancerze.katalog.json. Uruchom: node tools/katalog/bron.js
 'use strict';
 const fs = require('fs'), path = require('path');
-const OUT = path.join(__dirname, '..', '..', 'public', 'katalog', 'bron-i-pancerze.katalog.json');
+const OUT = path.join(__dirname, '..', '..', 'public', 'katalog', 'opcjonalne', 'bron-i-pancerze.katalog.json');
 const items = [];
 const W = (fam, n, price, where, w, eff, desc) => items.push({ n, cat: 'Broń', fam, kind: 'weapon', price, where,
   w: { k: 'gun', d: 1, c: 3, r: 0, rof: 0, mag: 0, am: 0, light: 0, sg: 0, ...w }, ...(eff ? { eff } : {}), ...(desc ? { desc } : {}) });
@@ -116,7 +116,6 @@ for (const it of items) if (it.w) {
 }
 
 fs.writeFileSync(OUT, JSON.stringify({ format: 'miasto-nocy-katalog', v: 1, name: 'Broń i pancerze', items }, null, 1));
-const idx = path.join(path.dirname(OUT), 'index.json'), list = JSON.parse(fs.readFileSync(idx, 'utf8')).filter(x => x.file !== path.basename(OUT));
-list.unshift({ file: path.basename(OUT), name: 'Broń i pancerze (własne modele, statystyki na zasady grupy, niezawodność jak w Twilight 2000)', n: items.length });
-fs.writeFileSync(idx, '[\n' + list.map(x => ' ' + JSON.stringify(x)).join(',\n') + '\n]\n');
+const idx = path.join(path.dirname(OUT), 'index.json');
+fs.writeFileSync(idx, '[\n' + [{ file: path.basename(OUT), name: 'Broń i pancerze (wymyślone modele, statystyki na zasady grupy) – do dodania ręcznie', n: items.length }].map(x => ' ' + JSON.stringify(x)).join(',\n') + '\n]\n');
 console.log(`${items.length} pozycji → ${OUT}`);

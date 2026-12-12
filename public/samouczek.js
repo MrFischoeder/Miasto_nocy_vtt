@@ -12,6 +12,15 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-12-poscig-zasady', date: '2026-12-12', who: 'all', t: 'Pościg przerobiony według zasad z podręcznika grupy', show: { tab: 'chase', sel: '#chBody' },
+      h: `<p>Pościg działa teraz dokładnie według stron przysłanych przez MG grupy:</p>
+        <ul><li><b>dystans</b>: Obok, Bliski, Średni, Daleki, Bardzo daleki; gdy po obu manewrach ścigany jest dalej niż Bardzo daleki, ucieka;</li>
+        <li><b>manewry</b>: Goń / Uciekaj, Kryj się, Blokuj drogę, Przetnij drogę, Strzelaj, Inne i nowy <b>Zatrzymaj się i walcz</b> (kończy pościg, zaczyna się walka);</li>
+        <li>po manewrze można <b>forsować</b> rzut (zaznacz przy wyborze), a ułatwienie i utrudnienie się znoszą;</li>
+        <li><b>przeszkody</b> – trzy tabele po 12 pól z testami, skutkami porażki i patrolem (glina może go „odwołać” Kontaktami);</li>
+        <li>pojazdy mają <b>Zwrotność</b> (zastępuje atrybut w testach Prowadzenia) i <b>Pancerz pojazdu</b> (2 kości, każdy sukces −1 obrażenie);</li>
+        <li><b>taran</b>: połowa Wytrzymałości taranującego + nadmiarowe sukcesy − Pancerz; gdy coś przejdzie, uszkodzenie z <b>tabeli K12</b> rzucane kością zależną od Wytrzymałości;</li>
+        <li><b>Rozbity</b> pojazd w powietrzu spada (K3 + strefy wysokości dla każdego na pokładzie); MG ustawia wysokość ▲▼ i „otwarty teren”.</li></ul>` },
     { id: '2026-12-12-bron-pancerze-opcjonalne', date: '2026-12-12', who: 'all', t: 'Katalog: wymyślona „Broń i pancerze” do dodania ręcznie, czytelniejsze przyciski', show: { tab: 'ks', sel: '[data-go=cat]' },
       h: `<p>Pakiet <b>„Broń i pancerze”</b> (wymyślone modele) zniknął z katalogów wszystkich kampanii. Podstawowa broń to teraz pakiet z dokumentu grupy. Pozycje zestawu startowego zostały, a postacie zachowują to, co już mają.</p>
         <p>MG może go dalej <b>przejrzeć i dodać</b>: Katalog → <b>📚 pakiety</b> → „➕ do dodania: Broń i pancerze” → przejrzyj pozycje.</p>
@@ -222,9 +231,10 @@
         <p>Trafiony ogniem testuje <b>CUF</b> – przycisk testu pojawi się właścicielowi postaci.</p>
         <p>Pula sama dolicza <b>wszczepy</b> atakującego. Po forsowaniu każda jedynka obniża <b>niezawodność</b> broni palnej (przy 0 – naprawa), dwie jedynki ją zacinają; przycisk obok broni zmienia się wtedy na 🔧.</p>` },
       { t: 'Pościg', img: ['poscig-wybor', 'poscig-wynik'], show: { tab: 'chase', sel: '#chBody' }, h: `<p>Gdy MG zacznie pościg, zakładka <b>🏎️ Pościg</b> dostaje znaczek <b>wybierz</b>. Jeśli prowadzisz swoją stronę, wybierasz manewr – kartę z opisem:</p>
-        <ul><li><b>Pościg / ucieczka</b> – każdy sukces zmienia dystans o 1; dogonienie daje atak albo taran;</li>
-        <li><b>Ukrycie</b> (uciekający, od „Średnio”), <b>Blokowanie</b> (uciekający), <b>Odcięcie drogi</b> (ścigający);</li>
-        <li><b>Zatrzymaj się i strzelaj</b> albo <b>Inny manewr</b> – dystans się nie zmienia.</li></ul>
+        <ul><li><b>Goń / Uciekaj</b> – każdy sukces to jedna kategoria dystansu; gdy dojdziesz do Obok, wybierasz atak, trzymanie się albo wyprzedzenie;</li>
+        <li><b>Kryj się</b> (ścigany, od Średniego), <b>Blokuj drogę</b> (ścigany), <b>Przetnij drogę</b> (ścigający);</li>
+        <li><b>Strzelaj</b> albo <b>Inne</b> – dystans się nie zmienia; <b>Zatrzymaj się i walcz</b> kończy pościg.</li></ul>
+        <p>Zaznacz <b>forsuj</b>, jeśli przy nieudanym teście chcesz przerzucić kości (kosztem stresu).</p>
         <p>Twojego wyboru nikt nie widzi – druga strona widzi tylko „✓ wybrano”. Po odkryciu przeszkody możesz już tylko zrezygnować. Wynik rundy, dystans i przebieg widać na dole, a każdy rzut w dzienniku.</p>` },
       { t: 'Bilans walki', img: 'bilans', show: { tab: 'fight', sel: '#fTally' }, h: `<p>Pod wynikiem ataku jest <b>📊 Bilans walki</b>. Każde „Zastosuj” dopisuje: ile razy kto atakował i trafił, <b>ile obrażeń zadał</b> (już po pancerzu), ile przyjął, kogo wyłączył z walki i ile zużył amunicji.</p>
         <p>Wynik każdego ataku w dzienniku też kończy się linijką „Zadane obrażenia”. <b>Zakończ walkę</b> w Inicjatywie zapisuje podsumowanie bilansu w dzienniku i czyści tabelę.</p>` },
@@ -275,9 +285,9 @@
       { t: 'Prowadzenie pościgu', img: ['poscig-nowy', 'poscig-mg'], show: { tab: 'chase', sel: '#chNew' }, h: `<p>W zakładce <b>🏎️ Pościg</b> kliknij <b>🏁 Nowy pościg</b>:</p>
         <ul><li><b>rodzaj</b> – pieszy, naziemny albo powietrzny (od tego zależy tabela przeszkód) i <b>dystans na start</b>;</li>
         <li>dla każdej strony <b>prowadzącego</b> – postać gracza (jej pule idą do testów, a gracz sam wybiera manewr) albo NPC z czterema pulami: ruch, zmysły, gadka, walka;</li>
-        <li><b>pojazd</b> – gotowy typ albo wóz drużyny z „Pojazdy i bazy” (wytrzymałość i pancerz tyłu – do taranowania). Uszkodzenia wozu drużyny zapisują się od razu w jego karcie, a gotowy typ dostaje <b>tymczasową kartę</b>, którą przy zamykaniu pościgu usuwasz albo zostawiasz;</li>
+        <li><b>pojazd</b> – gotowy typ albo wóz drużyny z „Pojazdy i bazy”: Wytrzymałość, <b>Zwrotność</b> i <b>Pancerz pojazdu</b>; w powietrzu także wysokość, do tego „zamontowana broń”. Uszkodzenia wozu drużyny zapisują się od razu w jego karcie, a gotowy typ dostaje <b>tymczasową kartę</b>, którą przy zamykaniu pościgu usuwasz albo zostawiasz;</li>
         <li><b>kto jedzie z tą stroną</b> – postacie i żetony NPC; obrażenia z pościgu (trafienia krytyczne, rozbicie, przeszkody pieszo) zapisują się w ich kartach.</li></ul>
-        <p>Runda: wybierasz manewr za NPC, klikasz <b>🃏 Losuj przeszkodę</b> (albo ustawiasz ją ręcznie), potem <b>▶ Odkryj manewry i rozstrzygnij</b>. Aplikacja rzuca testy przeszkody i manewrów, liczy ułatwienia i utrudnienia, uszkodzenia pojazdów, <b>trafienia krytyczne</b> (przy mocnym uderzeniu: przeszkoda 3+ albo taran z 2 sukcesami) i koniec pościgu. Trafienie spoza pościgu – np. ostrzał – wpisujesz przyciskiem <b>💥 trafienie</b> przy pojeździe (uszkodzenia po pancerzu i kość krytyka), a znaczki skutków (pożar, szyba, napęd) zdejmujesz ×. Możesz <b>cofnąć rozstrzygnięcie</b>, poprawić dystans i uszkodzenia albo zakończyć pościg w każdej chwili.</p>` },
+        <p>Runda: wybierasz manewr za NPC, klikasz <b>🃏 Losuj przeszkodę</b> (albo ustawiasz ją ręcznie), potem <b>▶ Odkryj manewry i rozstrzygnij</b>. Aplikacja rzuca testy przeszkody i manewrów, liczy ułatwienia i utrudnienia, taran (połowa Wytrzymałości + nadmiarowe sukcesy − Pancerz), <b>uszkodzenia z tabeli K12</b> (gdy obrażenia przejdą przez pancerz), Rozbity i koniec pościgu. Przy wielu osobach na stronę liczy się najwolniejsza. Trafienie spoza pościgu – np. ostrzał – wpisujesz przyciskiem <b>💥 trafienie</b> przy pojeździe (rzut Pancerzem pojazdu i Kość Ran), a znaczki skutków (pożar, szyba, napęd) zdejmujesz ×. Możesz <b>cofnąć rozstrzygnięcie</b>, poprawić dystans i uszkodzenia albo zakończyć pościg w każdej chwili.</p>` },
       { t: 'Mapa miasta dla kilku drużyn i kampanii', show: { tab: 'city', sel: '#cRules' }, h: `<p>Wszystkie drużyny kampanii grają na <b>jednej mapie miasta</b>, ale każda widzi swoje. W edycji lokacji (i dzielnicy) wybierasz <b>Kto widzi</b>:</p>
         <ul><li><b>wszystkie drużyny</b>; <b>tylko drużyny, które ją odkryły</b> – a nic nie zaznaczone znaczy „jeszcze nikt”; <b>🔒 tylko MG</b>.</li>
         <li>W panelu lokacji klikasz <b>＋ nazwa drużyny</b> przy „Odkryte przez”, gdy drużyna trafi na miejsce w grze. Na liście 🌫 to lokacja jeszcze nieodkryta, 👥 – odkryta przez część drużyn.</li></ul>

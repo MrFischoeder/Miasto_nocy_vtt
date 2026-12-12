@@ -2225,14 +2225,14 @@ addEventListener('hashchange',()=>{if(/^#(potwierdz|reset)=/.test(location.hash)
    Zamknięty schowek otwiera tylko jego właściciel (i MG). Rzeczy przenosi się między kartą postaci a schowkiem. */
 var stashes=stashes||[],stOpen=stOpen||new Set(),stChar=stChar||'';
 const VPRE={
- 'Motocykl':{hp:3,ap:0,as:0,ar:0,spd:180,seats:2,cap:20},
- 'Samochód osobowy':{hp:6,ap:2,as:1,ar:1,spd:160,seats:5,cap:300},
- 'Furgonetka':{hp:7,ap:1,as:1,ar:1,spd:130,seats:3,cap:1200},
- 'Pickup terenowy':{hp:8,ap:2,as:1,ar:1,spd:140,seats:5,cap:800},
- 'Opancerzony SUV':{hp:10,ap:4,as:3,ar:3,spd:150,seats:6,cap:400},
- 'Ciężarówka':{hp:12,ap:2,as:2,ar:2,spd:100,seats:3,cap:8000},
- 'AV – latający pojazd':{hp:9,ap:3,as:2,ar:2,spd:300,seats:4,cap:300},
- 'Transporter opancerzony':{hp:16,ap:8,as:6,ar:5,spd:90,seats:10,cap:1000}};
+ 'Motocykl':{hp:3,ap:0,as:0,ar:0,spd:180,seats:2,cap:20,zw:'A',pz:''},
+ 'Samochód osobowy':{hp:6,ap:2,as:1,ar:1,spd:160,seats:5,cap:300,zw:'B',pz:'D'},
+ 'Furgonetka':{hp:7,ap:1,as:1,ar:1,spd:130,seats:3,cap:1200,zw:'C',pz:'D'},
+ 'Pickup terenowy':{hp:8,ap:2,as:1,ar:1,spd:140,seats:5,cap:800,zw:'C',pz:'D'},
+ 'Opancerzony SUV':{hp:10,ap:4,as:3,ar:3,spd:150,seats:6,cap:400,zw:'C',pz:'B'},
+ 'Ciężarówka':{hp:12,ap:2,as:2,ar:2,spd:100,seats:3,cap:8000,zw:'D',pz:'C'},
+ 'AV – latający pojazd':{hp:9,ap:3,as:2,ar:2,spd:300,seats:4,cap:300,zw:'B',pz:'C'},
+ 'Transporter opancerzony':{hp:16,ap:8,as:6,ar:5,spd:90,seats:10,cap:1000,zw:'D',pz:'A'}};
 const SHARE={private:'🔒 prywatne – tylko właściciel',team:'👥 cała drużyna',list:'👤 wybrani gracze'};
 const SIDE={ap:'przód',as:'boki',ar:'tył'};
 const stOwn=s=>GM||s.owner===ME?.id;
@@ -2260,7 +2260,7 @@ function stCard(s,c){const v=s.veh,own=stOwn(s),wt=b=>b.items.reduce((n,i)=>n+(i
   ${v?`<span class="chip ${v.dmg>=v.hp?'bad':v.dmg?'warn':'ok'}">${v.dmg>=v.hp?'unieruchomiony':`wytrz. ${v.hp-v.dmg}/${v.hp}`}</span>`:''}<span class="chip">${stShareTxt(s)}</span></summary>
   ${s.desc?`<p>${esc(s.desc)}</p>`:''}
   ${v?`<div class="stveh"><div><label>Wytrzymałość ${v.hp-v.dmg}/${v.hp}</label>${meter}</div>
-   <div><label>Pancerz</label><b>przód ${v.ap} · boki ${v.as} · tył ${v.ar}</b></div><div><label>Prędkość</label><b>${v.spd} km/h</b></div><div><label>Miejsca</label><b>${v.seats}</b></div><div><label>Ładowność</label><b>${v.cap} kg</b></div>
+   <div><label>Zwrotność</label><b>${esc(v.zw||'C')}</b></div><div><label>Pancerz pojazdu</label><b>${v.pz?esc(v.pz)+' (2 kości)':'brak'}</b></div><div><label>Pancerz (strony)</label><b>przód ${v.ap} · boki ${v.as} · tył ${v.ar}</b></div><div><label>Prędkość</label><b>${v.spd} km/h</b></div><div><label>Miejsca</label><b>${v.seats}</b></div><div><label>Ładowność</label><b>${v.cap} kg</b></div>
    <div class="tools"><button class="sm" data-sa="hit|${esc(s.id)}">💥 trafienie</button><button class="sm" data-sa="fix|${esc(s.id)}" ${v.dmg&&c?'':'disabled'}>🔧 naprawa</button></div></div>`:''}
   ${(s.boxes||[]).map(box).join('')}
   <div class="tools"><button class="sm" data-sa="nbox|${esc(s.id)}">+ ${s.kind==='veh'?'schowek':'szafka / składzik'}</button>${own?`<button class="sm" data-sa="ed|${esc(s.id)}">✏ ustawienia i dostęp</button><button class="sm" data-sa="del|${esc(s.id)}">🗑 usuń</button>`:''}</div></details>`}
@@ -2275,10 +2275,10 @@ async function stEdit(s0,kind){const s=s0?clone(s0):{kind,name:'',type:'',where:
  const F=[['name','Nazwa',s.name||(kind==='loc'?'Kryjówka':s.type)],['type',s.kind==='veh'?'Model / rodzaj':'Rodzaj (baza, mieszkanie, magazyn…)',s.type],['where','Gdzie stoi',s.where],['desc','Opis','' +(s.desc||''),'area'],
   ['share','Kto ma dostęp',s.share,'select',Object.entries(SHARE)],['team','Drużyna (przy dostępie „cała drużyna”)',s.team||TEAM||'','select',teamList().map(t=>[t.id,t.name])]];
  if(pl.length)F.push(['allow','Wybrani gracze (przy dostępie „wybrani gracze”)',s.allow||[],'checks',pl.map(m=>[m.id,m.login])]);
- if(v)F.push(['hp','Wytrzymałość (punkty)',String(v.hp)],['ap','Pancerz – przód',String(v.ap)],['as','Pancerz – boki',String(v.as)],['ar','Pancerz – tył',String(v.ar)],['spd','Prędkość maks. (km/h)',String(v.spd)],['seats','Miejsca',String(v.seats)],['cap','Ładowność (kg)',String(v.cap)]);
+ if(v)F.push(['hp','Wytrzymałość (punkty)',String(v.hp)],['zw','Zwrotność – zastępuje cechę w testach Prowadzenia',v.zw||'C','select',['A','B','C','D']],['pz','Pancerz pojazdu – rzut dwiema kośćmi tego poziomu, każdy sukces −1 obrażenie',v.pz||'','select',[['','brak'],'A','B','C','D']],['ap','Pancerz – przód',String(v.ap)],['as','Pancerz – boki',String(v.as)],['ar','Pancerz – tył',String(v.ar)],['spd','Prędkość maks. (km/h)',String(v.spd)],['seats','Miejsca',String(v.seats)],['cap','Ładowność (kg)',String(v.cap)]);
  const r=await form(s0?'Ustawienia: '+s0.name:(kind==='veh'?'Nowy pojazd':'Nowa miejscówka'),F);if(!r)return;
  Object.assign(s,{name:r.name.trim()||'Bez nazwy',type:r.type.trim(),where:r.where.trim(),desc:r.desc.trim(),share:r.share,team:r.team||'',allow:r.allow||s.allow||[]});
- if(v)for(const k of['hp','ap','as','ar','spd','seats','cap'])v[k]=Math.max(k==='hp'?1:0,Math.round(+r[k]||0));if(v)v.dmg=Math.min(v.dmg||0,v.hp);
+ if(v){for(const k of['hp','ap','as','ar','spd','seats','cap'])v[k]=Math.max(k==='hp'?1:0,Math.round(+r[k]||0));v.zw=r.zw||'C';v.pz=r.pz||''}if(v)v.dmg=Math.min(v.dmg||0,v.hp);
  if(s.share==='list'&&!s.allow.length)toast('Nie zaznaczono żadnego gracza – na razie dostęp masz tylko ty.');
  if(!s0){s.id=rid();s.boxes=[{id:rid(),n:kind==='veh'?'Bagażnik':'Składzik',lock:0,items:[]}];stOpen.add(s.id)}
  stPut(s)}
@@ -2301,10 +2301,11 @@ async function stAct(op,sid,bid,i){const s=stGet(sid);if(!s&&!['nveh','nloc'].in
   else if(k==='i'){const t=n.items?.[+j];if(!t)return;const q=await askQty(`${c.name} odkłada: ${t.n}`,+t.q||1);if(!q)return;name=`${t.n} ×${q}`;t.q=(+t.q||1)-q;if(t.q<=0)n.items.splice(+j,1);
    const ex=b.items.find(x=>!x.w&&x.n===t.n&&(x.ref||'')===(t.ref||''));if(ex)ex.q+=q;else b.items.push({n:t.n,q,...(t.ref?{ref:t.ref}:{}),note:t.note||''})}else return;
   save(n);stPut(s);return stLog(c,`Odkłada do: ${s.name} – ${b.n}`,name)}
- if(op==='hit'){const v=s.veh;const r=await form('Trafienie w pojazd: '+s.name,[['d','Obrażenia trafienia (przed pancerzem)','2'],['side','Strona','ap','select',Object.entries(SIDE).map(([k,l])=>[k,`${l} (pancerz ${v[k]})`])]]);if(!r)return;
-  const raw=Math.max(0,Math.round(+r.d||0)),arm=v[r.side],dd=Math.max(0,raw-arm),was=v.dmg;v.dmg=Math.min(v.hp,v.dmg+dd);stPut(s);
-  const note=`${raw} − pancerz ${SIDE[r.side]} ${arm} = ${dd}. Wytrzymałość ${v.hp-v.dmg}/${v.hp}${v.dmg>=v.hp&&was<v.hp?' – POJAZD UNIERUCHOMIONY':''}`;
-  if(TEAM)log({who:s.name,kind:'hit',label:'Trafienie w pojazd: '+s.name,vals:[],x:0,s:0,f:0,note});return toast(note)}
+ if(op==='hit'){const v=s.veh;const r=await form('Trafienie w pojazd: '+s.name,[['d','Obrażenia trafienia (przed pancerzem)','2'],...(v.pz?[]:[['side','Strona','ap','select',Object.entries(SIDE).map(([k,l])=>[k,`${l} (pancerz ${v[k]})`])]])]);if(!r)return;
+  let arm=0,av=[],art=[];if(v.pz){try{const a=await R([v.pz,v.pz]);av=a.vals;art=[a.token];arm=score(a.vals,0).s}catch(e){return toast('Brak połączenia z serwerem.')}}else arm=v[r.side];
+  const raw=Math.max(0,Math.round(+r.d||0)),dd=Math.max(0,raw-arm),was=v.dmg;v.dmg=Math.min(v.hp,v.dmg+dd);stPut(s);
+  const note=`${raw} − ${v.pz?`Pancerz ${v.pz} (rzut: ${arm})`:`pancerz ${SIDE[r.side]} ${arm}`} = ${dd}. Wytrzymałość ${v.hp-v.dmg}/${v.hp}${v.dmg>=v.hp&&was<v.hp?' – POJAZD UNIERUCHOMIONY':''}`;
+  if(TEAM)log({who:s.name,kind:'hit',label:'Trafienie w pojazd: '+s.name,vals:av,x:0,s:arm,f:0,rt:art,note:note+(dd?' Jeśli to był atak – uszkodzenie z tabeli (Kość Ran broni, wręcz K6); w pościgu użyj 💥 trafienie.':'')});return toast(note)}
  if(op==='fix'){if(!c||noTeam())return;const v=s.veh;try{const r=await rollPool(fxPool(c,'Umysl','Technika',0));const was=v.dmg;v.dmg=Math.max(0,v.dmg-r.s);stPut(s);
   showLast(await log({who:c.name,kind:'hit',label:'Naprawa pojazdu: '+s.name,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:r.s?`Wytrzymałość ${v.hp-was} → ${v.hp-v.dmg}/${v.hp}.`:'Bez postępu – potrzeba czasu, narzędzi albo części.'}))}catch(e){toast('Brak połączenia z serwerem.')}}}
 document.querySelector('#stL').addEventListener('click',e=>{const b=e.target.closest('[data-sa]');if(b){e.preventDefault();const[op,sid,bid,i]=b.dataset.sa.split('|');return stAct(op,sid,bid,+i)}
@@ -2332,21 +2333,37 @@ const chNameOf=(st,s)=>{const sd=st?.sides?.[s]||{};return sd.name||chLeadOf(st,
 const CHG={mob:'mov',force:'mov',stealth:'mov',drive:'mov',melee:'fig',shoot:'fig',obs:'sen',tech:'sen',conn:'soc'};
 const CHMOVE=new Set(['mob','force','stealth','drive']);
 const CHPH={'wybór':'wybór manewrów','przeszkoda':'przeszkoda odkryta','wynik':'wynik rundy','koniec':'koniec pościgu'};
-function chPool(st,s,t,mod){const sd=st.sides[s],T=PC().TEST[t],veh=!!sd.veh,[a,sk]=T[veh?'v':'f'],c=byId(sd.lead);
- const cr=sd.cr||{},crm=veh?(cr.drive&&(CHMOVE.has(t)||t==='melee')?-1:0)+(cr.glass&&(t==='obs'||t==='shoot')?-1:0):0;
- const m=mod+crm+(CHMOVE.has(t)||(veh&&t==='melee')?(+sd.mod||0):0),ct=crm?' (uszkodzony pojazd −1)':'';
- if(c)return{p:fxPool(c,a,sk,m),txt:`${ATTR[a]} + ${sk}${ct}`,who:c.name};
+/* pula testu w pościgu: pieszo cecha + umiejętność, w pojeździe (testy [PROWADZENIE]) ZWROTNOŚĆ pojazdu zamiast cechy + Kierowanie.
+   Rozbita szyba obniża Zwrotność o poziom (najniżej D), zniszczona opona/dysza utrudnia każdy test Prowadzenia. */
+const chZw=sd=>{const x=chCard(sd),z=(x?.veh?.zw)||sd.zw||'C';return sd.cr?.glass&&z!=='D'?dn(z):z};
+function chPool(st,s,t,mod){const sd=st.sides[s],T=PC().TEST[t],veh=!!sd.veh&&!!T.v,c=byId(sd.lead),cr=sd.cr||{};
+ const crm=veh&&cr.tire?-1:0,m=Math.max(-1,Math.min(1,mod+crm))+(+sd.mod||0),ct=(veh?' – Zwrotność '+chZw(sd)+(cr.glass?' (rozbita szyba)':''):'')+(crm?' (opona/dysza: utrudnienie)':'');
+ if(c){if(!veh)return{p:fxPool(c,T.f[0],T.f[1],m),txt:`${ATTR[T.f[0]]} + ${T.f[1]}`,who:c.name,veh:0};
+  const p=pool(chZw(sd),c.skills?.['Kierowanie']||'',m);return{p,txt:`Zwrotność + Kierowanie${ct}`,who:c.name,veh:1}}
  const lv=[...String(sd.npc?.[CHG[t]]||'CC').toUpperCase()].filter(x=>LV.includes(x));
- return{p:pool(lv[0]||'C',lv[1]||'',m),txt:'pula NPC '+(lv.join('')||'CC')+ct,who:sd.name||'NPC'}}
+ if(veh){const mv=[...String(sd.npc?.mov||'CC').toUpperCase()].filter(x=>LV.includes(x));return{p:pool(chZw(sd),mv[1]||'',m),txt:'NPC: Zwrotność + Prowadzenie '+(mv[1]||'–')+ct,who:sd.name||'NPC',veh:1}}
+ return{p:pool(lv[0]||'C',lv[1]||'',m),txt:'pula NPC '+(lv.join('')||'CC'),who:sd.name||'NPC',veh:0}}
+/* pancerz pojazdu: dwie kości poziomu Pancerza, każdy sukces −1 obrażenie; bez poziomu – stała wartość (pancerz tyłu) */
+async function chArmor(st,s,why){const sd=st.sides[s],x=chCard(sd),pz=(x?.veh?.pz)??sd.pz??'';
+ if(!pz)return+sd.ar||0;const r=await R([pz,pz]),sc=score(r.vals,0);
+ await log({who:chNameOf(st,s),label:`Pościg: Pancerz pojazdu ${pz}${why?' – '+why:''}`,vals:r.vals,x:0,s:sc.s,f:sc.f,rt:[r.token]});return sc.s}
+async function chPool2(lv,who,label){const r=await R([lv,lv]),sc=score(r.vals,0);await log({who,label,vals:r.vals,x:0,s:sc.s,f:sc.f,rt:[r.token]});return sc.s}
 function chIo(st){return{
- roll:async(s,t,mod,label)=>{let best=null;for(const x of Array.isArray(t)?t:[t]){const o=chPool(st,s,x,mod),sc=o.p.dice.reduce((n,l)=>n+SZ[l],0)+o.p.x*6;if(!best||sc>best.sc)best={...o,sc}}
-  const r=await rollPool(best.p);
-  await log({who:best.who,label:`Pościg: ${label}${mod>0?' (+)':mod<0?' (−)':''} – ${best.txt}`,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt});return{s:r.s,f:r.f}},
+ roll:async(s,t,mod,label,opt)=>{let best=null;for(const x of Array.isArray(t)?t:[t]){const o=chPool(st,s,x,mod),sc=o.p.dice.reduce((n,l)=>n+SZ[l],0)+o.p.x*6;if(!best||sc>best.sc)best={...o,sc}}
+  let r=await rollPool(best.p),pushed=false;
+  // forsowanie: gdy test manewru nie dał sukcesu – przerzut kości bez sukcesu i bez jedynki
+  if(opt?.push&&!r.s){const keep=v=>v.v>=6||v.v===1,re=r.vals.filter(v=>!keep(v));if(re.length){const rr=await R(re.map(v=>v.l));const vals=[...r.vals.filter(keep),...rr.vals];r={...r,vals,rt:[...r.rt,rr.token],...score(vals,r.x)};pushed=true}}
+  const ones=pushed?r.vals.filter(v=>v.v===1).length:0,c=byId(st.sides[s].lead);let note='';
+  if(pushed&&ones){if(best.veh&&c){const nc=clone(c);nc.stress=(+c.stress||0)+ones;save(nc);note=`Forsowane Prowadzenie: ${ones}× jedynka = ${ones} stres (${c.name}).`}else note=`Forsowane: ${ones}× jedynka – ${best.veh?'stres kierowcy':'skutki pechów'} rozstrzyga MG.`}
+  await log({who:best.who,label:`Pościg: ${label}${mod>0?' (ułatwienie)':mod<0?' (utrudnienie)':''}${pushed?' – FORSOWANE':''} – ${best.txt}`,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,...(note?{note}:{})});return{s:r.s,f:r.f}},
  d:async n=>{const r=await R([{6:'D',8:'C',10:'B',12:'A'}[n]||'D']);return Math.min(n,r.vals[0].v)},
+ pool:lv=>chPool2(lv,'Pościg',`Pościg: rzut ${lv}+${lv}`),
  veh:s=>!!st.sides[s].veh,
  cop:s=>chLeadOf(st,s)?.role==='Glina',
  hp:s=>+st.sides[s].hp||0,
- armor:s=>+st.sides[s].ar||0}}
+ armorRoll:s=>chArmor(st,s),
+ pas:s=>chPas(st.sides[s]).length,
+ armed:s=>!!st.sides[s].armed}}
 function chNotify(){if(chSeen===null){chSeen=CH?.t||0;return}if(!CH||!CH.on||GM||CH.t===chSeen)return;chSeen=CH.t;if(chMine('U')||chMine('S'))toast('Pościg! Wybierz manewr w zakładce „Pościg”.')}
 function chBadge(){const b=$('#tabs [data-t=chase] .lb');if(!b)return;const need=chOn()&&CH.ph==='wybór'&&['U','S'].some(s=>chMine(s)&&!CV[s]);
  const h='Pościg'+(need?' <span class="chip warn">wybierz</span>':chOn()&&CH.ph!=='koniec'?' <span class="chip">trwa</span>':'');if(b.innerHTML!==h)b.innerHTML=h}
@@ -2360,7 +2377,7 @@ function chSideHtml(st,s){const P=PC(),sd=st.sides[s]||{},c=chLeadOf(st,s),cv=CV
  const{hp,dmg:dm}=chVeh(sd);
  return`<div class="chside ${s}"><div class="chr">${s==='U'?'🏃 Uciekający':'🎯 Ścigający'}</div><b>${esc(chNameOf(st,s))}</b>
  <div class="mut">${c?`prowadzi: ${esc(c.name)}`:'NPC'+(sd.npc?` · ruch ${esc(sd.npc.mov||'CC')} · zmysły ${esc(sd.npc.sen||'CC')} · gadka ${esc(sd.npc.soc||'CC')} · walka ${esc(sd.npc.fig||'CC')}`:'')}${+sd.mod?` · modyfikator ${sd.mod>0?'+':''}${esc(sd.mod)}`:''}</div>
- <div class="mut">${sd.veh?`🚗 ${esc(sd.veh)}${sd.st?` <span class="chip" title="Uszkodzenia zapisują się w karcie pojazdu (Pojazdy i bazy)">${(st.tmp||[]).includes(sd.st)?'karta tymczasowa':'karta pojazdu'}</span>`:''} – wytrzymałość <b class="${hp&&dm>=hp?'bad':''}">${Math.max(0,hp-dm)}/${esc(hp)}</b>`:'🦶 pieszo'}${GM&&sd.veh?` <button class="sm" data-cha="dmg+|${s}" title="uszkodzenie +1">−1</button><button class="sm" data-cha="dmg-|${s}" title="naprawa +1">+1</button> <button class="sm" data-cha="hit|${s}" title="Trafienie w pojazd (np. ostrzał) z ewentualnym krytykiem">💥 trafienie</button>`:''}</div>
+ <div class="mut">${sd.veh?`🚗 ${esc(sd.veh)}${sd.st?` <span class="chip" title="Uszkodzenia zapisują się w karcie pojazdu (Pojazdy i bazy)">${(st.tmp||[]).includes(sd.st)?'karta tymczasowa':'karta pojazdu'}</span>`:''} – wytrzymałość <b class="${hp&&dm>=hp?'bad':''}">${Math.max(0,hp-dm)}/${esc(hp)}</b>${hp&&dm>=hp?' <span class="chip bad">Rozbity</span>':''} · Zwrotność <b>${esc(chZw(sd))}</b> · Pancerz <b>${esc((chCard(sd)?.veh?.pz??sd.pz)||'–')}</b>${sd.armed?' · 🔫 uzbrojony':''}${st.kind==='powietrzny'?` · wysokość <b>${esc(+sd.alt||0)}</b> ${GM?`<button class="sm" data-cha="alt-|${s}" title="strefa niżej">▼</button><button class="sm" data-cha="alt+|${s}" title="strefa wyżej">▲</button>`:''}`:''}`:'🦶 pieszo'}${GM&&sd.veh?` <button class="sm" data-cha="dmg+|${s}" title="uszkodzenie +1">−1</button><button class="sm" data-cha="dmg-|${s}" title="naprawa +1">+1</button> <button class="sm" data-cha="hit|${s}" title="Trafienie w pojazd (np. ostrzał) z ewentualnym krytykiem">💥 trafienie</button>`:''}</div>
  ${Object.keys(sd.cr||{}).filter(k=>sd.cr[k]&&PC().CRITST[k]).length?`<div>${Object.keys(sd.cr).filter(k=>sd.cr[k]&&PC().CRITST[k]).map(k=>`<span class="chip bad">${esc(PC().CRITST[k])}${GM&&k!=='boom'?` <button class="sm chx" data-cha="crx|${s}|${k}" title="Usuń status (naprawa / ugaszenie)">×</button>`:''}</span>`).join(' ')}</div>`:''}
  ${chPas(sd).length?`<div class="mut">${sd.veh?'Na pokładzie':'W grupie'}: ${chPas(sd).map(p=>`${esc(p.name)} <b class="${p.mh&&p.dm>=p.mh?'bad':''}">${p.mh?`${esc(p.dm)}/${esc(p.mh)}`:''}</b>`).join(', ')}</div>`:''}
  <div>${pick}</div></div>`}
@@ -2370,27 +2387,29 @@ function chPas(sd){const ids=[...new Set([...(sd.lead?['c:'+sd.lead]:[]),...(sd.
   if(t==='c'){const c=byId(id);if(c)o.push({k,t,id,name:c.name,dm:+c.dmg||0,mh:maxH(c)})}
   else{const tk=T(id);if(tk&&!tk.char)o.push({k,t,id,name:tk.name||'NPC',dm:+tk.dmg||0,mh:+tk.max||0})}}
  return o}
-/* obrażenia ludzi z pościgu: wpisy r.ppl z trafień krytycznych (kierowca, pasażer, wszyscy), wrak bez krytyka – K3 każdemu (w powietrzu K3+2),
-   pieszego trafia przeszkoda albo taran – obrażenia dostaje prowadzący grupy. Zwraca listę naniesionych zmian do cofnięcia. */
-async function chCasualties(st,r,io){const cas=new Map(),P=PC(),air=st.kind==='powietrzny';
- const roll=async e=>e.n!=null?e.n:(e.k===6?await io.d(6):Math.ceil((await io.d(6))/2))+(e.plus||0);
- // ta sama osoba może oberwać kilka razy w rundzie – sumujemy i zapisujemy kartę raz
- const push=(p,n,why,s,stress)=>{if(n<=0)return;const o=cas.get(p.k)||{...p,n:0,stress:0,why:[],s};o.n+=n;o.stress+=stress||0;o.why.push(why+(n>1||stress?` ${n}`:''));cas.set(p.k,o)};
- for(const s of['U','S']){const sd=st.sides[s],pas=chPas(sd),wreck=r.end&&r.end.wreck===s;
+/* obrażenia ludzi z pościgu (wpisy r.ppl z silnika): n – stała liczba; pool – rzut dwiema kośćmi poziomu (ogień C, wybuch B), sukcesy = obrażenia;
+   die+plus – K3/K6 + strefy wysokości; fall – zmniejsza Pancerz pojazdu i test Sprawności (nie akcja); wound – do tego rana (tabela ran).
+   Pieszego trafia przeszkoda albo taran – obrażenia dostaje prowadzący grupy. Zwraca listę naniesionych zmian do cofnięcia. */
+async function chCasualties(st,r,io){const cas=new Map(),P=PC();
+ const push=(p,n,why,s,wound)=>{if(n<=0&&!wound)return;const o=cas.get(p.k)||{...p,n:0,wound:0,why:[],s};o.n+=Math.max(0,n);o.wound+=wound?1:0;o.why.push(why+(n>0?` ${n}`:''));cas.set(p.k,o)};
+ for(const s of['U','S']){const sd=st.sides[s],pas=chPas(sd);
   for(const e of(r.ppl||[]).filter(e=>e.s===s)){
    if(!pas.length){r.lines.push({t:`${P.SN[s]}: ${e.why} – nikt nie jest zaznaczony w pojeździe (obrażenia rozpatruje MG).`,c:'',s});continue}
    const tg=e.who==='driver'?[pas[0]]:e.who==='one'?[pas.length>1?pas[1+Math.floor(Math.random()*(pas.length-1))]:pas[0]]:pas;
-   for(const p of tg)push(p,await roll(e),e.why,s,e.stress)}
-  if(sd.veh&&wreck){sd.dmg=Math.max(+sd.dmg||0,+sd.hp||0);if(!(r.ppl||[]).some(e=>e.s===s&&e.crash))for(const p of pas)push(p,Math.ceil((await io.d(6))/2)+(air?2:0),'rozbity pojazd',s)}
+   for(const p of tg){let n=e.n!=null?e.n:e.pool?await chPool2(e.pool,p.name,`Pościg: ${e.why} – ${p.name}`):(e.die===6?await io.d(6):Math.ceil((await io.d(6))/2))+(e.plus||0),why=e.why;
+    if(e.fall&&n>0){const ar=await chArmor(st,s,`chroni ${p.name}`);let ag=0;const c=p.t==='c'?byId(p.id):null;
+     if(c){const rr=await rollPool(fxPool(c,'Refleks','Sprawność',0));ag=rr.s;await log({who:c.name,label:'Pościg: Sprawność – przygotowanie na uderzenie (nie akcja)',vals:rr.vals,x:rr.x,s:rr.s,f:rr.f,rt:rr.rt})}
+     const was=n;n=Math.max(0,n-ar-ag);why+=` (${was} − Pancerz ${ar}${c?` − Sprawność ${ag}`:''})`}
+    push(p,n,why,s,e.wound)}}
   if(!sd.veh&&r.hurt[s]){const p=pas[0];if(p)push(p,r.hurt[s],'pościg pieszo',s);else r.lines.push({t:`${P.SN[s]}: ${r.hurt[s]} obrażeń – nikogo nie zaznaczono w grupie.`,c:'bad',s})}}
  const done=[];
- for(const x of cas.values()){let applied=0,now=0,mh=0,sa=0;
-  if(x.t==='c'){const c=byId(x.id);if(!c)continue;const nc=clone(c);nc.dmg=(+c.dmg||0)+x.n;if(x.stress){sa=x.stress;nc.stress=(+c.stress||0)+sa}applied=x.n;now=nc.dmg;mh=maxH(c);save(nc)}
+ for(const x of cas.values()){let applied=0,now=0,mh=0;
+  if(x.t==='c'){const c=byId(x.id);if(!c)continue;if(x.n){const nc=clone(c);nc.dmg=(+c.dmg||0)+x.n;applied=x.n;now=nc.dmg;save(nc)}else now=+c.dmg||0;mh=maxH(c)}
   else{const tk=T(x.id);if(!tk)continue;mh=+tk.max||0;now=Math.min(mh||99,(+tk.dmg||0)+x.n);applied=now-(+tk.dmg||0);if(applied)putTok(x.id,{dmg:now})}
-  if(!applied&&!sa)continue;done.push({t:x.t,id:x.id,n:applied,st:sa});
-  const out=mh&&now>=mh,why=x.why.join(', ');
-  r.lines.push({t:`${x.name}: ${applied} obrażeń${sa?` i ${sa} stres`:''} (${why}) – ${now}/${mh||'?'}${out?' – OBEZWŁADNIONY':''}.`,c:'bad',s:x.s});
-  if(TEAM)log({who:x.name,kind:'hit',label:'Obrażenia w pościgu: '+x.name,vals:[],x:0,s:0,f:0,note:`${why}: +${applied}${sa?`, stres +${sa}`:''}, razem ${now}/${mh||'?'}${out?' – obezwładniony':''}.`})}
+  if(!applied&&!x.wound)continue;if(applied)done.push({t:x.t,id:x.id,n:applied});
+  const out=mh&&now>=mh,why=x.why.join(', '),wn=x.wound?' i RANA – rzuć w tabeli ran krytycznych':'';
+  r.lines.push({t:`${x.name}: ${applied} obrażeń${wn} (${why}) – ${now}/${mh||'?'}${out?' – OBEZWŁADNIONY':''}.`,c:'bad',s:x.s});
+  if(TEAM)log({who:x.name,kind:'hit',label:'Obrażenia w pościgu: '+x.name,vals:[],x:0,s:0,f:0,note:`${why}: +${applied}${wn}, razem ${now}/${mh||'?'}${out?' – obezwładniony':''}.`})}
  return done}
 function chUnhurt(list){for(const x of list||[]){if(x.t==='c'){const c=byId(x.id);if(c){const nc=clone(c);nc.dmg=Math.max(0,(+c.dmg||0)-x.n);if(x.st)nc.stress=Math.max(0,(+c.stress||0)-x.st);save(nc)}}
  else{const tk=T(x.id);if(tk&&x.n)putTok(x.id,{dmg:Math.max(0,(+tk.dmg||0)-x.n)})}}}
@@ -2401,6 +2420,7 @@ function chPickHtml(st,s){const P=PC(),cv=CV[s]&&CV[s].m?CV[s]:null,ph=st.ph,loc
  return`<div class="chpick"><h4>Manewr: ${esc(chNameOf(st,s))} <small class="mut">(${s==='U'?'uciekający':'ścigający'}${GM&&chLeadOf(st,s)&&!chMine(s)?' – wybiera gracz, MG może wybrać za niego':''})</small></h4>
  <div class="chman">${list.map(k=>{const m=P.MAN[k],bad=k==='hide'&&st.dist<2;return`<button data-chm="${s}|${k}" class="${cv?.m===k?'on':''}" ${lock||bad?'disabled':''}><i>${m.ic}</i><b>${esc(m.n)}</b><small>${esc(bad?'Dopiero od dystansu „Średnio”.':m.d)}</small></button>`}).join('')}</div>
  ${s==='S'?`<label class="chpo">Gdy dogonię cel: <select data-chpo="S" ${lock?'disabled':''}>${Object.entries(P.PO).map(([k,v])=>`<option value="${k}" ${(cv?.po||'atak')===k?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
+ ${cv&&!['other','pass','stop'].includes(cv.m)?`<label class="chpass"><input type="checkbox" style="width:auto;min-height:0" data-chf="${s}" ${cv.push?'checked':''}> forsuję test manewru, jeśli nie da sukcesu${st.sides[s]?.veh?' (w pojeździe każda jedynka = 1 stres)':''}</label>`:''}
  ${ph==='przeszkoda'&&cv?`<label class="chpass"><input type="checkbox" style="width:auto;min-height:0" data-chp="${s}" ${cv.pass?'checked':''}> rezygnuję z manewru w tej rundzie (zmienić go już nie można)</label>`:''}
  ${lock&&!cv?'<p class="mut">Przeszkoda odkryta – na wybór jest za późno, ta strona nie wykona manewru.</p>':''}</div>`}
 function chResHtml(l,title){if(!l)return'';const P=PC(),ob=l.obs?P.OBST[l.kind]?.[l.obs-1]:null;
@@ -2425,7 +2445,7 @@ function renderChase(){chBadge();const el=$('#chBody');if(!el)return;const sig=J
   ${ph==='przeszkoda'?`<button class="pri" data-cha="resolve"${busy}>▶ Odkryj manewry i rozstrzygnij</button>${obSel}`:''}
   ${ph==='wynik'?`<button class="pri" data-cha="next"${busy}>Następna runda ▶</button>`:''}
   ${st.prev&&(ph==='wynik'||ph==='koniec')?`<button data-cha="undo"${busy}>↶ Cofnij rozstrzygnięcie</button>`:''}
-  <span class="f1"></span>${ph!=='koniec'?`<span class="mut">dystans</span><button class="sm" data-cha="d-"${busy}>−</button><button class="sm" data-cha="d+"${busy}>+</button><button class="sm" data-cha="end"${busy}>🏁 Zakończ</button>`:`<button data-cha="close"${busy}>Zamknij pościg</button>`}</div>`}
+  <span class="f1"></span>${ph!=='koniec'&&(st.sides.U.veh||st.sides.S.veh)?`<button class="sm ${st.open?'on':''}" data-cha="open"${busy} title="Biegacze kontra pojazdy: na otwartym terenie Goń kierowcy ścigającego biegacza jest ułatwione">${st.open?'✓ ':''}otwarty teren</button>`:''}${ph!=='koniec'?`<span class="mut">dystans</span><button class="sm" data-cha="d-"${busy}>−</button><button class="sm" data-cha="d+"${busy}>+</button><button class="sm" data-cha="end"${busy}>🏁 Zakończ</button>`:`<button data-cha="close"${busy}>Zamknij pościg</button>`}</div>`}
  const picks=(ph==='wybór'||ph==='przeszkoda')?['U','S'].filter(chCan).map(s=>chPickHtml(st,s)).join(''):'';
  const hist=(st.hist||[]).slice(0,-1).reverse();
  el.innerHTML=`<div class="chhead"><b>Pościg ${esc((P.KINDS[st.kind]||'').toLowerCase())}</b> · runda ${esc(st.round)} · <span class="chip">${esc(CHPH[ph]||ph)}</span></div>
@@ -2433,8 +2453,8 @@ function renderChase(){chBadge();const el=$('#chBody');if(!el)return;const sig=J
  <div class="chsides">${chSideHtml(st,'U')}${chObsHtml(st)}${chSideHtml(st,'S')}</div>${gm}${picks}
  ${ph==='wynik'||ph==='koniec'?chResHtml(st.last):st.last?`<details class="chprev"><summary>Poprzednia runda</summary>${chResHtml(st.last)}</details>`:''}
  ${hist.length?`<details class="chprev"><summary>Historia pościgu (${hist.length})</summary>${hist.map(l=>chResHtml(l)).join('')}</details>`:''}
- ${st.sides.U.veh||st.sides.S.veh?`<details class="chprev"><summary>Tabela trafień krytycznych pojazdów</summary><ol class="chcrit">${P.CRIT.map(k=>`<li><b>${esc(k.n)}</b> – ${esc(k.d)}</li>`).join('')}</ol>
- <p class="mut">Krytyk losuje się kością K6–K12: przeszkoda zadaje pojazdowi 3+ uszkodzeń (3 → K6, 4 → K8, 5 → K10, 6 → K12), taran z co najmniej 2 sukcesami przebija pancerz (kość wg wytrzymałości taranującego: do 6 → K6, 7–8 → K8, 9–10 → K10, 11+ → K12), albo MG wpisuje trafienie z krytykiem (💥). Pancerz, który zatrzyma całe uszkodzenie, zatrzymuje też krytyk. Mniejsza kość = łagodniejsze skutki.</p></details>`:''}`}
+ ${st.sides.U.veh||st.sides.S.veh?`<details class="chprev"><summary>Uszkodzenia pojazdu (K12)</summary><ol class="chcrit">${P.CRIT.map(k=>`<li><b>${esc(k.n)}</b> – ${esc(k.d)}</li>`).join('')}</ol>
+ <p class="mut">Uszkodzenie to odpowiednik rany: losuje się je, gdy atak przebije Pancerz pojazdu, Kością Ran ataku – taran: Wytrzymałość taranującego zaokrąglona w górę do kości (do 6 → K6, 7–8 → K8, 9–10 → K10, 11+ → K12), atak wręcz zawsze K6, broń – jej kość (💥 trafienie). Pancerz pojazdu: dwie kości jego poziomu, każdy sukces −1 obrażenie. Pojazd z obrażeniami równymi Wytrzymałości albo większymi jest Rozbity. Rozbity spinner spada: każdy na pokładzie K3 + 1 za strefę wysokości, mniej o Pancerz i sukcesy testu Sprawności. Naprawa: test Techniki raz na Zmianę (karta pojazdu 🔧), każdy sukces −1 obrażenie; uszkodzony silnik albo broń – osobny test Techniki, cała Zmiana (MG zdejmuje status ×).</p></p></details>`:''}`}
 async function chPut(st){await S.put(tp('table/chase'),st)}
 async function chDraw(){if(!GM||chBusy||!chOn()||CH.ph!=='wybór')return;const miss=['U','S'].filter(s=>!CV[s]);
  if(miss.length&&!await ask('Nie wszyscy wybrali manewr',`${miss.map(s=>esc(chNameOf(CH,s))).join(' i ')} – brak wyboru. Po odkryciu przeszkody nie da się już wybrać ani zmienić manewru (można tylko zrezygnować). Losować mimo to?`))return;
@@ -2450,7 +2470,7 @@ async function chResolve(){if(!GM||chBusy||!chOn()||CH.ph!=='przeszkoda')return;
   const names={U:chNameOf(st,'U'),S:chNameOf(st,'S')},d0=st.dist;
   for(const s of['U','S'])if(r.dmg[s])st.sides[s].dmg=(+st.sides[s].dmg||0)+r.dmg[s];
   prev.cas=await chCasualties(st,r,chIo(st));
-  for(const s of['U','S']){st.sides[s].cr=r.cr[s];if(r.end?.boom&&r.end.wreck===s)chBoom(st.sides[s])}
+  for(const s of['U','S']){st.sides[s].cr=r.cr[s];if(r.end?.wreck===s&&st.sides[s].veh)st.sides[s].dmg=Math.max(+st.sides[s].dmg||0,+st.sides[s].hp||0);if(r.end?.boom&&r.end.wreck===s)chBoom(st.sides[s])}
   const dist=Math.max(0,r.dist);
   if(r.swap){const a=st.sides.U;st.sides.U=st.sides.S;st.sides.S=a}
   const last={round:st.round,obs:st.obs,kind:st.kind,man:r.man,names,lines:r.lines,d0,d1:dist,swap:!!r.swap,hurt:r.hurt};
@@ -2463,11 +2483,11 @@ async function chResolve(){if(!GM||chBusy||!chOn()||CH.ph!=='przeszkoda')return;
  chBusy=false;renderChase()}
 /* trafienie pojazdu poza rozstrzygnięciem rundy – np. ostrzał z karty postaci: uszkodzenia po pancerzu i ewentualny krytyk */
 async function chHit(s){if(!GM||chBusy||!CH?.sides?.[s]?.veh)return;
- const f=await form(`Trafienie w pojazd: ${chNameOf(CH,s)}`,[['n','Uszkodzenia, które przeszły przez pancerz',2],['die','Krytyk: 0 = brak, albo kość 6 / 8 / 10 / 12 (sukces krytyczny ataku – zwykle wg obrażeń broni)',0]]);
- if(!f||f==='del')return;const n=Math.max(0,Math.min(20,Math.round(+f.n||0))),die=[6,8,10,12].includes(+f.die)?+f.die:0;if(!n)return;
+ const f=await form(`Trafienie w pojazd: ${chNameOf(CH,s)}`,[['n','Obrażenia ataku (przed Pancerzem pojazdu – Pancerz rzuci aplikacja)',2],['die','Kość Ran – uszkodzenie z tabeli K12, jeśli atak przebije Pancerz',0,'select',[['0','bez uszkodzenia (nie atak)'],['6','K6 (atak wręcz – zawsze K6)'],['8','K8'],['10','K10'],['12','K12']]]]);
+ if(!f||f==='del')return;const n=Math.max(0,Math.min(40,Math.round(+f.n||0))),die=[6,8,10,12].includes(+f.die)?+f.die:0;if(!n)return;
  chBusy=true;renderChase();
  try{const st=chFromCards(JSON.parse(JSON.stringify(CH))),io=chIo(st),r=await PC().vehHit(st,s,n,die,io);
-  st.sides[s].dmg=(+st.sides[s].dmg||0)+n;await chCasualties(st,r,io);st.sides[s].cr=r.cr[s];if(r.end?.boom)chBoom(st.sides[s]);
+  st.sides[s].dmg=(+st.sides[s].dmg||0)+r.n;await chCasualties(st,r,io);st.sides[s].cr=r.cr[s];if(r.end?.wreck===s)st.sides[s].dmg=Math.max(+st.sides[s].dmg||0,+st.sides[s].hp||0);if(r.end?.boom)chBoom(st.sides[s]);
   const l={round:st.round,obs:0,kind:st.kind,lines:r.lines,d0:st.dist,d1:st.dist,hit:1};st.hist=[...(st.hist||[]),l].slice(-12);
   if(st.ph==='wynik'||st.ph==='koniec')st.last=l;if(r.end){st.ph='koniec';st.end=r.end;st.last=l}st.prev=null;
   await chPut(st);chToCards(st,'Trafienie w pościgu');
@@ -2484,6 +2504,8 @@ async function chAct(op,a,x){if(!GM||!CH)return;
  if(op==='draw')return chDraw();if(op==='resolve')return chResolve();if(op==='undo')return chUndo();
  if(op==='next')return chPut({...CH,round:(+CH.round||1)+1,ph:'wybór',obs:0,prev:null});
  if(op==='d+'||op==='d-')return chPut({...CH,dist:Math.max(0,(+CH.dist||0)+(op==='d+'?1:-1))});
+ if(op==='alt+'||op==='alt-'){const sd={...CH.sides[a],alt:Math.max(0,Math.min(20,(+CH.sides[a].alt||0)+(op==='alt+'?1:-1)))};return chPut({...CH,sides:{...CH.sides,[a]:sd}})}
+ if(op==='open')return chPut({...CH,open:CH.open?0:1});
  if(op==='dmg+'||op==='dmg-'){const sd={...CH.sides[a]},v=chVeh(sd);sd.hp=v.hp;sd.dmg=Math.max(0,Math.min(v.hp||99,v.dmg+(op==='dmg+'?1:-1)));const st={...CH,sides:{...CH.sides,[a]:sd}};await chPut(st);return chToCards(st,'Korekta MG w pościgu')}
  if(op==='end'){const r=await form('Zakończ pościg',[['why','Jak się skończył?','Uciekający się poddaje']]);if(!r||r==='del')return;
   await chPut({...CH,ph:'koniec',end:{why:String(r.why||'Koniec pościgu').slice(0,200)},prev:null});S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));
@@ -2492,10 +2514,11 @@ async function chAct(op,a,x){if(!GM||!CH)return;
   S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));await S.del(tp('table/chase'));
   if(tmp.length&&await ask('Tymczasowe karty pojazdów',`Usunąć karty pojazdów utworzone na czas pościgu (${tmp.map(id=>esc(stashes.find(x=>x.id===id)?.name||'')).join(', ')})? „Anuluj” zostawia je w „Pojazdy i bazy” – np. gdy drużyna przejmuje wóz.`))for(const id of tmp)S.del('stash/'+id)}}
 $('#chBody').addEventListener('click',e=>{const m=e.target.closest('[data-chm]');if(m&&!m.disabled){const[s,k]=m.dataset.chm.split('|');if(!chCan(s)||!chOn()||CH.ph!=='wybór')return;
-  const o=CV[s]&&CV[s].m?CV[s]:{};return S.put(tp('table/cv-'+s),{m:k,po:o.po||'atak',pass:false})}
+  const o=CV[s]&&CV[s].m?CV[s]:{};return S.put(tp('table/cv-'+s),{m:k,po:o.po||'atak',pass:false,push:!!o.push})}
  const b=e.target.closest('button[data-cha]');if(b){const[op,a,x]=b.dataset.cha.split('|');chAct(op,a,x)}});
 $('#chBody').addEventListener('change',e=>{const t=e.target;
  if(t.dataset.chp){const s=t.dataset.chp;if(CV[s]&&chCan(s))S.put(tp('table/cv-'+s),{...CV[s],pass:t.checked});return}
+ if(t.dataset.chf){const s=t.dataset.chf;if(CV[s]&&chCan(s))S.put(tp('table/cv-'+s),{...CV[s],push:t.checked});return}
  if(t.dataset.chpo){if(CV.S&&CV.S.m&&chCan('S'))S.put(tp('table/cv-S'),{...CV.S,po:t.value});else toast('Najpierw wybierz manewr.');return}
  if(t.dataset.cha==='obs'&&GM&&CH){const n=+t.value;chPut({...CH,obs:n,ph:n?'przeszkoda':'wybór'})}});
 /* nowy pościg: strony, prowadzący, pojazdy, dystans */
@@ -2505,37 +2528,41 @@ function chSideForm(s,kind){const cs=chars.filter(c=>c.game===GAME?.id&&(!TEAM||
  <div class="row"><div><label>Nazwa strony</label><input data-f="name" placeholder="${s==='U'?'np. Kurier Arasaki':'np. Nasza drużyna'}"></div>
  <div><label>Prowadzący (jego pule idą do testów)</label><select data-f="lead"><option value="">NPC – pule poniżej</option>${cs.map(c=>`<option value="${esc(c.id)}" ${s==='S'&&c.id===cs[0]?.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
  <div class="row chnpc"><div><label>NPC: ruch</label><input data-f="mov" value="CC"></div><div><label>zmysły</label><input data-f="sen" value="CC"></div><div><label>gadka</label><input data-f="soc" value="CD"></div><div><label>walka</label><input data-f="fig" value="CC"></div></div>
- <div class="row"><div><label>Pojazd</label><select data-f="veh"><option value="">🦶 pieszo</option>${Object.entries(VPRE).map(([k,v])=>`<option value="${esc(k)}" data-hp="${v.hp}" data-ar="${v.ar}" ${k===vdef?'selected':''}>${esc(k)} (wytrz. ${v.hp})</option>`).join('')}${vs.length?`<optgroup label="pojazdy drużyny – uszkodzenia zapiszą się w karcie">${vs.map(x=>`<option value="st:${esc(x.id)}" data-hp="${+x.veh.hp||0}" data-ar="${+x.veh.ar||0}">${esc(x.name)} (wytrz. ${Math.max(0,(+x.veh.hp||0)-(+x.veh.dmg||0))}/${+x.veh.hp||0})</option>`).join('')}</optgroup>`:''}</select></div>
+ <div class="row"><div><label>Pojazd</label><select data-f="veh"><option value="">🦶 pieszo</option>${Object.entries(VPRE).map(([k,v])=>`<option value="${esc(k)}" data-hp="${v.hp}" data-zw="${v.zw||'C'}" data-pz="${v.pz||''}" ${k===vdef?'selected':''}>${esc(k)} (wytrz. ${v.hp})</option>`).join('')}${vs.length?`<optgroup label="pojazdy drużyny – uszkodzenia zapiszą się w karcie">${vs.map(x=>`<option value="st:${esc(x.id)}" data-hp="${+x.veh.hp||0}" data-zw="${esc(x.veh.zw||'C')}" data-pz="${esc(x.veh.pz||'')}">${esc(x.name)} (wytrz. ${Math.max(0,(+x.veh.hp||0)-(+x.veh.dmg||0))}/${+x.veh.hp||0})</option>`).join('')}</optgroup>`:''}</select></div>
  <div><label>Wytrzymałość</label><input data-f="hp" type="number" min="1" value="${VPRE[vdef]?.hp||''}"></div>
- <div><label>Pancerz tyłu</label><input data-f="ar" type="number" min="0" value="${VPRE[vdef]?.ar??''}"></div>
- <div><label>Modyfikator ruchu</label><select data-f="mod">${[-2,-1,0,1,2].map(v=>`<option value="${v}" ${v===0?'selected':''}>${v>0?'+':''}${v}${v?' poziom':''}</option>`).join('')}</select></div></div>
+ <div><label>Zwrotność</label><select data-f="zw">${LV.slice().reverse().map(l=>`<option ${l===(VPRE[vdef]?.zw||'C')?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div><label>Pancerz pojazdu</label><select data-f="pz"><option value="">brak</option>${LV.slice().reverse().map(l=>`<option ${l===(VPRE[vdef]?.pz||'')?'selected':''}>${l}</option>`).join('')}</select></div>
+ ${kind==='powietrzny'?`<div><label>Wysokość (strefy)</label><input data-f="alt" type="number" min="0" max="20" value="1"></div>`:''}
+ <div><label class="ck" style="margin-top:22px"><input type="checkbox" data-f="armed" style="width:auto;min-height:0"> zamontowana broń</label></div>
+ <div><label>Modyfikator MG</label><select data-f="mod">${[-2,-1,0,1,2].map(v=>`<option value="${v}" ${v===0?'selected':''}>${v>0?'+':''}${v}${v?' poziom':''}</option>`).join('')}</select></div></div>
  <div class="chpas"><label>Kto jedzie / biegnie z tą stroną – obrażenia z pościgu trafią do ich kart (prowadzący zawsze)</label>
  ${cs.map(c=>`<label><input type="checkbox" data-pas value="c:${esc(c.id)}" style="width:auto;min-height:0"> ${esc(c.name)}</label>`).join('')}${toks.filter(t=>!t.char).map(t=>`<label><input type="checkbox" data-pas value="t:${esc(t.id)}" style="width:auto;min-height:0"> ${esc(t.name||'NPC')} <small class="mut">(żeton)</small></label>`).join('')||''}${cs.length||toks.some(t=>!t.char)?'':'<span class="mut">brak postaci i żetonów NPC w tej drużynie</span>'}</div></fieldset>`}
 function chSetup(){if(!GM||noTeam())return;const w=$('#chSet');const kind=w.dataset.kind||'pieszy';
  w.innerHTML=`<h3>Nowy pościg</h3><div class="row"><div><label>Rodzaj (tabela przeszkód)</label><select id="chK">${Object.entries(PC().KINDS).map(([k,v])=>`<option value="${k}" ${k===kind?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
- <div><label>Dystans na start</label><select id="chD">${PC().DIST.slice(0,4).map((d,i)=>`<option value="${i}" ${i===2?'selected':''}>${esc(d[0])} – ${esc(d[1])}</option>`).join('')}</select></div></div>
+ <div><label>Dystans na start (najwyżej Daleki)</label><select id="chD">${PC().DIST.slice(0,4).map((d,i)=>`<option value="${i}" ${i===2?'selected':''}>${esc(d[0])}</option>`).join('')}</select></div>
+ <div><label class="ck" style="margin-top:22px"><input type="checkbox" id="chO" style="width:auto;min-height:0"> otwarty teren (pojazd goni biegacza – Goń ułatwione)</label></div></div>
  ${chSideForm('U',kind)}${chSideForm('S',kind)}
- <p class="mut">Grupa porusza się tempem najwolniejszego – jako prowadzącego wybierz postać z najsłabszym ruchem. Strzelać może każdy (⚔ w karcie postaci). Modyfikator ruchu: zwrotność pojazdu, wszczepy nóg, dopalacze.</p>
+ <p class="mut">Pościg wieloosobowy: manewry i testy wykonuje najwolniejsza osoba albo pojazd po każdej stronie (najmniejsza suma kości bazowych; przy remisie wybieracie) – wybierz ją jako prowadzącego. Strzelać może każdy uczestnik (⚔ w karcie postaci). W pojeździe testy [Prowadzenie] idą ze Zwrotności pojazdu zamiast cechy. Modyfikator MG – tylko gdy sam coś ustalisz, domyślnie 0.</p>
  <div class="tools"><button class="pri" id="chGo">🏁 Zaczynamy</button><button id="chX">Anuluj</button></div>`;
  for(const fs of w.querySelectorAll('fieldset'))fs.querySelector('.chnpc').classList.toggle('hide',!!fs.querySelector('[data-f=lead]').value);
  w.classList.remove('hide');w.scrollIntoView({block:'nearest'})}
 $('#chNew').onclick=()=>{if(chOn()&&CH.ph!=='koniec')return;chSetup()};
 $('#chSet').addEventListener('change',e=>{const t=e.target;if(t.id==='chK'){$('#chSet').dataset.kind=t.value;return chSetup()}
- if(t.dataset.f==='veh'){const o=t.selectedOptions[0],fs=t.closest('fieldset');fs.querySelector('[data-f=hp]').value=o?.dataset.hp||'';fs.querySelector('[data-f=ar]').value=o?.dataset.ar||''}
+ if(t.dataset.f==='veh'){const o=t.selectedOptions[0],fs=t.closest('fieldset');fs.querySelector('[data-f=hp]').value=o?.dataset.hp||'';fs.querySelector('[data-f=zw]').value=o?.dataset.zw||'C';fs.querySelector('[data-f=pz]').value=o?.dataset.pz||''}
  if(t.dataset.f==='lead')t.closest('fieldset').querySelector('.chnpc').classList.toggle('hide',!!t.value)});
 $('#chSet').addEventListener('click',async e=>{if(e.target.id==='chX'){$('#chSet').classList.add('hide');return}
  if(e.target.id!=='chGo'||!GM||noTeam())return;const sides={};
  for(const fs of $$('#chSet fieldset')){const f=k=>fs.querySelector(`[data-f=${k}]`).value.trim(),lv=v=>[...v.toUpperCase()].filter(x=>LV.includes(x)).slice(0,2).join('')||'CC';
   const lead=f('lead'),vv=f('veh'),card=vv.startsWith('st:')?stashes.find(x=>x.id===vv.slice(3)&&x.veh):null,veh=card?card.name:vv;
   const pas=[...fs.querySelectorAll('[data-pas]:checked')].map(i=>i.value).slice(0,20);
-  sides[fs.dataset.side]={pas,name:f('name').slice(0,60),lead,npc:lead?null:{mov:lv(f('mov')),sen:lv(f('sen')),soc:lv(f('soc')),fig:lv(f('fig'))},veh:veh.slice(0,60),hp:card?+card.veh.hp||1:veh?Math.max(1,Math.min(99,Math.round(+f('hp')||6))):0,ar:veh?Math.max(0,Math.min(20,Math.round(+f('ar')||0))):0,mod:+f('mod')||0,dmg:card?+card.veh.dmg||0:0,...(card?{st:card.id}:{})}}
+  sides[fs.dataset.side]={pas,name:f('name').slice(0,60),lead,npc:lead?null:{mov:lv(f('mov')),sen:lv(f('sen')),soc:lv(f('soc')),fig:lv(f('fig'))},veh:veh.slice(0,60),hp:card?+card.veh.hp||1:veh?Math.max(1,Math.min(99,Math.round(+f('hp')||6))):0,ar:0,zw:veh?f('zw')||'C':'',pz:veh?f('pz'):'',armed:veh&&fs.querySelector('[data-f=armed]').checked?1:0,alt:fs.querySelector('[data-f=alt]')?Math.max(0,Math.min(20,Math.round(+f('alt')||0))):0,mod:+f('mod')||0,dmg:card?+card.veh.dmg||0:0,...(card?{st:card.id}:{})}}
  if(sides.U.st&&sides.U.st===sides.S.st)return info('Ten sam pojazd','Jeden pojazd nie może jechać po obu stronach pościgu.');
  if(sides.U.lead&&sides.U.lead===sides.S.lead)return info('Ta sama postać','Jedna postać nie może prowadzić obu stron pościgu.');
- const st={on:1,kind:$('#chK').value,round:1,ph:'wybór',dist:+$('#chD').value,obs:0,sides,hist:[],last:null,end:null,prev:null,t:Date.now()};
+ const st={on:1,kind:$('#chK').value,round:1,ph:'wybór',dist:+$('#chD').value,open:$('#chO')?.checked?1:0,obs:0,sides,hist:[],last:null,end:null,prev:null,t:Date.now()};
  const both=sides.U.pas.filter(k=>sides.S.pas.includes(k)||k==='c:'+sides.S.lead);if(both.length||sides.S.pas.includes('c:'+sides.U.lead))return info('Ktoś jest po obu stronach','Ta sama postać albo ten sam żeton nie może jechać z obiema stronami pościgu.');
  st.tmp=[];for(const s of['U','S']){const sd=sides[s];if(!sd.veh||sd.st)continue;const pre=VPRE[sd.veh]||{},id=rid(),pc=!!byId(sd.lead);
   await S.put('stash/'+id,{kind:'veh',name:`${sd.veh} – ${chNameOf(st,s)}`.slice(0,80),type:sd.veh,where:'pościg – karta tymczasowa',desc:'Utworzona automatycznie na czas pościgu. Przy zamykaniu pościgu MG może ją usunąć albo zostawić.',
-   share:pc?'team':'private',team:pc?TEAM:'',veh:{hp:sd.hp,dmg:0,ap:pre.ap||0,as:pre.as||0,ar:sd.ar,spd:pre.spd||0,seats:pre.seats||0,cap:pre.cap||0},boxes:[]});sd.st=id;st.tmp.push(id)}
+   share:pc?'team':'private',team:pc?TEAM:'',veh:{hp:sd.hp,dmg:0,ap:pre.ap||0,as:pre.as||0,ar:pre.ar||0,spd:pre.spd||0,seats:pre.seats||0,cap:pre.cap||0,zw:sd.zw||'C',pz:sd.pz||''},boxes:[]});sd.st=id;st.tmp.push(id)}
  S.del(tp('table/cv-U'));S.del(tp('table/cv-S'));await chPut(st);$('#chSet').classList.add('hide');
  log({who:'Pościg',kind:'info',label:`Pościg się zaczyna: ${chNameOf(st,'U')} ucieka, ${chNameOf(st,'S')} goni`,vals:[],x:0,s:0,f:0,note:`${PC().KINDS[st.kind]}, dystans: ${PC().distName(st.dist)}.`})});
 chReady=true;chSeen=CH?.t||0;renderChase();

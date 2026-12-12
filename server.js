@@ -543,7 +543,9 @@ function cleanStash(d) {
     share: ['private', 'team', 'list'].includes(d.share) ? d.share : 'private', team: str(d.team, 40),
     allow: Array.isArray(d.allow) ? [...new Set(d.allow.map(String))].slice(0, 30) : [] };
   if (veh) o.veh = { hp: clampI(v.hp, 1, 99), dmg: clampI(v.dmg, 0, 99), ap: clampI(v.ap, 0, 30), as: clampI(v.as, 0, 30), ar: clampI(v.ar, 0, 30),
-    spd: clampI(v.spd, 0, 2000), seats: clampI(v.seats, 0, 99), cap: clampI(v.cap, 0, 99999) };
+    spd: clampI(v.spd, 0, 2000), seats: clampI(v.seats, 0, 99), cap: clampI(v.cap, 0, 99999),
+    // ZWROTNOŚĆ (poziom kości A–D, zastępuje cechę w testach PROWADZENIA) i PANCERZ pojazdu (poziom kości A–D, rzut dwiema kośćmi; '' = brak)
+    zw: ['A', 'B', 'C', 'D'].includes(v.zw) ? v.zw : 'C', pz: ['A', 'B', 'C', 'D'].includes(v.pz) ? v.pz : '' };
   return o;
 }
 function stashAccess(g, uid, d, mg) {
@@ -1627,7 +1629,7 @@ function demoCreate() {
     init: { list: [[tk.kira, 2], [tk.s1, 3], [tk.vex, 4], [tk.sn, 5], [tk.s2, 7], [tk.s3, 9]].map(([i, card]) => ({ id: i, card, alt: null, two: false })), cur: 0, round: 1, tally: {} }
   };
   g.colls.stash = { [rid()]: { kind: 'veh', name: 'Szara Furgonetka', type: 'Furgonetka', where: 'za kontenerami, 10 m od drużyny', desc: 'Stary dostawczak z podrobionymi blachami.',
-    share: 'team', team: grp, allow: [], owner: p1, veh: { hp: 7, dmg: 0, ap: 1, as: 1, ar: 1, spd: 130, seats: 3, cap: 1200 },
+    share: 'team', team: grp, allow: [], owner: p1, veh: { hp: 7, dmg: 0, ap: 1, as: 1, ar: 1, spd: 130, seats: 3, cap: 1200, zw: 'C', pz: 'D' },
     boxes: [{ id: 'bag', n: 'Bagażnik', owner: p1, lock: 0, items: [{ n: 'Granat odłamkowy', q: 2, note: 'rzucana', w: W_('Granat odłamkowy', 'throw', 3, 2, 3, 0, 1, { wt: 0.4 }) },
       { n: 'Apteczka', q: 1, note: '' }, { n: 'Magazynek do karabinu', q: 2, note: '' }] }] } };
   const sess = uid => { const t = crypto.randomBytes(32).toString('base64url'); db.sessions[t] = { uid, exp, demo: 1 }; return t; };

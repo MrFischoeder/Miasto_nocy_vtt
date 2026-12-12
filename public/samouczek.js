@@ -12,6 +12,10 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-12-mapa-pakiet-serwer', date: '2026-12-12', who: 'mg', t: 'Wymiana mapy miasta na nowy pakiet', show: { tab: 'city', sel: '#t-city' },
+      h: `<p>W <b>Miasto → 📦 importuj pakiet</b> jest przycisk <b>📥 użyj pakietu z serwera</b>: wymienia mapę tej gry na pakiet wgrany przez administratora.</p>
+        <p>Przy wymianie (z serwera albo z plików) możesz <b>usunąć dzielnice i lokacje poprzedniego pakietu</b>, których nie ma w nowym. Twoje własne lokacje i lokacje drużyn zostają, a dzielnice i lokacje o tych samych oznaczeniach zachowują odkrycia i kronikę.</p>
+        <p>Bez zaznaczenia „gracze widzą nowe lokacje” nowe miejsca są nieodkryte – odkrywasz je drużynom jak zwykle.</p>` },
     { id: '2026-12-11-miasto-odkrycia', date: '2026-12-11', who: 'all', t: 'Mapa miasta: odkrywanie lokacji, lokacje graczy, kopia mapy', show: { tab: 'city', sel: '#t-city' },
       h: `<p>Na wspólnej mapie miasta każda drużyna widzi tylko to, co <b>odkryła</b>. MG zaznacza odkrycia jednym kliknięciem w panelu lokacji.</p>
         <p>Gracze dodają <b>własne lokacje drużyny</b> (📍 dodaj lokację). Widzi je ich drużyna i MG. Jeśli w tym miejscu jest już lokacja, której drużyna nie odkryła, mapa pokazuje <b>❓</b> – „coś tu już jest”.</p>

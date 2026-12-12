@@ -59,7 +59,7 @@ function onMsg(m){
  if(m.op==='lib'){libDlg(m.items||[]);return}
  if(m.op==='cityGames'){const f=cityGamesCb;cityGamesCb=null;if(f)f(m.games||[]);return}
  if(m.op==='cityHit'){cityMode='view';cSel=m.id;renderCity();info('❓ To miejsce jest zajęte',m.msg);return}
- if(m.op==='cityDone'){cFitted=false;toast(`Mapa z „${m.from}”: dodano ${m.added}, zaktualizowano ${m.upd}.`);return}
+ if(m.op==='cityDone'){cFitted=false;toast(`Mapa z „${m.from}”: dodano ${m.added}, zaktualizowano ${m.upd}${m.removed?`, usunięto ${m.removed}`:''}.`);return}
  if(m.op==='catDone'){toast(`Katalog: dodano ${m.added}, razem ${m.total} pozycji.`);return}}
 let games=[];
 /* ---------- drużyny (grupy w grze) ---------- */
@@ -1570,25 +1570,29 @@ async function cityPackDlg(){$('#dlgT').textContent='Importuj pakiet mapy miasta
  $('#dlgB').innerHTML=`<div class="wiz"><p class="mut">Otwórz folder pakietu i zaznacz <b>wszystkie</b> pliki (Ctrl+A): <b>pakiet.json</b> i obrazki. Obrazki trafią tylko na serwer tej gry. Ponowny import aktualizuje dzielnice i lokacje z pakietu, a Twoje wpisy w kronice, linki i powiązania zostają.</p>
  <label>Pliki pakietu<input type="file" id="cpF" multiple accept=".json,application/json,image/png,image/jpeg,image/webp"></label>
  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cpZ" checked style="width:auto"> gracze widzą dzielnice</label>
- <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cpV" checked style="width:auto"> gracze widzą lokacje z pakietu</label>
- <p id="cpI" class="mut"></p></div>`;
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cpV" checked style="width:auto"> gracze widzą nowe lokacje z pakietu (bez zaznaczenia – nieodkryte, odkrywasz drużynom)</label>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cpR" checked style="width:auto"> usuń dzielnice i lokacje z poprzedniego pakietu, których nie ma w nowym (twoje własne i lokacje drużyn zostają)</label>
+ <p id="cpI" class="mut"></p>
+ <p class="mut">Pakiet wgrany na serwer przez administratora wczytasz bez wybierania plików: <button type="button" class="sm" id="cpS">📥 użyj pakietu z serwera</button></p></div>`;
  let pk=null,fl=[];
  $('#cpF').onchange=async()=>{fl=[...$('#cpF').files];pk=null;const jf=fl.find(f=>/\.json$/i.test(f.name));
   try{pk=jf&&JSON.parse(await jf.text())}catch(e){}
   if(!pk||!Array.isArray(pk.zones||[])){$('#cpI').textContent='Brak poprawnego pliku pakiet.json wśród zaznaczonych.';pk=null;return}
   const need=[pk.overview,...(pk.tiles||[]).map(t=>t.file)].filter(Boolean),miss=need.filter(n=>!fl.some(f=>f.name===n));
   $('#cpI').innerHTML=`<b>${esc(pk.name||'Mapa')}</b>: ${(pk.zones||[]).length} dzielnic, ${(pk.pins||[]).length} lokacji, ${need.length} obrazków.`+(miss.length?`<br><span style="color:#ff2a6d">Brakuje ${miss.length} obrazków (np. ${esc(miss[0])}) – zaznacz wszystkie pliki z folderu.</span>`:'');if(miss.length)pk=null};
- dlg.returnValue='';dlg.showModal();dlg.onclose=async()=>{if(dlg.returnValue!=='ok'||!pk)return;const showZ=$('#cpZ').checked,showP=$('#cpV').checked;
+ $('#cpS').onclick=()=>{const rp=$('#cpR').checked,dv=$('#cpV').checked;dlg.onclose=null;dlg.close();send({op:'cityServerPack',game:GAME?.id,replace:rp,disc:dv?'all':'undisc'});toast('Wczytuję mapę z serwera…')};
+ dlg.returnValue='';dlg.showModal();dlg.onclose=async()=>{if(dlg.returnValue!=='ok'||!pk)return;const showZ=$('#cpZ').checked,showP=$('#cpV').checked,repl=$('#cpR').checked;
   try{const byName=n=>fl.find(f=>f.name===n),up={},need=[pk.overview,...(pk.tiles||[]).map(t=>t.file)].filter(Boolean);let i=0;
    for(const n of need){toast(`Wysyłam mapę… ${++i}/${need.length}`);up[n]=await upRaw(byName(n))}
    const ov=up[pk.overview];
    await S.put('city/cfg',{name:pk.name||'Mapa miasta',bg:ov?.id||'',bgx:ov?.ext||'',ar:+pk.ar||1,tw:+pk.tw||0,tiles:(pk.tiles||[]).map(t=>({f:up[t.file].id,e:up[t.file].ext,x:t.x,y:t.y,w:t.w,h:t.h}))});
-   const keep=o=>o?{log:o.log,url:o.url,world:o.world,vis:o.vis,see:o.see,kn:o.kn}:{};
+   const keep=o=>o?{log:o.log,url:o.url,world:o.world,vis:o.vis,see:cSee(o),kn:o.kn}:{},ids=new Set();
    for(const z of pk.zones||[]){const id='pz-'+String(z.id).replace(/[^\w-]/g,'').slice(0,20),o=city.find(c=>c.id===id);
-    await S.put('city/'+id,{k:'zone',name:z.name,desc:z.desc||'',faction:z.faction||'',color:z.color||'#05d9e8',danger:+z.danger||0,pts:z.pts,lp:z.lp||null,hid:o?o.hid:!showZ,...keep(o)})}
+    ids.add(id);await S.put('city/'+id,{k:'zone',name:z.name,desc:z.desc||'',faction:z.faction||'',color:z.color||'#05d9e8',danger:+z.danger||0,pts:z.pts,lp:z.lp||null,hid:o?o.hid:!showZ,...keep(o)})}
    for(const p of pk.pins||[]){const id='pp-'+String(p.id).replace(/[^\w-]/g,'').slice(0,20),o=city.find(c=>c.id===id);
-    await S.put('city/'+id,{k:'pin',name:p.name,code:p.code||'',desc:p.desc||'',x:p.x,y:p.y,icon:p.icon??'',color:p.color||'#f9f002',hid:o?o.hid:!showP,...keep(o)})}
-   cFitted=false;cSel=null;renderCity();info('Mapa zaimportowana',`${pk.name||'Mapa'}: ${(pk.zones||[]).length} dzielnic i ${(pk.pins||[]).length} lokacji. Lokacje są klikalnymi punktami na znacznikach mapy – w panelu po prawej masz wyszukiwarkę.`)}
+    ids.add(id);await S.put('city/'+id,{k:'pin',name:p.name,code:p.code||'',desc:p.desc||'',x:p.x,y:p.y,icon:p.icon??'',color:p.color||'#f9f002',...(o?{hid:o.hid}:showP?{see:'all'}:{see:'disc',vis:[]}),...keep(o)})}
+   let rm=0;if(repl)for(const c of city.slice())if(/^p[zp]-/.test(c.id)&&!ids.has(c.id)&&!c.by){S.del('city/'+c.id);rm++}
+   cFitted=false;cSel=null;renderCity();info('Mapa zaimportowana',`${pk.name||'Mapa'}: ${(pk.zones||[]).length} dzielnic i ${(pk.pins||[]).length} lokacji${rm?`, usunięto ${rm} z poprzedniego pakietu`:''}. Lokacje są klikalnymi punktami na znacznikach mapy – w panelu po prawej masz wyszukiwarkę.`)}
   catch(e){info('Import przerwany',e.message||String(e))}}}
 function cPos(e){const r=$('#cityS').getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]}
 function cityFinish(){const pts=cDraft;cDraft=null;cityOverlay();if(!pts||pts.length<3)return toast('Dzielnica potrzebuje co najmniej 3 punktów.');cityEdit(null,{k:'zone',pts})}

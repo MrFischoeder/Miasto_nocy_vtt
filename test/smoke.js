@@ -376,6 +376,8 @@ function client(cookie, q = '') {
   gm.send({ op: 'cityFrom', game: game2, from: gameId, mode: 'merge', disc: 'keep' });
   await gm.wait(() => gm.msgs.some(m => m.op === 'cityDone'), 'mapa skopiowana');
   assert.strictEqual(gm.msgs.find(m => m.op === 'cityDone').added, 2, 'bez lokacji drużyn: tajna + bar');
+  gm.send({ op: 'cityServerPack', game: game2 });
+  await gm.wait(() => gm.msgs.some(m => m.op === 'err' && /pakietu mapy/.test(m.msg)), 'bez pakietu na serwerze – komunikat');
   p1.send({ op: 'cityFrom', game: game2, from: gameId });
   await p1.wait(() => p1.msgs.some(m => m.op === 'err' && /tylko MG/.test(m.msg)), 'gracz nie kopiuje map');
   // czat i szepty

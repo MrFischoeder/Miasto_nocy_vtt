@@ -230,6 +230,9 @@ w zakładce Miasto) można położyć na serwerze: wgraj ZIP do `/root` (np. `sc
 i uruchom `bash /opt/miasto-nocy/deploy/mapa.sh`. Pakiet ląduje w `/var/lib/miasto-nocy/pakiet-miasta`
 (poza repozytorium, tylko na tym serwerze), a każda gra bez mapy – istniejąca i każda nowa – dostaje go
 automatycznie, raz. Potem MG zmienia mapę po swojemu; gier, które już mają mapę, skrypt nie rusza.
+Żeby wymienić mapę w grze, która już ją ma (np. po wgraniu nowego pakietu), MG wybiera w zakładce Miasto
+**📦 importuj pakiet → 📥 użyj pakietu z serwera**. Lokacje poprzedniego pakietu, których nie ma w nowym, mogą
+zostać usunięte; lokacje MG i drużyn oraz odkrycia i kronika wspólnych dzielnic i lokacji zostają.
 Tak samo działa prywatny pakiet katalogu do Księgi (ZIP z plikiem `*.katalog.json` i ilustracjami, pole `img`
 pozycji to nazwa pliku obrazka): `bash /opt/miasto-nocy/deploy/pakiet.sh plik.zip` (`mapa.sh` to ta sama komenda).
 

@@ -907,8 +907,11 @@ function seedCatalog(g, packs = catalogPacks()) {
 // Domyślna mapa miasta: prywatny pakiet (pakiet.json + obrazki) położony na serwerze w CITY_PACK_DIR.
 // Każda gra bez mapy dostaje go automatycznie (raz – potem MG zmienia mapę po swojemu). Pakiet nie jest częścią repozytorium.
 const CITY_PACK_DIR = path.resolve(process.env.CITY_PACK_DIR || path.join(DATA_DIR, 'pakiet-miasta'));
-function seedCity(g) {
-  if (g.citySeeded || g.colls.city?.cfg) return false;
+/* o.force – MG podmienia mapę w istniejącej grze na pakiet z serwera: dzielnice i lokacje o tych samych id zachowują
+   tutejsze odkrycia i kronikę, nowe dostają widoczność wg o.disc, a o.replace usuwa dzielnice i lokacje z poprzedniego pakietu
+   (id pz-/pp-), których w nowym nie ma. Lokacje MG i drużyn zostają. */
+function seedCity(g, o = {}) {
+  if (!o.force && (g.citySeeded || g.colls.city?.cfg)) return false;
   let pk;
   try { pk = JSON.parse(fs.readFileSync(path.join(CITY_PACK_DIR, 'pakiet.json'), 'utf8')); } catch (e) { return false; }
   if (!pk || !Array.isArray(pk.zones || [])) return false;
@@ -927,16 +930,24 @@ function seedCity(g) {
       up[n] = id;
     }
   } catch (e) { console.error('Pakiet mapy:', e.message); return false; }
-  const city = g.colls.city = {};
-  city.cfg = cleanCity(g, 'cfg', { name: pk.name || 'Mapa miasta', bg: up[pk.overview] || '', ar: pk.ar, tw: pk.tw,
+  const city = o.force ? (g.colls.city ??= {}) : (g.colls.city = {});
+  city.cfg = cleanCity(g, 'cfg', { ...(city.cfg || {}), name: pk.name || 'Mapa miasta', bg: up[pk.overview] || '', ar: pk.ar, tw: pk.tw,
     tiles: (pk.tiles || []).filter(t => up[t?.file]).map(t => ({ ...t, f: up[t.file] })) });
-  const sid = (p, x) => p + String(x).replace(/[^\w-]/g, '').slice(0, 20);
-  for (const z of pk.zones || []) { const d = cleanCity(g, '', { ...z, k: 'zone' }); if (d) city[sid('pz-', z.id)] = d; }
-  for (const p of pk.pins || []) { const d = cleanCity(g, '', { ...p, k: 'pin', icon: p.icon ?? '' }); if (d) city[sid('pp-', p.id)] = d; }
+  const sid = (p, x) => p + String(x).replace(/[^\w-]/g, '').slice(0, 20), ids = new Set();
+  let added = 0, upd = 0, removed = 0;
+  const put = (id, d) => {
+    const old = city[id];
+    if (old && old.k === d.k) { d = { ...d, see: citySee(old), vis: old.vis, kn: old.kn, log: old.log, url: old.url || d.url, world: old.world || d.world }; upd++; }
+    else { if (o.disc === 'undisc') d = { ...d, see: d.hid ? 'gm' : 'disc', vis: [] }; added++; }
+    const c = cleanCity(g, id, d); if (c) { city[id] = c; ids.add(id); }
+  };
+  for (const z of pk.zones || []) put(sid('pz-', z.id), { ...z, k: 'zone' });
+  for (const p of pk.pins || []) put(sid('pp-', p.id), { ...p, k: 'pin', icon: p.icon ?? '' });
+  if (o.replace) for (const [k, d] of Object.entries(city)) if (/^p[zp]-/.test(k) && !ids.has(k) && !d.by) { delete city[k]; removed++; }
   g.citySeeded = true;
   save();
   console.log(`Gra „${g.name}”: wczytano mapę miasta (${(pk.zones || []).length} dzielnic, ${(pk.pins || []).length} lokacji).`);
-  return true;
+  return { added, upd, removed };
 }
 // propozycja NPC od gracza: znajomy z przeszłości jego postaci; MG przyjmuje ją do kartoteki albo odrzuca
 const NPROP_ST = ['oczekuje', 'przyjęty', 'odrzucony'];
@@ -1352,7 +1363,7 @@ function handle(ws, m) {
   const g = db.games[m.game || ws.game];
   if (!g) return fail(ws, 'Nie ma takiej gry.');
   if (g.gm !== uid) return fail(ws, 'To może zrobić tylko MG tej gry.');
-  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk', 'catFrom', 'cityFrom', 'cityGames', 'libList', 'libPull', 'libPush', 'libSaveAll', 'libDel'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
+  if (g.demo && ['gameRename', 'gameDelete', 'memberAdd', 'usersList', 'invite', 'inviteDel', 'memberDel', 'assign', 'charOwner', 'catBulk', 'catFrom', 'cityFrom', 'cityGames', 'cityServerPack', 'libList', 'libPull', 'libPush', 'libSaveAll', 'libDel'].includes(m.op)) return fail(ws, 'W pokazie ta opcja jest wyłączona.');
   switch (m.op) {
     case 'gameRename': {
       const name = str(m.name, 60);
@@ -1401,6 +1412,12 @@ function handle(ws, m) {
       }
       save(); resnapGame(g);
       return send(ws, { op: 'catDone', added, total: Object.keys(store).length });
+    }
+    case 'cityServerPack': {
+      const r = seedCity(g, { force: true, replace: m.replace !== false, disc: m.disc === 'undisc' ? 'undisc' : 'all' });
+      if (!r) return fail(ws, 'Na serwerze nie ma pakietu mapy – administrator wgrywa go skryptem deploy/pakiet.sh. Możesz też zaimportować pakiet z plików.');
+      resnapGame(g);
+      return send(ws, { op: 'cityDone', ...r, from: 'pakiet z serwera' });
     }
     case 'cityGames': return send(ws, { op: 'cityGames', games: Object.values(db.games).filter(x => x.gm === uid && x.id !== g.id && !x.demo).map(x => ({ id: x.id, name: x.name, n: Object.keys(x.colls.city || {}).filter(k => k !== 'cfg').length })) });
     case 'cityFrom': {

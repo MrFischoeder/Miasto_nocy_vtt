@@ -46,7 +46,7 @@ function onMsg(m){
   FX.apply(GAME?GAME.fx:null);renderFx();roleUI();pickTeam();attach();if(!GAME)loadAccount();for(const k of new Set([...subs].map(s=>s.path)))emit(k);renderTeams();renderLobby();return}
  if(m.op==='upd'){const c=cache[m.coll]??={};if(m.doc)c[m.id]=m.doc;else delete c[m.id];emit(m.coll);if(m.coll==='chars')renderLobby();return}
  if(m.op==='rolled'){const p=pend[m.q];if(p){delete pend[m.q];p.ok({vals:m.vals,token:m.token})}return}
- if(m.op==='lobby'){games=m.games||[];invites=m.invites||[];usersAsked=null;renderLobby();return}
+ if(m.op==='lobby'){games=m.games||[];invites=m.invites||[];usersAsked=null;window.mnAdmin?.(m.role,m.announce);renderLobby();return}
  if(m.op==='users'){if(m.game===GAME?.id){srvUsers=m.users||[];renderInv()}return}
  if(m.op==='note'){toast(m.msg);return}
  if(m.op==='created'){wantGame=m.game;send({op:'open',game:m.game});return}
@@ -1671,6 +1671,7 @@ $$('.atabs button').forEach(b=>b.onclick=()=>{const was=b.classList.contains('on
 async function showAuth(){showScreen('auth');$('#mode').textContent='niezalogowany';$('#mode').className='badge';
  const j=await fetch('/api/me').then(r=>r.json()).catch(()=>null);if(!j)return $('#authE').textContent='Serwer nie odpowiada.';
  if(j.user&&!resetT)return connect();
+ window.mnAdmin?.('',j.announce);const rc=!!j.regClosed;$$('.atabs [data-a=register]').forEach(b=>b.classList.toggle('hide',rc));
  $$('.codeL').forEach(e=>e.classList.toggle('hide',!j.needCode));$('#gBtn').classList.toggle('hide',!j.googleOn);$('#gOr').classList.toggle('hide',!j.googleOn);
  MAILON=!!j.mailOn;$('#forgotB').classList.toggle('hide',!MAILON);if(resetT)atab('reset');
  const pend=j.pending;if(pend){$('#authMain').classList.add('hide');$('#sentBox').classList.add('hide');$('#resetF').classList.add('hide')}$('#finF').classList.toggle('hide',!pend);

@@ -12,6 +12,15 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-14-administracja', date: '2026-12-14', who: 'all', t: 'Właściciel serwera i administratorzy', show: { sel: '#acct' },
+      h: `<p>Serwer ma teraz <b>właściciela</b> (konto z adresem ustalonym na serwerze) i <b>administratorów</b>, których właściciel może mianować.
+        Oni widzą w lobby kartę <b>🛡️ Administracja</b> (i przycisk w menu ☰), a w niej panel:</p>
+        <ul><li><b>Konta</b> – wszystkie konta z datą założenia, ostatnią wizytą, postaciami i grami; wylogowanie, link do nowego hasła, usuwanie nieużywanych kont;</li>
+        <li><b>Gry</b> – rozmiar, pliki, ostatnia zmiana; przekazanie gry innemu MG, usuwanie porzuconych gier;</li>
+        <li><b>Zmiany w bazie</b> – dziennik: kto, co i kiedy zmienił, z podsumowaniem;</li>
+        <li><b>Porządki i kopie</b> – sprzątanie wygasłych sesji, osieroconych wpisów i plików; kopia bazy przed każdym usuwaniem;</li>
+        <li><b>Ustawienia serwera</b> – rejestracja (otwarta, z kodem, zamknięta), limity plików, gier i postaci, pokaz, <b>ogłoszenie dla wszystkich</b>.</li></ul>
+        <p>Zwykłych graczy i MG to nie zmienia – zobaczą najwyżej ogłoszenie na ekranie logowania i w lobby.</p>` },
     { id: '2026-12-12-poscig-zasady', date: '2026-12-12', who: 'all', t: 'Pościg przerobiony według zasad z podręcznika grupy', show: { tab: 'chase', sel: '#chBody' },
       h: `<p>Pościg działa teraz dokładnie według stron przysłanych przez MG grupy:</p>
         <ul><li><b>dystans</b>: Obok, Bliski, Średni, Daleki, Bardzo daleki; gdy po obu manewrach ścigany jest dalej niż Bardzo daleki, ucieka;</li>
@@ -166,6 +175,14 @@
         <ul><li>Do gry dołączasz przez zaproszenie od MG. Pojawi się na górze „Moje gry” – kliknij <b>Dołącz</b>.</li>
         <li><b>Wejdź</b> otwiera grę. Kto sam założy grę, zostaje jej Mistrzem Gry.</li>
         <li>Postać możesz stworzyć już w lobby, zanim MG cię zaprosi – potem przydzieli ją do drużyny.</li></ul>` },
+      { t: 'Administracja serwera', h: `<p>Ten krok dotyczy tylko <b>właściciela serwera</b> i <b>administratorów</b> – inni nie widzą tych przycisków.</p>
+        <ul><li>Panel otwierasz kartą <b>🛡️ Administracja</b> w lobby albo przyciskiem <b>🛡️ Panel administratora</b> w menu ☰.</li>
+        <li><b>Konta</b>: filtry „bez postaci i gier”, „niepotwierdzone”, „nieaktywne ponad N dni” pomagają znaleźć martwe konta. Zaznacz je i kliknij <b>🗑 Usuń zaznaczone konta</b>. Postacie grające w cudzych grach możesz przekazać MG tych gier.</li>
+        <li><b>Gry</b>: przekaż grę innemu MG albo usuń porzucone gry. 🔍 pokazuje cały wpis w bazie, 📜 jego historię zmian.</li>
+        <li><b>Zmiany w bazie</b>: dziennik wszystkich zmian (kto, co, w której grze, kiedy) z filtrami i podsumowaniem.</li>
+        <li><b>Porządki i kopie</b>: najpierw <b>🔎 Sprawdź</b>, potem <b>🧹 Wyczyść</b>. Przed każdym usuwaniem serwer robi kopię bazy. Właściciel może kopię pobrać albo przywrócić.</li>
+        <li><b>Ustawienia serwera</b>: rejestracja, limity, pokaz i ogłoszenie dla wszystkich.</li>
+        <li><b>Administratorzy</b>: tylko właściciel mianuje administratorów i odbiera im uprawnienia. Administrator nie usunie konta właściciela ani innego administratora.</li></ul>` },
     ] },
     { id: 'postac', ico: '👤', title: 'Tworzenie postaci', who: 'gracz', steps: [
       { t: 'Kreator: kim jesteś', img: 'kreator-1', show: { tab: 'sheet', sel: '#newC' }, h: `<p>Kliknij <b>+ nowa postać</b>. Kreator prowadzi przez 5 kroków i sam pilnuje zasad – nie trzeba nic liczyć.</p>

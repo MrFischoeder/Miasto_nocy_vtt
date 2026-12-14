@@ -590,6 +590,33 @@ button.tutbig.demob{margin-top:8px}
 :root[data-pokaz] #toLobby,:root[data-pokaz] #logout,:root[data-pokaz] #tutHint{display:none!important}
 :root[data-pokaz] body{padding-bottom:180px}
 @media (max-width:760px){#demoBar{left:4px;right:4px;width:auto;transform:none;bottom:var(--dbB,4px);font-size:13px;padding:6px 8px}#dbT{max-height:24vh}:root[data-pokaz] body{padding-bottom:45vh}#demoBar .dbb button{padding:4px 8px;min-height:0}}
+/* ---------- panel administratora (public/admin.js) ---------- */
+.ann{display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:10px 14px;border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--pan));color:var(--ink)}
+.ann span{flex:1}.authc .ann{margin:0 0 12px}
+.admov{position:fixed;inset:0;z-index:850;background:var(--bg);overflow:auto;padding:16px max(2vw,10px) 40px}
+body.admon{overflow:hidden}
+.admhd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.admhd h2{flex:1;margin:0}
+.admtabs{display:flex;flex-wrap:wrap;gap:2px;margin:12px 0;border-bottom:1px solid var(--line)}
+.admtabs button{border:0;clip-path:none;background:none;border-bottom:2px solid transparent;color:var(--mut);font-weight:600}
+.admtabs button.on{border-bottom-color:var(--acc);color:var(--ink)}
+.admmsg{min-height:1.4em;margin:0 0 8px;color:var(--good)}.admmsg.bad{color:var(--warn)}
+.admtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
+.admtile{border:1px solid var(--line);padding:10px;background:var(--pan2);display:flex;flex-direction:column}.admtile b{font-size:22px;color:var(--acc2)}.admtile span{color:var(--mut);font-size:13px}
+.admf{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}.admf label{display:flex;gap:6px;align-items:center}
+.admscroll{overflow-x:auto;max-height:62vh;overflow-y:auto;border:1px solid var(--line)}
+table.admt{min-width:760px;font-size:14px}table.admt th{position:sticky;top:0;background:var(--pan);z-index:1}
+.admact{white-space:nowrap}.admact button,.admact select{min-height:32px;padding:2px 8px;width:auto}
+.admbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}.admbar label{display:flex;gap:6px;align-items:center}.admbar select{width:auto}
+.admon1{color:var(--good)}
+#adm input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 auto;clip-path:none}
+#adm .admf select,#adm .admf input:not([type=checkbox]){width:auto;min-width:0}#adm .admf label{white-space:nowrap}
+.admstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}.admstats h4{margin:0 0 4px}
+.admtop{margin:0;padding-left:20px;font-size:14px}.admtop li span{display:inline-block;min-width:60%}
+.admdays{display:flex;align-items:flex-end;gap:2px;height:64px;margin:8px 0;border-bottom:1px solid var(--line)}.admdays i{flex:1;max-width:18px;background:var(--acc2);opacity:.8}
+.admpre{max-height:60vh;overflow:auto;font:12px "Share Tech Mono",monospace;white-space:pre-wrap;word-break:break-all;background:var(--deep);padding:8px}
+#admDlg{max-width:min(860px,96vw)}
+.admset{max-width:620px}.admset label{display:grid;gap:4px}
+a.btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);background:var(--btn);color:inherit;text-decoration:none}
 </style>
 </head>
 <body>
@@ -611,6 +638,7 @@ button.tutbig.demob{margin-top:8px}
         <span id="userN" class="badge hide"></span>
         <span id="role" class="badge">gracz</span>
         <button class="sm" id="toLobby">← lobby (moje gry)</button>
+        <button class="sm hide" id="toAdm">🛡️ Panel administratora</button>
         <button class="sm" data-tut="">🎓 Samouczek</button>
         <button class="sm" data-demo="">▶ Pokaz walki</button>
         <label>Gram jako (rzuty i podpis w dzienniku)<select id="who"></select></label>
@@ -623,6 +651,7 @@ button.tutbig.demob{margin-top:8px}
 
 <section id="auth" class="screen hide">
   <div class="card authc">
+    <div class="ann hide"></div>
     <h2>Wejście do Miasta Nocy</h2>
     <p class="mut">Zaloguj się kontem Google albo własnym e-mailem i hasłem. Postacie należą do konta, a MG przydziela je do drużyn w swoich grach.</p>
     <button type="button" class="tutbig" data-tut="">🎓 Samouczek – zobacz, jak to działa</button>
@@ -680,6 +709,7 @@ button.tutbig.demob{margin-top:8px}
 </section>
 
 <section id="lobby" class="screen hide">
+  <div class="ann hide"></div>
   <div class="lgrid">
     <div class="card">
       <div class="row" style="align-items:center"><h2>Moje gry</h2><div class="f0"><button class="sm" data-tut="" title="Samouczek krok po kroku">🎓 Samouczek</button> <button class="sm" data-demo="" title="Pokazowa walka oczami MG i graczy">▶ Pokaz walki</button></div></div>
@@ -715,9 +745,28 @@ button.tutbig.demob{margin-top:8px}
         <button>Zapisz hasło</button>
       </form>
     </div>
+    <div class="card hide" id="admCard">
+      <h2>🛡️ Administracja</h2>
+      <p class="mut">Masz uprawnienia administratora serwera: konta, gry, dziennik zmian w bazie, porządki, kopie i ustawienia.</p>
+      <button type="button" class="pri" id="admOpen">🛡️ Panel administratora</button>
+    </div>
   </div>
   <div id="lobbySheet"></div>
 </section>
+
+<div id="adm" class="admov hide" role="dialog" aria-label="Panel administratora">
+  <div class="admhd"><h2>🛡️ Panel administratora</h2><button type="button" class="sm" id="admX" title="Zamknij (Esc)">✕ Zamknij</button></div>
+  <div class="admtabs" role="tablist">
+    <button type="button" role="tab" data-at="przeglad">Przegląd</button><button type="button" role="tab" data-at="konta">Konta</button>
+    <button type="button" role="tab" data-at="gry">Gry</button><button type="button" role="tab" data-at="zmiany">Zmiany w bazie</button>
+    <button type="button" role="tab" data-at="porzadki">Porządki i kopie</button><button type="button" role="tab" data-at="ustawienia">Ustawienia serwera</button>
+    <button type="button" role="tab" data-at="admini">Administratorzy</button>
+  </div>
+  <p id="admMsg" class="admmsg" role="status"></p>
+  <div id="admB"></div>
+  <dialog id="admDlg"><form method="dialog"><h3 id="admDlgT"></h3><div id="admDlgB"></div>
+    <div class="tools"><button value="ok" class="pri" id="admDlgOk">Tak</button><button value="no" id="admDlgNo">Anuluj</button></div></form></dialog>
+</div>
 
 <div id="game" class="hide">
 
@@ -1280,6 +1329,7 @@ button.tutbig.demob{margin-top:8px}
 <script src="/npcgen.js"></script>
 <script src="/poscig.js"></script>
 <script src="/app.js"></script>
+<script src="/admin.js"></script>
 <script src="/samouczek.js"></script>
 <script src="/demo.js"></script>
 </body>

@@ -196,7 +196,8 @@ npm test             # test dymny: konta, Google (udawany), uprawnienia, rzuty
 | `PORT` | `3000` | Port serwera |
 | `HOST` | `127.0.0.1` | Adres nasłuchu (za nginx zostaw 127.0.0.1) |
 | `DATA_DIR` | `./data` | Katalog z plikiem bazy `db.json` |
-| `REGISTER_CODE` | puste | Jeśli ustawione, założenie konta wymaga tego kodu |
+| `REGISTER_CODE` | puste | Jeśli ustawione, założenie konta wymaga tego kodu (domyślne – administrator może to zmienić w panelu) |
+| `OWNER_EMAILS` | puste | Dodatkowe adresy właścicieli serwera (po przecinku). Jeden adres właściciela jest wbudowany w kod jako skrót SHA-256. Właściciel to konto z tym adresem potwierdzonym listem albo przez Google; ma panel administratora i mianuje administratorów |
 | `COOKIE_SECURE` | puste | `1` = ciasteczko tylko po HTTPS (ustaw na produkcji) |
 | `TRUST_PROXY` | puste | `1` = ufaj nagłówkowi `X-Forwarded-For` z nginx (limit prób logowania) |
 | `PUBLIC_URL` | puste | Publiczny adres strony, np. `https://twoja-domena.pl` (potrzebny do Google) |

@@ -12,6 +12,13 @@
      (id: data-krótka-nazwa). Po aktualizacji serwera użytkownicy zobaczą powiadomienie „Co nowego”.
      who: all | gracz | mg; show jak w krokach samouczka. Test test/samouczek.js pilnuje formatu. */
   const NEWS = [
+    { id: '2026-12-15-zabezpieczenia-baz', date: '2026-12-15', who: 'all', t: 'Systemy zabezpieczeń w bazach', show: { tab: 'stash', sel: '#stL' },
+      h: `<p>W miejscówce (zakładka <b>🚗 Pojazdy i bazy</b>) jest teraz sekcja <b>🛡️ System zabezpieczeń</b>. Ceny i Montaż są wiernie z dokumentu grupy:</p>
+        <ul><li><b>centralka</b> Mod1 zdalna, Mod2 przewodowa albo Mod3 hybrydowa – cena za każdy punkt (kamerę albo czujnik); jej zabezpieczenie sprzętowe i systemowe podnosi cenę procentowo, a <b>system sterujący</b> (do Mini AI) dodaje poziomy;</li>
+        <li><b>pamięć</b> (10 MEM za 200 e$; 1 MEM na punkt to dane z punktu przez 24 h), <b>monitory</b>, <b>kamery</b> i <b>czujniki</b> (ruchu, dymu, temperatury, nacisku, dźwięku) z własnymi zabezpieczeniami, <b>kable</b> za punkt;</li>
+        <li>program liczy <b>cenę</b> i <b>Montaż</b>. <b>🔨 Test budowania</b>: każdy sukces to jeden Montaż i 1/2 h pracy. Gdy Montaż się zbierze, system <b>działa</b>;</li>
+        <li><b>💰 zapłać</b> pobiera kasę z wybranej postaci.</li></ul>
+        <p>Katalog „Broń i wyposażenie (cpyze)” ma nowe pozycje z dokumentu: centralki, pamięć, modyfikacje centralki, systemy sterujące, monitory, czujniki, kable i zabezpieczenia systemowe do +7. Granatnik M320 ma poprawiony opis.</p>` },
     { id: '2026-12-14-administracja', date: '2026-12-14', who: 'all', t: 'Właściciel serwera i administratorzy', show: { sel: '#acct' },
       h: `<p>Serwer ma teraz <b>właściciela</b> (konto z adresem ustalonym na serwerze) i <b>administratorów</b>, których właściciel może mianować.
         Oni widzą w lobby kartę <b>🛡️ Administracja</b> (i przycisk w menu ☰), a w niej panel:</p>
@@ -213,6 +220,12 @@
         <li><b>Schowki</b>: bagażnik, zbrojownia, szafka. Otwarty – każdy z dostępem bierze, co chce, a stan sam spada. <b>Zamknięty</b> 🔒 – tylko właściciel; inni widzą samą nazwę.</li>
         <li>U góry wybierz postać. <b>⬅ weź</b> przenosi rzecz do jej karty (broń od razu do walki), <b>odłóż ➡</b> – z karty do schowka. Ruchy trafiają do dziennika drużyny.</li>
         <li><b>💥 trafienie</b> odejmuje pancerz trafionej strony; przy zerze wóz jest unieruchomiony. <b>🔧 naprawa</b> – Umysł + Technika, sukces oddaje punkt.</li></ul>` },
+      { t: 'System zabezpieczeń bazy', img: ['zabezpieczenia-projekt', 'zabezpieczenia'], show: { tab: 'stash', sel: '#stL' }, h: `<p>Każda miejscówka może mieć <b>🛡️ system zabezpieczeń</b>, który utrudnia włamanie. Właściciel klika <b>🛡️ zaprojektuj system</b> (potem <b>✏ projekt systemu</b>):</p>
+        <ul><li>wybierz <b>centralkę</b> – zdalną (Mod1), przewodową (Mod2) albo hybrydową (Mod3). Płacisz za każdy <b>punkt</b>, czyli każdą kamerę i czujnik;</li>
+        <li>dobierz zabezpieczenie sprzętowe i systemowe centralki (podnoszą jej cenę o procent) i <b>system sterujący</b>: od podstawowego do Mini AI;</li>
+        <li>dodaj <b>pamięć</b> (1 MEM na punkt = dane z punktu przez 24 h), <b>monitory</b>, <b>kamery</b> i <b>czujniki</b>. Każdy element ma tryb (zdalny/przewodowy) i własne zabezpieczenia, a kamery – funkcje (szyfrator, wykrywanie…). Do tego <b>kable</b>, liczone za punkt;</li>
+        <li>na dole okna widać cenę, <b>Montaż</b> i ostrzeżenia (np. za mało pamięci, centralka nie obsługuje punktów przewodowych).</li></ul>
+        <p>Potem <b>🔨 test budowania</b> – rzuca postać wybrana u góry zakładki (domyślnie Umysł + Technika, możesz zmienić). Każdy sukces to jeden Montaż i 1/2 h pracy. Gdy Montaż się zbierze, system <b>działa</b>. <b>💰 zapłać</b> pobiera kasę z postaci, a <b>⏻</b> wyłącza i włącza system.</p>` },
       { t: 'Broń, którą nosisz', img: 'bron', show: { tab: 'sheet', sel: '#sheet' }, h: `<p>Tabela <b>Broń</b> pokazuje wszystko, co postać ma przy sobie, i ile to waży („dźwigasz…”). Broń kupiona w Księdze trafia tu sama.</p>
         <ul><li>Kolumny: <b>obr.</b> (obrażenia), <b>kryt.</b> (próg rany krytycznej), zasięg w polach, szybkostrzelność (ile kości amunicji), amunicja w magazynku i zapasowe magazynki, <b>niezawodność</b> (kwadraciki) i waga.</li>
         <li>Kliknij wiersz: zobaczysz <b>pulę ataku</b> z premiami wszczepów, opis broni i przyciski <b>✋ weź do ręki</b>, <b>⚔ atakuj</b>, <b>↻ przeładuj</b>, <b>🔧 napraw</b>, <b>✏ zmień</b>.</li>

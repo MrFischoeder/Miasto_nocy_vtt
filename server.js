@@ -10,6 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const nodemailer = require('nodemailer');
+const ZAB = require('./public/zabezpieczenia.js');
 
 const PORT = +(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -559,6 +560,8 @@ function cleanStash(d) {
     spd: clampI(v.spd, 0, 2000), seats: clampI(v.seats, 0, 99), cap: clampI(v.cap, 0, 99999),
     // ZWROTNOŚĆ (poziom kości A–D, zastępuje cechę w testach PROWADZENIA) i PANCERZ pojazdu (poziom kości A–D, rzut dwiema kośćmi; '' = brak)
     zw: ['A', 'B', 'C', 'D'].includes(v.zw) ? v.zw : 'C', pz: ['A', 'B', 'C', 'D'].includes(v.pz) ? v.pz : '' };
+  // miejscówka: system zabezpieczeń (public/zabezpieczenia.js)
+  else if (d.sec && typeof d.sec === 'object') o.sec = ZAB.clean(d.sec);
   return o;
 }
 function stashAccess(g, uid, d, mg) {
@@ -576,12 +579,12 @@ function docOut(g, uid, coll, d, id) {
   return { ...d, boxes: (d.boxes || []).map(b => b.lock && b.owner !== uid ? { id: b.id, n: b.n, owner: b.owner, lock: 1, hidden: 1, items: [] } : b) };
 }
 /* pościg: manewr strony wybiera w tajemnicy gracz prowadzący (albo MG). Po odkryciu przeszkody można już tylko zrezygnować. */
-const CHASE_MAN = { U: ['pu', 'hide', 'block', 'shoot', 'other'], S: ['pu', 'cut', 'shoot', 'other'] };
+const CHASE_MAN = { U: ['pu', 'hide', 'block', 'shoot', 'other', 'stop'], S: ['pu', 'cut', 'shoot', 'other'] };
 function chaseChoice(g, coll, uid, gm, id, doc) {
   const side = id.slice(3), ch = g.colls[coll]?.chase, old = g.colls[coll]?.[id];
   if (!CHASE_MAN[side]) return { err: 'Zła strona pościgu.' };
   if (!doc) return gm || (old && old.uid === uid && ch?.ph === 'wybór') ? { doc: null } : { err: 'Wybranego manewru nie da się już cofnąć.' };
-  const clean = { side, m: CHASE_MAN[side].includes(doc.m) ? doc.m : 'pu', po: ['atak', 'trzymaj', 'wyprzedź'].includes(doc.po) ? doc.po : 'atak', pass: !!doc.pass, uid, t: Date.now() };
+  const clean = { side, m: CHASE_MAN[side].includes(doc.m) ? doc.m : 'pu', po: ['atak', 'trzymaj', 'wyprzedź'].includes(doc.po) ? doc.po : 'atak', pass: !!doc.pass, push: !!doc.push, uid, t: Date.now() };
   if (gm) return { doc: clean };
   if (!ch || !ch.on) return { err: 'Nie trwa żaden pościg.' };
   const lead = db.chars[String(ch.sides?.[side]?.lead || '')];
@@ -589,7 +592,7 @@ function chaseChoice(g, coll, uid, gm, id, doc) {
   if (ch.ph === 'wybór') return { doc: { ...clean, pass: false } };
   if (ch.ph === 'przeszkoda') {
     if (!old) return { err: 'Za późno – przeszkoda jest już odkryta.' };
-    return { doc: { ...old, pass: !!doc.pass, t: Date.now() } };
+    return { doc: { ...old, pass: !!doc.pass, push: !!doc.push, t: Date.now() } };
   }
   return { err: 'Teraz nie wybiera się manewrów.' };
 }
@@ -616,6 +619,8 @@ function putStash(g, uid, mg, id, doc) {
   if (head.share === 'team' && !head.team) head.share = 'private';
   // stan techniczny pojazdu (obrażenia) mogą zmieniać wszyscy, którzy mają do niego dostęp
   if (!own && head.veh && doc.veh) head.veh.dmg = clampI(doc.veh.dmg, 0, head.veh.hp);
+  // postęp montażu systemu zabezpieczeń (test budowania) może wpisać każdy z dostępem
+  if (!own && head.sec && doc.sec) head.sec.done = clampI(doc.sec.done, 0, 99999);
   const nb = new Map(boxesIn.map(b => [String(b.id), b])), boxes = [];
   for (const ob of old.boxes || []) {
     const b = nb.get(ob.id); nb.delete(ob.id);
@@ -897,9 +902,10 @@ function seedCatalog(g, packs = catalogPacks()) {
       // pozycja zastępuje starszą wersję z innego pakietu (it.old: cena i parametry broni tamtej wersji),
       // ale tylko gdy MG jej nie zmienił
       const ex = byName.get(key), old = it.old;
-      if (ex && old && (old.price === undefined || ex.price === old.price) && Object.entries(old.w || {}).every(([k, v]) => ex.w?.[k] === v)) {
+      if (ex && old && (old.price === undefined || ex.price === old.price) && (old.desc === undefined || ex.desc === old.desc) && (old.fam === undefined || ex.fam === old.fam)
+        && Object.entries(old.w || {}).every(([k, v]) => ex.w?.[k] === v)) {
         const { old: _o, ...nw } = d, cl = cleanCat({ ...nw, img: '' }, g);
-        for (const k of ['price', 'w', 'eff', 'desc', 'fam', 'where']) { if (cl[k] !== undefined) ex[k] = cl[k]; else delete ex[k]; }
+        for (const k of ['price', 'w', 'eff', 'desc', 'fam', 'where', 'unit']) { if (cl[k] !== undefined) ex[k] = cl[k]; else delete ex[k]; }
         const eid = Object.keys(store).find(k => store[k] === ex);
         if (ex.lib && db.users[g.gm]?.lib?.[ex.lib]) libSave(g.gm, g, eid);
         upd++; return;

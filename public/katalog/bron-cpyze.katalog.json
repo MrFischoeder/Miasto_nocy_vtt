@@ -251,7 +251,267 @@
     "wt": 0
    },
    "eff": "kaliber 40mm, WYB D, waga 1",
-   "desc": "Montowany pod lufą karabinu lub karabinku granatnik.\nParametry: 3.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1"
+   "desc": "Samodzielny granatnik.\nParametry: 3.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1",
+   "old": {
+    "price": 3500,
+    "desc": "Montowany pod lufą karabinu lub karabinku granatnik.\nParametry: 3.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1"
+   }
+  },
+  {
+   "n": "Centralka – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – centralka",
+   "kind": "item",
+   "price": 200,
+   "eff": "200e$ za punkt / Montaż 10 / Zdalna / 2+D",
+   "unit": "punkt",
+   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+  },
+  {
+   "n": "Centralka – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – centralka",
+   "kind": "item",
+   "price": 150,
+   "eff": "150e$ za punkt / Montaż 10 / Przewodowa / 2+D",
+   "unit": "punkt",
+   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+  },
+  {
+   "n": "Centralka – Mod3",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – centralka",
+   "kind": "item",
+   "price": 220,
+   "eff": "220e$ za punkt zdalny, 160e$ za punkt przewodowy / Montaż 10 / Hybrydowa / 2+D",
+   "unit": "punkt zdalny",
+   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+  },
+  {
+   "n": "Moduł pamięci",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – pamięć",
+   "kind": "item",
+   "price": 200,
+   "eff": "10 MEM / Montaż 2",
+   "unit": "10 MEM",
+   "desc": "Pamięć masowa systemu. Wymaga jednej jednostki pamięci (MEM) za punkt, co pozwala przechowywać dane z tego punktu przez 24 h."
+  },
+  {
+   "n": "Centralka – zabezpieczenie sprzętowe +1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+1 zab. sprz. / +20% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie sprzętowe +2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+2 zab. sprz. / +60% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie sprzętowe +3",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+3 zab. sprz. / +180% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie sprzętowe +4",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+4 zab. sprz. / +360% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie sprzętowe +5",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+5 zab. sprz. / +720% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie sprzętowe +6",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+6 zab. sprz. / +1440% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+1 zab. sys. / +5% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+2 zab. sys. / +10% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +3",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+3 zab. sys. / +20% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +4",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+4 zab. sys. / +40% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +5",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+5 zab. sys. / +80% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +6",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+6 zab. sys. / +160% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +7",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+7 zab. sys. / +320% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +8",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+8 zab. sys. / +740% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +9",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+9 zab. sys. / +1480% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Centralka – zabezpieczenie systemowe +10",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 0,
+   "eff": "+10 zab. sys. / +2960% wyliczonej bazowej ceny centralki",
+   "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "System sterujący / dozorujący – Podstawowy, programowalny",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – system sterujący",
+   "kind": "item",
+   "price": 0,
+   "eff": "Montaż 5 / +15% ceny centralki",
+   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "System sterujący / dozorujący – Zaawansowany, programowalny",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – system sterujący",
+   "kind": "item",
+   "price": 0,
+   "eff": "+1 zab. sprz. +1 zab. sys. / Montaż 10 / +30% ceny centralki",
+   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "System sterujący / dozorujący – Konstrukt",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – system sterujący",
+   "kind": "item",
+   "price": 0,
+   "eff": "+2 zab. sprz. +2 zab. sys. / Montaż 15 / +60% ceny centralki",
+   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "System sterujący / dozorujący – Mini AI",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – system sterujący",
+   "kind": "item",
+   "price": 0,
+   "eff": "+3 zab. sprz. +3 zab. sys. / Montaż 25 / +120% ceny centralki",
+   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+  },
+  {
+   "n": "Monitor główny",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Monitory",
+   "kind": "item",
+   "price": 500,
+   "eff": "Montaż 4",
+   "desc": "Monitory, na których można śledzić obraz z kamer i status poszczególnych elementów systemu."
+  },
+  {
+   "n": "Monitor dzielony (9 kamer)",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Monitory",
+   "kind": "item",
+   "price": 400,
+   "eff": "9 kamer / Montaż 4",
+   "desc": "Monitory, na których można śledzić obraz z kamer i status poszczególnych elementów systemu."
+  },
+  {
+   "n": "Monitor dzielony (12 kamer)",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Monitory",
+   "kind": "item",
+   "price": 600,
+   "eff": "12 kamer / Montaż 4",
+   "desc": "Monitory, na których można śledzić obraz z kamer i status poszczególnych elementów systemu."
+  },
+  {
+   "n": "Monitor statusu",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Monitory",
+   "kind": "item",
+   "price": 300,
+   "eff": "Montaż 4",
+   "desc": "Monitory, na których można śledzić obraz z kamer i status poszczególnych elementów systemu."
   },
   {
    "n": "Kamera przemysłowa – Mod1",
@@ -308,60 +568,222 @@
    "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH)."
   },
   {
+   "n": "Detektor ruchu – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 200,
+   "eff": "Montaż 1 / Zdalny / 2+D"
+  },
+  {
+   "n": "Detektor ruchu – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 160,
+   "eff": "Montaż 1 / Przewodowy / 2+D"
+  },
+  {
+   "n": "Detektor dymu – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 200,
+   "eff": "Montaż 1 / Zdalny / 2+D"
+  },
+  {
+   "n": "Detektor dymu – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 160,
+   "eff": "Montaż 1 / Przewodowy / 2+D"
+  },
+  {
+   "n": "Detektor temperatury – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 200,
+   "eff": "Montaż 1 / Zdalny / 2+D"
+  },
+  {
+   "n": "Detektor temperatury – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 160,
+   "eff": "Montaż 1 / Przewodowy / 2+D"
+  },
+  {
+   "n": "Detektor nacisku – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 200,
+   "eff": "Montaż 1 / Zdalny / 2+D"
+  },
+  {
+   "n": "Detektor nacisku – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 160,
+   "eff": "Montaż 1 / Przewodowy / 2+D"
+  },
+  {
+   "n": "Detektor dźwięku – Mod1",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 200,
+   "eff": "Montaż 1 / Zdalny / 2+D"
+  },
+  {
+   "n": "Detektor dźwięku – Mod2",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Czujniki",
+   "kind": "item",
+   "price": 160,
+   "eff": "Montaż 1 / Przewodowy / 2+D"
+  },
+  {
    "n": "Zabezpieczenie sprzętowe +1",
    "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje",
+   "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 150,
-   "eff": "+1 zab. sprz."
+   "eff": "+1 zab. sprz. (kamera albo czujnik)",
+   "old": {
+    "price": 150,
+    "fam": "Modyfikacje"
+   }
   },
   {
    "n": "Zabezpieczenie sprzętowe +2",
    "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje",
+   "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 300,
-   "eff": "+2 zab. sprz."
+   "eff": "+2 zab. sprz. (kamera albo czujnik)",
+   "old": {
+    "price": 300,
+    "fam": "Modyfikacje"
+   }
   },
   {
    "n": "Zabezpieczenie sprzętowe +3",
    "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje",
+   "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 500,
-   "eff": "+3 zab. sprz."
+   "eff": "+3 zab. sprz. (kamera albo czujnik)",
+   "old": {
+    "price": 500,
+    "fam": "Modyfikacje"
+   }
   },
   {
    "n": "Zabezpieczenie systemowe +1",
    "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje",
+   "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 30,
-   "eff": "+1 zab. sys."
+   "eff": "+1 zab. sys. (kamera albo czujnik)",
+   "old": {
+    "price": 30,
+    "fam": "Modyfikacje"
+   }
   },
   {
    "n": "Zabezpieczenie systemowe +2",
    "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje",
+   "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 70,
-   "eff": "+2 zab. sys."
+   "eff": "+2 zab. sys. (kamera albo czujnik)",
+   "old": {
+    "price": 70,
+    "fam": "Modyfikacje"
+   }
   },
   {
    "n": "Zabezpieczenie systemowe +3",
    "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje",
+   "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 160,
-   "eff": "+3 zab. sys."
+   "eff": "+3 zab. sys. (kamera albo czujnik)",
+   "old": {
+    "price": 160,
+    "fam": "Modyfikacje"
+   }
   },
   {
    "n": "Zabezpieczenie systemowe +4",
    "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje",
+   "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 350,
-   "eff": "+4 zab. sys."
+   "eff": "+4 zab. sys. (kamera albo czujnik)",
+   "old": {
+    "price": 350,
+    "fam": "Modyfikacje"
+   }
+  },
+  {
+   "n": "Zabezpieczenie systemowe +5",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje kamer i czujników",
+   "kind": "item",
+   "price": 800,
+   "eff": "+5 zab. sys. (kamera albo czujnik)"
+  },
+  {
+   "n": "Zabezpieczenie systemowe +6",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje kamer i czujników",
+   "kind": "item",
+   "price": 1800,
+   "eff": "+6 zab. sys. (kamera albo czujnik)"
+  },
+  {
+   "n": "Zabezpieczenie systemowe +7",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Modyfikacje kamer i czujników",
+   "kind": "item",
+   "price": 4000,
+   "eff": "+7 zab. sys. (kamera albo czujnik)"
+  },
+  {
+   "n": "Kabel zasilający",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Osprzęt",
+   "kind": "item",
+   "price": 100,
+   "eff": "za punkt",
+   "unit": "punkt",
+   "desc": "Do zasilania elementów systemu."
+  },
+  {
+   "n": "Kabel światłowodowy",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Osprzęt",
+   "kind": "item",
+   "price": 200,
+   "eff": "za punkt",
+   "unit": "punkt",
+   "desc": "Do transmisji danych z elementów systemu."
+  },
+  {
+   "n": "Kabel hybrydowy",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Osprzęt",
+   "kind": "item",
+   "price": 400,
+   "eff": "za punkt",
+   "unit": "punkt",
+   "desc": "Spełniający obie funkcje: zasilającą i transmisji danych."
   }
  ]
 }

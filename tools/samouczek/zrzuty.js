@@ -183,6 +183,19 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     if (i >= 0) { await P.$eval(`#sheet [data-take="${i}"]`, b => b.click()); await sl(1300); if (await P.$('#dlg[open]')) await ok(P); }
     await sl(5000); await go(P, 'sheet'); await P.locator('#t-sheet').screenshot({ path: O + 'karta.png' }); });
   await step('pojazdy', async () => { await go(P, 'stash'); await sl(400); await P.$$eval('#stL details.stcard', d => d.forEach(x => x.open = true)); await sl(300); await P.locator('#t-stash').screenshot({ path: O + 'pojazdy.png' }); });
+  // system zabezpieczeń: nowa kryjówka, projekt (centralka, pamięć, kamery, czujnik), karta z podsumowaniem
+  await step('zabezpieczenia', async () => { await go(P, 'stash'); await sl(300); await P.click('#stLoc'); await sl(300);
+    await P.fill('#dlgB [name=name]', 'Kryjówka w dokach'); await P.click('#dlg button[value=ok]'); await sl(800);
+    const card = P.locator('#stL details.stcard', { hasText: 'Kryjówka w dokach' }); await card.evaluate(d => d.open = true); await sl(200);
+    await card.locator('[data-sa^="sec|"]').click(); await sl(400);
+    await P.selectOption('#dlgB [data-z=cen]', '3'); await P.selectOption('#dlgB [data-z=ctl]', '2'); await P.fill('#dlgB [data-z=mem]', '1');
+    for (const k of ['cam', 'cam', 'sen']) { await P.click(`#dlgB [data-zadd=${k}]`); await sl(150); }
+    await P.selectOption('#dlgB [data-ze="0|t"]', 'cam:wie'); await sl(150); await P.selectOption('#dlgB [data-ze="0|sw"]', '2'); await P.fill('#dlgB [data-ze="0|n"]', 'wejście');
+    await P.check('#dlgB [data-zf="0|szyfr"]'); await P.selectOption('#dlgB [data-ze="1|m"]', '2'); await P.fill('#dlgB [data-ze="1|n"]', 'garaż');
+    await P.selectOption('#dlgB [data-ze="2|hw"]', '1'); await P.fill('#dlgB [data-ze="2|n"]', 'drzwi ewakuacyjne'); await P.fill('#dlgB [data-z="cab.pw"]', '1'); await sl(300);
+    await P.locator('#dlg').screenshot({ path: O + 'zabezpieczenia-projekt.png' }); await P.click('#dlg button[value=ok]'); await sl(800);
+    await card.evaluate(d => d.open = true); await sl(200); if (!(await card.locator('.stsec .sttab tr').count())) throw new Error('brak elementów systemu w karcie');
+    await P.evaluate(() => document.querySelector('#toast')?.classList.remove('on')); await card.locator('.stsec').screenshot({ path: O + 'zabezpieczenia.png' }); });
   await step('bron', async () => { await go(P, 'sheet'); await sl(300); await P.$eval('#sheet details.wtile', d => d.open = true); await sl(300); await P.locator('#sheet .wcard').screenshot({ path: O + 'bron.png' }); });
   await step('bron-kopia', async () => { await P.click('#sheet [data-wa="ed|-1"]'); await sl(300); const r0 = await P.$$eval('#gW [data-wr]', l => l.length);
     await P.click('#gW [data-wdup="0"]'); await sl(200); const r1 = await P.$$eval('#gW [data-wr]', l => l.length); if (r1 !== r0 + 1) throw new Error(`kopia broni: ${r0} → ${r1}`);

@@ -2263,8 +2263,75 @@ function stCard(s,c){const v=s.veh,own=stOwn(s),wt=b=>b.items.reduce((n,i)=>n+(i
   ${v?`<div class="stveh"><div><label>Wytrzymałość ${v.hp-v.dmg}/${v.hp}</label>${meter}</div>
    <div><label>Zwrotność</label><b>${esc(v.zw||'C')}</b></div><div><label>Pancerz pojazdu</label><b>${v.pz?esc(v.pz)+' (2 kości)':'brak'}</b></div><div><label>Pancerz (strony)</label><b>przód ${v.ap} · boki ${v.as} · tył ${v.ar}</b></div><div><label>Prędkość</label><b>${v.spd} km/h</b></div><div><label>Miejsca</label><b>${v.seats}</b></div><div><label>Ładowność</label><b>${v.cap} kg</b></div>
    <div class="tools"><button class="sm" data-sa="hit|${esc(s.id)}">💥 trafienie</button><button class="sm" data-sa="fix|${esc(s.id)}" ${v.dmg&&c?'':'disabled'}>🔧 naprawa</button></div></div>`:''}
+  ${s.kind==='loc'?secHtml(s):''}
   ${(s.boxes||[]).map(box).join('')}
   <div class="tools"><button class="sm" data-sa="nbox|${esc(s.id)}">+ ${s.kind==='veh'?'schowek':'szafka / składzik'}</button>${own?`<button class="sm" data-sa="ed|${esc(s.id)}">✏ ustawienia i dostęp</button><button class="sm" data-sa="del|${esc(s.id)}">🗑 usuń</button>`:''}</div></details>`}
+/* ---------- system zabezpieczeń miejscówki (tabele i ceny: public/zabezpieczenia.js, 1:1 z dokumentu grupy) ----------
+   Właściciel (i MG) projektuje system: centralka, pamięć, monitory, kamery, czujniki, kable. Program liczy cenę i Montaż
+   (jeden Montaż = jeden sukces w teście budowania i 1/2 h pracy). Test budowania może rzucać każdy z dostępem do miejsca. */
+const zE=n=>(+n||0).toLocaleString('pl')+' e$';
+const zLev=(hw,sw)=>[hw?`sprz. +${hw}`:'',sw?`sys. +${sw}`:''].filter(Boolean).join(' · ')||'—';
+const zElN=e=>(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t].n;
+function secHtml(s){const sec=s.sec,own=stOwn(s),id=esc(s.id);
+ if(!sec||(!sec.cen&&!(sec.els||[]).length))return`<div class="stsec"><b>🛡️ System zabezpieczeń</b> <span class="mut">brak${own?' – kamery, czujniki i centralka utrudnią włamanie':''}</span>${own?` <button class="sm" data-sa="sec|${id}">🛡️ zaprojektuj system</button>`:''}</div>`;
+ const z=ZAB.calc(sec),st=sec.off?['bad','wyłączony']:z.built?['ok','działa']:['warn',`w budowie – Montaż ${Math.min(sec.done,z.montaz)}/${z.montaz}`],c=ZAB.CEN[sec.cen];
+ return`<div class="stsec"><div class="stbh"><b>🛡️ System zabezpieczeń</b> <span class="chip ${st[0]}">${st[1]}</span><span class="f1"></span></div>
+  <div class="stveh"><div><label>Centralka</label><b>${c?esc(c.n):'brak'}</b></div><div><label>Zabezpieczenie centralki</label><b>${zLev(z.cenHw,z.cenSw)}</b></div>
+   <div><label>System sterujący</label><b>${esc(ZAB.CTL[sec.ctl].n)}</b></div><div><label>Punkty</label><b>${z.camN} kamer · ${z.senN} czujników</b></div>
+   <div><label>Pamięć</label><b>${z.memU} MEM</b></div><div><label>Montaż</label><b>${z.montaz} (${String(z.hours).replace('.',',')} h pracy)</b></div>
+   <div><label>Koszt</label><b>${zE(z.price)}</b>${z.price?` <span class="mut">zapłacono ${zE(sec.paid)}</span>`:''}</div></div>
+  ${sec.els.length?`<table class="sttab">${sec.els.map(e=>`<tr><td>${e.k==='cam'?'📷':'📡'} <b>${esc(zElN(e))}</b> <span class="mut">Mod${e.m} ${ZAB.MOD_TXT[e.m]}</span>${e.n?` – ${esc(e.n)}`:''}${e.f.length?`<div class="mut">${e.f.map(f=>esc(ZAB.FEAT[f])).join(', ')}</div>`:''}</td><td>${zLev(e.hw,e.sw)}</td></tr>`).join('')}</table>`:''}
+  ${z.warn.length?`<p class="warn">⚠ ${z.warn.map(esc).join('<br>⚠ ')}</p>`:''}
+  <div class="tools">${!z.built&&!sec.off?`<button class="sm" data-sa="secb|${id}" title="Test budowania: każdy sukces to jeden Montaż i 1/2 h pracy">🔨 test budowania</button>`:''}
+   ${own?`<button class="sm" data-sa="sec|${id}">✏ projekt systemu</button>${sec.paid<z.price?`<button class="sm" data-sa="secp|${id}">💰 zapłać ${zE(z.price-sec.paid)}</button>`:''}<button class="sm" data-sa="seco|${id}">${sec.off?'⏻ włącz':'⏻ wyłącz'}</button>`:''}</div></div>`}
+function secForm(w){const o=(v,l,cur)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`,num=(k,v,max=99)=>`<input type="number" min="0" max="${max}" data-z="${k}" value="${v}" style="width:80px">`;
+ const typ=[...Object.entries(ZAB.CAM).map(([k,v])=>['cam:'+k,'📷 '+v.n]),...Object.entries(ZAB.SEN).map(([k,v])=>['sen:'+k,'📡 '+v.n])];
+ return`<p class="mut">Budowa systemu: dobierz peryferia (kamery i czujniki), centralkę i pamięć. Każda kamera i każdy czujnik to jeden <b>punkt</b>. Jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy.</p>
+ <h4>Centralka</h4><div class="zrow"><label>Model<select data-z="cen">${o(0,'brak',w.cen)}${Object.entries(ZAB.CEN).map(([k,c])=>o(k,`${c.n} – ${c.z&&c.p?`${c.z}/${c.p} e$ za punkt zdalny/przewodowy`:`${c.z||c.p} e$ za punkt`} · Montaż ${c.m} · ${c.p2}`,w.cen)).join('')}</select></label>
+  <label>Zabezpieczenie sprzętowe<select data-z="hw">${ZAB.CEN_HW.map((p,i)=>o(i,i?`+${i} (+${p}% ceny centralki)`:'brak',w.hw)).join('')}</select></label>
+  <label>Zabezpieczenie systemowe<select data-z="sw">${ZAB.CEN_SW.map((p,i)=>o(i,i?`+${i} (+${p}% ceny centralki)`:'brak',w.sw)).join('')}</select></label>
+  <label>System sterujący / dozorujący<select data-z="ctl">${ZAB.CTL.map((c,i)=>o(i,`${c.n}${c.hw?` (+${c.hw} zab. sprz. +${c.sw} zab. sys.)`:''}${c.m?` · Montaż ${c.m}`:''} · +${c.pct}%`,w.ctl)).join('')}</select></label>
+  <label>Moduły pamięci (po 10 MEM, 200 e$, Montaż 2)${num('mem',w.mem,100)}</label></div>
+ <h4>Monitory</h4><div class="zrow">${Object.entries(ZAB.MON).map(([k,m])=>`<label>${esc(m.n)} – ${m.price} e$, Montaż ${m.m}${num('mon.'+k,w.mon[k],20)}</label>`).join('')}</div>
+ <h4>Kamery i czujniki</h4><table class="sttab ztab">${w.els.map((e,i)=>`<tr><td><select data-ze="${i}|t">${typ.map(([v,l])=>o(v,l,e.k+':'+e.t)).join('')}</select></td>
+  <td><select data-ze="${i}|m">${o(1,`Mod1 zdalny – ${(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t][1]} e$`,e.m)}${o(2,`Mod2 przewodowy – ${(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t][2]} e$`,e.m)}</select></td>
+  <td><select data-ze="${i}|hw" title="Zabezpieczenie sprzętowe">${ZAB.EL_HW.map((p,j)=>o(j,j?`sprz. +${j} (${p} e$)`:'sprz. brak',e.hw)).join('')}</select></td>
+  <td><select data-ze="${i}|sw" title="Zabezpieczenie systemowe">${ZAB.EL_SW.map((p,j)=>o(j,j?`sys. +${j} (${p} e$)`:'sys. brak',e.sw)).join('')}</select></td>
+  <td><input data-ze="${i}|n" value="${esc(e.n)}" placeholder="gdzie (np. wejście)" maxlength="60"></td><td><button type="button" class="sm" data-zdel="${i}" title="Usuń">×</button></td></tr>
+  ${e.k==='cam'?`<tr><td colspan="6" class="mut">${Object.entries(ZAB.FEAT).map(([k,l])=>`<label class="zf"><input type="checkbox" data-zf="${i}|${k}" ${e.f.includes(k)?'checked':''}>${esc(l)}</label>`).join('')} <i>(funkcje bez ceny w dokumencie)</i></td></tr>`:''}`).join('')}</table>
+ <div class="tools"><button type="button" class="sm" data-zadd="cam">+ kamera</button><button type="button" class="sm" data-zadd="sen">+ czujnik</button></div>
+ <h4>Osprzęt (cena za punkt)</h4><div class="zrow">${Object.entries(ZAB.CAB).map(([k,c])=>`<label>${esc(c.n)} – ${c.price} e$ za punkt${num('cab.'+k,w.cab[k],500)}</label>`).join('')}</div>
+ <div id="zSum"></div>`}
+function secSum(w){const z=ZAB.calc(w);return`<h4>Podsumowanie</h4><table class="sttab">${z.rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${zE(r.price)}</td><td class="mut">${r.m?'Montaż '+r.m:''}</td></tr>`).join('')}
+ <tr><td><b>Razem</b></td><td><b>${zE(z.price)}</b></td><td><b>Montaż ${z.montaz}</b> <span class="mut">(${String(z.hours).replace('.',',')} h)</span></td></tr></table>
+ <p>Punkty: ${z.ptsZ} zdalnych, ${z.ptsP} przewodowych · zabezpieczenie centralki: <b>${zLev(z.cenHw,z.cenSw)}</b></p>${z.warn.length?`<p class="warn">⚠ ${z.warn.map(esc).join('<br>⚠ ')}</p>`:''}`}
+async function secEdit(s){let w=ZAB.clean(clone(s.sec||{}));const B=$('#dlgB');
+ const read=()=>{B.querySelectorAll('[data-z]').forEach(i=>{const[a,b]=i.dataset.z.split('.');if(b)w[a][b]=+i.value||0;else w[a]=+i.value||0});
+  B.querySelectorAll('[data-ze]').forEach(i=>{const[j,k]=i.dataset.ze.split('|'),e=w.els[+j];if(!e)return;if(k==='t'){const[kk,t]=i.value.split(':');if(e.k!==kk)e.f=[];e.k=kk;e.t=t}else if(k==='n')e.n=i.value;else e[k]=+i.value});
+  B.querySelectorAll('[data-zf]').forEach(i=>{const[j,k]=i.dataset.zf.split('|'),e=w.els[+j];if(!e)return;e.f=e.f.filter(x=>x!==k);if(i.checked)e.f.push(k)});w=ZAB.clean(w)};
+ const draw=()=>{B.innerHTML=secForm(w);$('#zSum').innerHTML=secSum(w)};
+ $('#dlgT').textContent='🛡️ System zabezpieczeń: '+s.name;draw();dlg.classList.add('wide');
+ B.oninput=B.onchange=e=>{read();if(e.target.dataset.ze?.endsWith('|t'))draw();else $('#zSum').innerHTML=secSum(w)};
+ B.onclick=e=>{const a=e.target.closest('[data-zadd]'),d=e.target.closest('[data-zdel]');if(!a&&!d)return;e.preventDefault();read();
+  if(a)w.els.push({id:rid(),k:a.dataset.zadd,t:a.dataset.zadd==='cam'?'prz':'ruch',m:w.cen===2?2:1,hw:0,sw:0,n:'',f:[]});else w.els.splice(+d.dataset.zdel,1);draw()};
+ dlg.returnValue='';dlg.showModal();
+ const ok=await new Promise(r=>dlg.onclose=()=>r(dlg.returnValue==='ok'));B.oninput=B.onchange=B.onclick=null;dlg.classList.remove('wide');if(!ok)return;
+ const ns=stGet(s.id);if(!ns)return;const old=ns.sec?ZAB.calc(ns.sec):null;ns.sec={...w,done:ns.sec?.done||0,paid:ns.sec?.paid||0,off:!!ns.sec?.off};
+ const z=ZAB.calc(ns.sec);if(old&&ns.sec.done>z.montaz)ns.sec.done=z.montaz;stPut(ns);
+ toast(`System zapisany: ${zE(z.price)}, Montaż ${z.montaz}.${old&&z.montaz>old.montaz&&old.built?' Nowe elementy trzeba jeszcze zamontować.':''}`)}
+async function secAct(op,s,c){const sec=s.sec;
+ if(op==='sec')return secEdit(s);
+ const z=ZAB.calc(sec);
+ if(op==='seco'){sec.off=!sec.off;stPut(s);return stLog(c,`${s.name}: system zabezpieczeń ${sec.off?'wyłączony':'włączony'}`,'')}
+ if(op==='secp'){if(!c)return info('Wybierz postać','U góry zakładki wybierz postać, która płaci.');const n=clone(c),due=z.price-sec.paid;
+  if((+n.cash||0)<due&&!await ask('Za mało kasy',`${esc(c.name)} ma ${zE(n.cash)}, a do zapłaty jest ${zE(due)}. Zapłacić mimo to (kasa na minusie)?`))return;
+  n.cash=(+n.cash||0)-due;sec.paid=z.price;save(n);stPut(s);return stLog(c,`${s.name}: zapłata za system zabezpieczeń`,`−${zE(due)} (zostało ${zE(n.cash)})`)}
+ if(op==='secb'){if(!c)return info('Wybierz postać','U góry zakładki wybierz postać, która montuje system.');if(noTeam())return;
+  const sk=Object.entries(SK).flatMap(([a,l])=>l.map(x=>[a+'|'+x,`${ATTR[a]} + ${x}`]));
+  const r=await form('Test budowania: '+s.name,[['html','',`<p>Zostało <b>${z.montaz-Math.min(sec.done,z.montaz)}</b> Montażu (razem ${z.montaz}). Każdy sukces to jeden Montaż i 1/2 h pracy.</p>`,'html'],
+   ['p','Pula testu (dokument nie podaje umiejętności – wybierz)','Umysl|Technika','select',sk],['m','Modyfikator (ułatwienie +, utrudnienie −)','0']]);if(!r)return;
+  const[a,k]=r.p.split('|');try{const x=await rollPool(fxPool(c,a,k,Math.round(+r.m||0)));const ns=stGet(s.id),was=Math.min(ns.sec.done,z.montaz);ns.sec.done=Math.min(z.montaz,was+x.s);stPut(ns);
+   showLast(await log({who:c.name,kind:'hit',label:'Montaż systemu zabezpieczeń: '+s.name,vals:x.vals,x:x.x,s:x.s,f:x.f,rt:x.rt,note:`+${x.s} Montażu (${ns.sec.done}/${z.montaz}), praca ${String(x.s/2).replace('.',',')} h.${ns.sec.done>=z.montaz?' SYSTEM DZIAŁA.':''}`}))}catch(e){toast('Brak połączenia z serwerem.')}}}
 const stGet=id=>clone(stashes.find(s=>s.id===id)||null);
 const stPut=s=>S.put('stash/'+s.id,s);
 const stLog=(c,label,note)=>{if(TEAM&&c&&inTeam(c))log({who:c.name,kind:'info',label,vals:[],x:0,s:0,f:0,note})};
@@ -2285,6 +2352,7 @@ async function stEdit(s0,kind){const s=s0?clone(s0):{kind,name:'',type:'',where:
  stPut(s)}
 async function stAct(op,sid,bid,i){const s=stGet(sid);if(!s&&!['nveh','nloc'].includes(op))return;const b=s?.boxes?.find(x=>x.id===bid),c=stCharNow();
  if(op==='ed')return stEdit(s);
+ if(/^sec/.test(op))return secAct(op,s,c);
  if(op==='del'){if(await ask('Usunąć?',`„${esc(s.name)}” razem z zawartością otwartych schowków zniknie na zawsze.`))S.del('stash/'+sid);return}
  if(op==='nbox'){const r=await form('Nowy schowek',[['n','Nazwa (np. Zbrojownia, Szafka Kiry, Schowek pod siedzeniem)',''],['lock','Kto może brać','0','select',[['0','każdy, kto ma dostęp do tego miejsca'],['1','tylko ja – zamknięty, prywatny']]]]);if(!r)return;
   s.boxes.push({id:rid(),n:r.n.trim()||'Schowek',lock:+r.lock,items:[]});return stPut(s)}

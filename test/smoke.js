@@ -330,6 +330,11 @@ function client(cookie, q = '') {
   p1.send({ op: 'put', coll: tb, id: 'cv-U', doc: { m: 'hide', uid: 'podrobiony', pass: true } });
   await gm.wait(() => gm.cache[tb]?.['cv-U']?.m === 'hide', 'MG widzi wybór gracza');
   assert.ok(!gm.cache[tb]['cv-U'].pass && gm.cache[tb]['cv-U'].uid !== 'podrobiony', 'w fazie wyboru bez rezygnacji i podrobionego autora');
+  p1.send({ op: 'put', coll: tb, id: 'cv-U', doc: { m: 'stop', push: true } });
+  await gm.wait(() => gm.cache[tb]?.['cv-U']?.m === 'stop', 'gracz wybiera „Zatrzymaj się i walcz”');
+  assert.ok(gm.cache[tb]['cv-U'].push, 'zaznaczone forsowanie dociera do MG');
+  p1.send({ op: 'put', coll: tb, id: 'cv-U', doc: { m: 'hide' } });
+  await gm.wait(() => gm.cache[tb]?.['cv-U']?.m === 'hide', 'zmiana manewru');
   gm.send({ op: 'put', coll: tb, id: 'cv-S', doc: { m: 'cut' } });
   await p1.wait(() => p1.cache[tb]?.['cv-S'], 'gracz widzi, że druga strona wybrała');
   assert.ok(!p1.cache[tb]['cv-S'].m && p1.cache[tb]['cv-S'].ready, 'ale nie widzi jaki manewr');
@@ -496,6 +501,15 @@ function client(cookie, q = '') {
   assert.ok(gm.cache.stash.v1, 'pojazd został');
   p1.send({ op: 'put', coll: 'stash', id: 'v1', doc: { ...p1.cache.stash.v1, share: 'team', team: g1 } });
   await p2.wait(() => !p2.cache.stash?.v1, 'baza drużyny niewidoczna dla innej drużyny');
+  // system zabezpieczeń miejscówki: projekt zapisuje właściciel, postęp montażu może wpisać każdy z dostępem
+  p1.send({ op: 'put', coll: 'stash', id: 'b1', doc: { kind: 'loc', name: 'Baza', share: 'list', allow: [p2uid], boxes: [],
+    sec: { cen: 9, hw: 2, els: [{ id: 'k1', k: 'cam', t: 'wie', m: 1, sw: 3, f: ['szyfr', 'xx'] }] } } });
+  await p2.wait(() => p2.cache.stash?.b1?.sec, 'baza z systemem zabezpieczeń');
+  const sb = p2.cache.stash.b1.sec;
+  assert.ok(sb.cen === 0 && sb.hw === 2 && sb.els[0].t === 'wie' && sb.els[0].f.join() === 'szyfr', 'serwer porządkuje dane systemu');
+  p2.send({ op: 'put', coll: 'stash', id: 'b1', doc: { ...p2.cache.stash.b1, sec: { ...sb, hw: 6, done: 4 } } });
+  await p1.wait(() => p1.cache.stash.b1.sec.done === 4, 'postęp montażu od gracza z dostępem');
+  assert.strictEqual(p1.cache.stash.b1.sec.hw, 2, 'projekt systemu zmienia tylko właściciel');
 
   // ---- MG przygotowuje postać i oddaje ją graczowi ----
   const p1uid = Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz1')[0];

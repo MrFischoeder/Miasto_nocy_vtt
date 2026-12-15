@@ -195,7 +195,10 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await P.selectOption('#dlgB [data-ze="2|hw"]', '1'); await P.fill('#dlgB [data-ze="2|n"]', 'drzwi ewakuacyjne'); await P.fill('#dlgB [data-z="cab.pw"]', '1'); await sl(300);
     await P.locator('#dlg').screenshot({ path: O + 'zabezpieczenia-projekt.png' }); await P.click('#dlg button[value=ok]'); await sl(800);
     await card.evaluate(d => d.open = true); await sl(200); if (!(await card.locator('.stsec .sttab tr').count())) throw new Error('brak elementów systemu w karcie');
-    await P.evaluate(() => document.querySelector('#toast')?.classList.remove('on')); await card.locator('.stsec').screenshot({ path: O + 'zabezpieczenia.png' }); });
+    await P.evaluate(() => document.querySelector('#toast')?.classList.remove('on')); await card.locator('.stsec').screenshot({ path: O + 'zabezpieczenia.png' });
+    // edycja ręczna: zebrany Montaż i ręczny poziom systemowy kamery w garażu
+    await card.locator('[data-sa^="secr|"]').click(); await sl(400); await P.fill('#dlgB [data-zr=done]', '6'); await P.fill('#dlgB [data-zr="e1.sw"]', '4'); await P.fill('#dlgB [data-zr="e1.p"]', '650'); await P.focus('#dlgB [data-zr=st]'); await P.evaluate(() => { document.querySelector('#dlg').scrollTop = 0; }); await sl(300);
+    await P.locator('#dlg').screenshot({ path: O + 'zabezpieczenia-reczna.png' }); await P.click('#dlg button[value=no]'); await sl(400); });
   await step('bron', async () => { await go(P, 'sheet'); await sl(300); await P.$eval('#sheet details.wtile', d => d.open = true); await sl(300); await P.locator('#sheet .wcard').screenshot({ path: O + 'bron.png' }); });
   await step('bron-kopia', async () => { await P.click('#sheet [data-wa="ed|-1"]'); await sl(300); const r0 = await P.$$eval('#gW [data-wr]', l => l.length);
     await P.click('#gW [data-wdup="0"]'); await sl(200); const r1 = await P.$$eval('#gW [data-wr]', l => l.length); if (r1 !== r0 + 1) throw new Error(`kopia broni: ${r0} → ${r1}`);

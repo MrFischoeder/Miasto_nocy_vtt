@@ -2271,19 +2271,22 @@ function stCard(s,c){const v=s.veh,own=stOwn(s),wt=b=>b.items.reduce((n,i)=>n+(i
    (jeden Montaż = jeden sukces w teście budowania i 1/2 h pracy). Test budowania może rzucać każdy z dostępem do miejsca. */
 const zE=n=>(+n||0).toLocaleString('pl')+' e$';
 const zLev=(hw,sw)=>[hw?`sprz. +${hw}`:'',sw?`sys. +${sw}`:''].filter(Boolean).join(' · ')||'—';
-const zElN=e=>(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t].n;
+const zElN=e=>e.k==='own'?e.nm:(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t].n;
+const zIco=e=>e.k==='cam'?'📷':e.k==='sen'?'📡':'🔧';
+const zHand=' <span class="chip" title="Wartość wpisana ręcznie">✍ ręcznie</span>';
 function secHtml(s){const sec=s.sec,own=stOwn(s),id=esc(s.id);
  if(!sec||(!sec.cen&&!(sec.els||[]).length))return`<div class="stsec"><b>🛡️ System zabezpieczeń</b> <span class="mut">brak${own?' – kamery, czujniki i centralka utrudnią włamanie':''}</span>${own?` <button class="sm" data-sa="sec|${id}">🛡️ zaprojektuj system</button>`:''}</div>`;
- const z=ZAB.calc(sec),st=sec.off?['bad','wyłączony']:z.built?['ok','działa']:['warn',`w budowie – Montaż ${Math.min(sec.done,z.montaz)}/${z.montaz}`],c=ZAB.CEN[sec.cen];
- return`<div class="stsec"><div class="stbh"><b>🛡️ System zabezpieczeń</b> <span class="chip ${st[0]}">${st[1]}</span><span class="f1"></span></div>
-  <div class="stveh"><div><label>Centralka</label><b>${c?esc(c.n):'brak'}</b></div><div><label>Zabezpieczenie centralki</label><b>${zLev(z.cenHw,z.cenSw)}</b></div>
-   <div><label>System sterujący</label><b>${esc(ZAB.CTL[sec.ctl].n)}</b></div><div><label>Punkty</label><b>${z.camN} kamer · ${z.senN} czujników</b></div>
-   <div><label>Pamięć</label><b>${z.memU} MEM</b></div><div><label>Montaż</label><b>${z.montaz} (${String(z.hours).replace('.',',')} h pracy)</b></div>
-   <div><label>Koszt</label><b>${zE(z.price)}</b>${z.price?` <span class="mut">zapłacono ${zE(sec.paid)}</span>`:''}</div></div>
-  ${sec.els.length?`<table class="sttab">${sec.els.map(e=>`<tr><td>${e.k==='cam'?'📷':'📡'} <b>${esc(zElN(e))}</b> <span class="mut">Mod${e.m} ${ZAB.MOD_TXT[e.m]}</span>${e.n?` – ${esc(e.n)}`:''}${e.f.length?`<div class="mut">${e.f.map(f=>esc(ZAB.FEAT[f])).join(', ')}</div>`:''}</td><td>${zLev(e.hw,e.sw)}</td></tr>`).join('')}</table>`:''}
+ const z=ZAB.calc(sec),st=z.built?['ok','✅ zbudowany']:['warn',`🚧 w trakcie budowy – Montaż ${Math.min(sec.done,z.montaz)}/${z.montaz}`],c=ZAB.CEN[sec.cen],H=k=>z.hand.includes(k)?zHand:'';
+ return`<div class="stsec"><div class="stbh"><b>🛡️ System zabezpieczeń</b> <span class="chip ${st[0]}">${st[1]}</span>${sec.off?' <span class="chip bad">⏻ wyłączony</span>':''}<span class="f1"></span></div>
+  <div class="stveh"><div><label>Centralka</label><b>${c?esc(c.n):'brak'}</b></div><div><label>Zabezpieczenie centralki</label><b>${zLev(z.cenHw,z.cenSw)}</b>${H('hw')||H('sw')}</div>
+   <div><label>System sterujący</label><b>${esc(ZAB.CTL[sec.ctl].n)}</b></div><div><label>Punkty</label><b>${z.camN} kamer · ${z.senN} czujników${z.ownN?` · ${z.ownN} własnych`:''}</b></div>
+   <div><label>Pamięć</label><b>${z.memU} MEM</b></div><div><label>Montaż</label><b>${z.montaz} (${String(z.hours).replace('.',',')} h pracy)</b>${H('montaz')}</div>
+   <div><label>Koszt</label><b>${zE(z.price)}</b>${H('price')}${z.price?` <span class="mut">zapłacono ${zE(sec.paid)}</span>`:''}</div></div>
+  ${sec.els.length?`<table class="sttab">${sec.els.map(e=>`<tr><td>${zIco(e)} <b>${esc(zElN(e))}</b> <span class="mut">Mod${e.m} ${ZAB.MOD_TXT[e.m]}${e.k==='own'&&!e.pt?', nie jest punktem':''}</span>${e.n?` – ${esc(e.n)}`:''}${e.p!==null||e.mm!==null?zHand:''}${e.f.length?`<div class="mut">${e.f.map(f=>esc(ZAB.FEAT[f])).join(', ')}</div>`:''}</td><td>${zLev(e.hw,e.sw)}</td></tr>`).join('')}</table>`:''}
   ${z.warn.length?`<p class="warn">⚠ ${z.warn.map(esc).join('<br>⚠ ')}</p>`:''}
-  <div class="tools">${!z.built&&!sec.off?`<button class="sm" data-sa="secb|${id}" title="Test budowania: każdy sukces to jeden Montaż i 1/2 h pracy">🔨 test budowania</button>`:''}
-   ${own?`<button class="sm" data-sa="sec|${id}">✏ projekt systemu</button>${sec.paid<z.price?`<button class="sm" data-sa="secp|${id}">💰 zapłać ${zE(z.price-sec.paid)}</button>`:''}<button class="sm" data-sa="seco|${id}">${sec.off?'⏻ włącz':'⏻ wyłącz'}</button>`:''}</div></div>`}
+  <div class="tools">${!z.built&&!sec.off&&!z.ready?`<button class="sm" data-sa="secb|${id}" title="Test budowania: każdy sukces to jeden Montaż i 1/2 h pracy">🔨 test budowania</button>`:''}
+   ${own?`<button class="sm" data-sa="secst|${id}" title="Tryb systemu: w trakcie budowy albo zbudowany">${z.built?'🚧 przełącz na „w trakcie budowy”':'✅ oznacz jako zbudowany'}</button><button class="sm" data-sa="sec|${id}">✏ projekt systemu</button><button class="sm" data-sa="secr|${id}" title="Ręczna edycja wszystkiego: tryb, Montaż, cena, poziomy zabezpieczeń każdego elementu">✍ edycja ręczna</button>${sec.paid<z.price?`<button class="sm" data-sa="secp|${id}">💰 zapłać ${zE(z.price-sec.paid)}</button>`:''}<button class="sm" data-sa="seco|${id}">${sec.off?'⏻ włącz':'⏻ wyłącz'}</button>`:''}</div></div>`}
+const zLv=(T,cur,lab)=>Array.from({length:Math.max(T.length,cur+1)},(_,j)=>[j,j?`${lab} +${j}${T[j]!==undefined?` (${T[j]} e$)`:' (spoza tabeli)'}`:`${lab} brak`]);
 function secForm(w){const o=(v,l,cur)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`,num=(k,v,max=99)=>`<input type="number" min="0" max="${max}" data-z="${k}" value="${v}" style="width:80px">`;
  const typ=[...Object.entries(ZAB.CAM).map(([k,v])=>['cam:'+k,'📷 '+v.n]),...Object.entries(ZAB.SEN).map(([k,v])=>['sen:'+k,'📡 '+v.n])];
  return`<p class="mut">Budowa systemu: dobierz peryferia (kamery i czujniki), centralkę i pamięć. Każda kamera i każdy czujnik to jeden <b>punkt</b>. Jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy.</p>
@@ -2293,35 +2296,70 @@ function secForm(w){const o=(v,l,cur)=>`<option value="${v}" ${String(v)===Strin
   <label>System sterujący / dozorujący<select data-z="ctl">${ZAB.CTL.map((c,i)=>o(i,`${c.n}${c.hw?` (+${c.hw} zab. sprz. +${c.sw} zab. sys.)`:''}${c.m?` · Montaż ${c.m}`:''} · +${c.pct}%`,w.ctl)).join('')}</select></label>
   <label>Moduły pamięci (po 10 MEM, 200 e$, Montaż 2)${num('mem',w.mem,100)}</label></div>
  <h4>Monitory</h4><div class="zrow">${Object.entries(ZAB.MON).map(([k,m])=>`<label>${esc(m.n)} – ${m.price} e$, Montaż ${m.m}${num('mon.'+k,w.mon[k],20)}</label>`).join('')}</div>
- <h4>Kamery i czujniki</h4><table class="sttab ztab">${w.els.map((e,i)=>`<tr><td><select data-ze="${i}|t">${typ.map(([v,l])=>o(v,l,e.k+':'+e.t)).join('')}</select></td>
+ <h4>Kamery, czujniki i własne elementy</h4><table class="sttab ztab">${w.els.map((e,i)=>e.k==='own'?`<tr><td>🔧 <input data-ze="${i}|nm" value="${esc(e.nm)}" placeholder="nazwa elementu" maxlength="60" style="width:150px"></td>
+  <td><select data-ze="${i}|m">${o(1,'Mod1 zdalny',e.m)}${o(2,'Mod2 przewodowy',e.m)}</select> <label class="zf"><input type="checkbox" data-ze="${i}|pt" ${e.pt?'checked':''}>punkt</label></td>
+  <td>cena <input type="number" min="0" data-ze="${i}|p" value="${e.p??''}" placeholder="0" style="width:80px"> Montaż <input type="number" min="0" data-ze="${i}|mm" value="${e.mm??''}" placeholder="0" style="width:60px"></td>
+  <td>sprz. <input type="number" min="0" max="20" data-ze="${i}|hw" value="${e.hw}" style="width:50px"> sys. <input type="number" min="0" max="20" data-ze="${i}|sw" value="${e.sw}" style="width:50px"></td>
+  <td><input data-ze="${i}|n" value="${esc(e.n)}" placeholder="gdzie (np. wejście)" maxlength="60"></td><td><button type="button" class="sm" data-zdel="${i}" title="Usuń">×</button></td></tr>`:`<tr><td><select data-ze="${i}|t">${typ.map(([v,l])=>o(v,l,e.k+':'+e.t)).join('')}</select></td>
   <td><select data-ze="${i}|m">${o(1,`Mod1 zdalny – ${(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t][1]} e$`,e.m)}${o(2,`Mod2 przewodowy – ${(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t][2]} e$`,e.m)}</select></td>
-  <td><select data-ze="${i}|hw" title="Zabezpieczenie sprzętowe">${ZAB.EL_HW.map((p,j)=>o(j,j?`sprz. +${j} (${p} e$)`:'sprz. brak',e.hw)).join('')}</select></td>
-  <td><select data-ze="${i}|sw" title="Zabezpieczenie systemowe">${ZAB.EL_SW.map((p,j)=>o(j,j?`sys. +${j} (${p} e$)`:'sys. brak',e.sw)).join('')}</select></td>
+  <td><select data-ze="${i}|hw" title="Zabezpieczenie sprzętowe">${zLv(ZAB.EL_HW,e.hw,'sprz.').map(([j,l])=>o(j,l,e.hw)).join('')}</select></td>
+  <td><select data-ze="${i}|sw" title="Zabezpieczenie systemowe">${zLv(ZAB.EL_SW,e.sw,'sys.').map(([j,l])=>o(j,l,e.sw)).join('')}</select></td>
   <td><input data-ze="${i}|n" value="${esc(e.n)}" placeholder="gdzie (np. wejście)" maxlength="60"></td><td><button type="button" class="sm" data-zdel="${i}" title="Usuń">×</button></td></tr>
   ${e.k==='cam'?`<tr><td colspan="6" class="mut">${Object.entries(ZAB.FEAT).map(([k,l])=>`<label class="zf"><input type="checkbox" data-zf="${i}|${k}" ${e.f.includes(k)?'checked':''}>${esc(l)}</label>`).join('')} <i>(funkcje bez ceny w dokumencie)</i></td></tr>`:''}`).join('')}</table>
- <div class="tools"><button type="button" class="sm" data-zadd="cam">+ kamera</button><button type="button" class="sm" data-zadd="sen">+ czujnik</button></div>
+ <div class="tools"><button type="button" class="sm" data-zadd="cam">+ kamera</button><button type="button" class="sm" data-zadd="sen">+ czujnik</button><button type="button" class="sm" data-zadd="own" title="Element spoza tabel – nazwę, cenę i Montaż wpisujesz sam">+ własny element</button></div>
  <h4>Osprzęt (cena za punkt)</h4><div class="zrow">${Object.entries(ZAB.CAB).map(([k,c])=>`<label>${esc(c.n)} – ${c.price} e$ za punkt${num('cab.'+k,w.cab[k],500)}</label>`).join('')}</div>
  <div id="zSum"></div>`}
-function secSum(w){const z=ZAB.calc(w);return`<h4>Podsumowanie</h4><table class="sttab">${z.rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${zE(r.price)}</td><td class="mut">${r.m?'Montaż '+r.m:''}</td></tr>`).join('')}
- <tr><td><b>Razem</b></td><td><b>${zE(z.price)}</b></td><td><b>Montaż ${z.montaz}</b> <span class="mut">(${String(z.hours).replace('.',',')} h)</span></td></tr></table>
- <p>Punkty: ${z.ptsZ} zdalnych, ${z.ptsP} przewodowych · zabezpieczenie centralki: <b>${zLev(z.cenHw,z.cenSw)}</b></p>${z.warn.length?`<p class="warn">⚠ ${z.warn.map(esc).join('<br>⚠ ')}</p>`:''}`}
+function secSum(w){const z=ZAB.calc(w),H=k=>z.hand.includes(k)?zHand:'';return`<h4>Podsumowanie</h4><table class="sttab">${z.rows.map(r=>`<tr><td>${esc(r.n)}${r.hand?zHand:''}</td><td>${zE(r.price)}</td><td class="mut">${r.m?'Montaż '+r.m:''}</td></tr>`).join('')}
+ ${z.hand.includes('price')||z.hand.includes('montaz')?`<tr class="mut"><td>Wyliczone z tabel</td><td>${zE(z.priceT)}</td><td>Montaż ${z.montazT}</td></tr>`:''}
+ <tr><td><b>Razem</b></td><td><b>${zE(z.price)}</b>${H('price')}</td><td><b>Montaż ${z.montaz}</b>${H('montaz')} <span class="mut">(${String(z.hours).replace('.',',')} h)</span></td></tr></table>
+ <p>Punkty: ${z.ptsZ} zdalnych, ${z.ptsP} przewodowych · zabezpieczenie centralki: <b>${zLev(z.cenHw,z.cenSw)}</b>${H('hw')||H('sw')} · tryb: <b>${ZAB.ST[z.st]}</b></p>${z.warn.length?`<p class="warn">⚠ ${z.warn.map(esc).join('<br>⚠ ')}</p>`:''}`}
 async function secEdit(s){let w=ZAB.clean(clone(s.sec||{}));const B=$('#dlgB');
  const read=()=>{B.querySelectorAll('[data-z]').forEach(i=>{const[a,b]=i.dataset.z.split('.');if(b)w[a][b]=+i.value||0;else w[a]=+i.value||0});
-  B.querySelectorAll('[data-ze]').forEach(i=>{const[j,k]=i.dataset.ze.split('|'),e=w.els[+j];if(!e)return;if(k==='t'){const[kk,t]=i.value.split(':');if(e.k!==kk)e.f=[];e.k=kk;e.t=t}else if(k==='n')e.n=i.value;else e[k]=+i.value});
+  B.querySelectorAll('[data-ze]').forEach(i=>{const[j,k]=i.dataset.ze.split('|'),e=w.els[+j];if(!e)return;if(k==='t'){const[kk,t]=i.value.split(':');if(e.k!==kk)e.f=[];e.k=kk;e.t=t}else if(k==='n'||k==='nm')e[k]=i.value;else if(k==='pt')e.pt=i.checked;else if(k==='p'||k==='mm')e[k]=i.value===''?null:+i.value;else e[k]=+i.value});
   B.querySelectorAll('[data-zf]').forEach(i=>{const[j,k]=i.dataset.zf.split('|'),e=w.els[+j];if(!e)return;e.f=e.f.filter(x=>x!==k);if(i.checked)e.f.push(k)});w=ZAB.clean(w)};
  const draw=()=>{B.innerHTML=secForm(w);$('#zSum').innerHTML=secSum(w)};
  $('#dlgT').textContent='🛡️ System zabezpieczeń: '+s.name;draw();dlg.classList.add('wide');
  B.oninput=B.onchange=e=>{read();if(e.target.dataset.ze?.endsWith('|t'))draw();else $('#zSum').innerHTML=secSum(w)};
  B.onclick=e=>{const a=e.target.closest('[data-zadd]'),d=e.target.closest('[data-zdel]');if(!a&&!d)return;e.preventDefault();read();
-  if(a)w.els.push({id:rid(),k:a.dataset.zadd,t:a.dataset.zadd==='cam'?'prz':'ruch',m:w.cen===2?2:1,hw:0,sw:0,n:'',f:[]});else w.els.splice(+d.dataset.zdel,1);draw()};
+  if(a)w.els.push({id:rid(),k:a.dataset.zadd,t:a.dataset.zadd==='cam'?'prz':'ruch',m:w.cen===2?2:1,hw:0,sw:0,n:'',f:[],nm:'',pt:true,p:null,mm:null});else w.els.splice(+d.dataset.zdel,1);draw()};
  dlg.returnValue='';dlg.showModal();
  const ok=await new Promise(r=>dlg.onclose=()=>r(dlg.returnValue==='ok'));B.oninput=B.onchange=B.onclick=null;dlg.classList.remove('wide');if(!ok)return;
- const ns=stGet(s.id);if(!ns)return;const old=ns.sec?ZAB.calc(ns.sec):null;ns.sec={...w,done:ns.sec?.done||0,paid:ns.sec?.paid||0,off:!!ns.sec?.off};
- const z=ZAB.calc(ns.sec);if(old&&ns.sec.done>z.montaz)ns.sec.done=z.montaz;stPut(ns);
- toast(`System zapisany: ${zE(z.price)}, Montaż ${z.montaz}.${old&&z.montaz>old.montaz&&old.built?' Nowe elementy trzeba jeszcze zamontować.':''}`)}
+ const ns=stGet(s.id);if(!ns)return;const old=ns.sec?ZAB.calc(ns.sec):null,prev=old?old.s:null;
+ ns.sec={...w,done:prev?.done||0,paid:prev?.paid||0,off:!!prev?.off,st:prev?.st||'bud',ovr:prev?.ovr||{}};
+ let z=ZAB.calc(ns.sec);if(old&&ns.sec.done>z.montaz)ns.sec.done=z.montaz;
+ if(old&&old.built&&z.montazT>old.montazT&&await ask('Rozbudowa systemu',`Projekt urósł (Montaż z tabel ${old.montazT} → ${z.montazT}). Przełączyć system w tryb <b>w trakcie budowy</b>, żeby nowe elementy zamontować testem budowania?`))ns.sec.st='bud';
+ stPut(ns);z=ZAB.calc(ns.sec);
+ toast(`System zapisany: ${zE(z.price)}, Montaż ${z.montaz}, tryb: ${ZAB.ST[z.st]}.${z.hand.length?' Część wartości jest wpisana ręcznie (✍ edycja ręczna).':''}`)}
+/* ręczna edycja całego systemu: tryb, zebrany Montaż, zapłata, wartości ręczne całości i każdego elementu (puste = liczy program) */
+async function secManual(s){let w=ZAB.clean(clone(s.sec||{}));const B=$('#dlgB');
+ const nIn=(a,v,ph,max='',wd=80)=>`<input type="number" min="0" ${max!==''?`max="${max}"`:''} data-zr="${a}" value="${v??''}" placeholder="${ph??''}" style="width:${wd}px">`;
+ const draw=()=>{const z=ZAB.calc(w);B.innerHTML=`<p class="mut">Ręczna edycja wszystkiego. Puste pole z szarą podpowiedzią = wartość liczona przez program z tabel. Wpisana wartość zastępuje wyliczoną i jest oznaczona ✍.</p>
+  <h4>Stan budowy</h4><div class="zrow"><label>Tryb<select data-zr="st">${Object.entries(ZAB.ST).map(([k,l])=>`<option value="${k}" ${w.st===k?'selected':''}>${k==='bud'?'🚧':'✅'} ${esc(l)}</option>`).join('')}</select></label>
+   <label>Zebrany Montaż (sukcesy)${nIn('done',w.done,'0',99999)}</label><label>Zapłacono (e$)${nIn('paid',w.paid,'0','',110)}</label>
+   <label>Zasilanie<select data-zr="off"><option value="0">⏻ włączony</option><option value="1" ${w.off?'selected':''}>⏻ wyłączony</option></select></label></div>
+  <h4>Całość</h4><div class="zrow"><label>Cena razem (e$)${nIn('o.price',w.ovr.price,z.priceT,'',110)}</label><label>Montaż razem${nIn('o.montaz',w.ovr.montaz,z.montazT,99999)}</label>
+   <label>Zabezpieczenie sprzętowe centralki${nIn('o.hw',w.ovr.hw,z.hwT,20)}</label><label>Zabezpieczenie systemowe centralki${nIn('o.sw',w.ovr.sw,z.swT,20)}</label></div>
+  <h4>Elementy</h4>${w.els.length?`<table class="sttab ztab"><tr class="mut"><td>Element</td><td>sprz.</td><td>sys.</td><td>cena (e$)</td><td>Montaż</td></tr>${w.els.map((e,i)=>{const r=z.rows.find(x=>x.el===e.id)||{},
+    T=e.k==='own'?null:(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t],pT=T?T[e.m]+(ZAB.EL_HW[e.hw]??0)+(ZAB.EL_SW[e.sw]??0):0;
+    return`<tr><td>${zIco(e)} ${esc(zElN(e))}${e.n?` <span class="mut">– ${esc(e.n)}</span>`:''}</td><td>${nIn('e'+i+'.hw',e.hw,'0',20,55)}</td><td>${nIn('e'+i+'.sw',e.sw,'0',20,55)}</td>
+     <td>${nIn('e'+i+'.p',e.p,T?pT:0,'',100)}</td><td>${nIn('e'+i+'.mm',e.mm,T?1:0,999,60)}</td></tr>`}).join('')}</table>`:'<p class="mut">Brak elementów – dodasz je w „✏ projekt systemu”.</p>'}
+  <div id="zSum">${secSum(w)}</div>`};
+ const read=()=>{B.querySelectorAll('[data-zr]').forEach(i=>{const a=i.dataset.zr,v=i.value===''?null:+i.value;
+  if(a==='st')w.st=i.value;else if(a==='off')w.off=i.value==='1';else if(a==='done'||a==='paid')w[a]=v||0;else if(a.startsWith('o.'))w.ovr[a.slice(2)]=v;
+  else{const[j,k]=a.slice(1).split('.'),e=w.els[+j];if(e)e[k]=(k==='hw'||k==='sw')?(v||0):v}});w=ZAB.clean(w)};
+ $('#dlgT').textContent='✍ Edycja ręczna systemu: '+s.name;draw();dlg.classList.add('wide');
+ B.oninput=B.onchange=()=>{read();$('#zSum').innerHTML=secSum(w)};
+ dlg.returnValue='';dlg.showModal();
+ const ok=await new Promise(r=>dlg.onclose=()=>r(dlg.returnValue==='ok'));B.oninput=B.onchange=null;dlg.classList.remove('wide');if(!ok)return;
+ const ns=stGet(s.id);if(!ns)return;ns.sec=w;stPut(ns);const z=ZAB.calc(w);
+ toast(`System zapisany ręcznie: ${ZAB.ST[z.st]}, Montaż ${Math.min(w.done,z.montaz)}/${z.montaz}, ${zE(z.price)}.`)}
 async function secAct(op,s,c){const sec=s.sec;
  if(op==='sec')return secEdit(s);
+ if(op==='secr')return secManual(s);
  const z=ZAB.calc(sec);
+ if(op==='secst'){const to=z.built?'bud':'gotowy';
+  if(to==='gotowy'&&!z.ready&&!await ask('Oznaczyć jako zbudowany?',`Zebrano Montaż ${Math.min(sec.done,z.montaz)}/${z.montaz}. Oznaczyć system jako <b>zbudowany</b> mimo to? (zebrany Montaż zostanie uzupełniony do ${z.montaz})`))return;
+  sec.st=to;if(to==='gotowy')sec.done=Math.max(sec.done,z.montaz);stPut(s);return stLog(c,`${s.name}: system zabezpieczeń – ${ZAB.ST[to]}`,'')}
  if(op==='seco'){sec.off=!sec.off;stPut(s);return stLog(c,`${s.name}: system zabezpieczeń ${sec.off?'wyłączony':'włączony'}`,'')}
  if(op==='secp'){if(!c)return info('Wybierz postać','U góry zakładki wybierz postać, która płaci.');const n=clone(c),due=z.price-sec.paid;
   if((+n.cash||0)<due&&!await ask('Za mało kasy',`${esc(c.name)} ma ${zE(n.cash)}, a do zapłaty jest ${zE(due)}. Zapłacić mimo to (kasa na minusie)?`))return;
@@ -2330,8 +2368,8 @@ async function secAct(op,s,c){const sec=s.sec;
   const sk=Object.entries(SK).flatMap(([a,l])=>l.map(x=>[a+'|'+x,`${ATTR[a]} + ${x}`]));
   const r=await form('Test budowania: '+s.name,[['html','',`<p>Zostało <b>${z.montaz-Math.min(sec.done,z.montaz)}</b> Montażu (razem ${z.montaz}). Każdy sukces to jeden Montaż i 1/2 h pracy.</p>`,'html'],
    ['p','Pula testu (dokument nie podaje umiejętności – wybierz)','Umysl|Technika','select',sk],['m','Modyfikator (ułatwienie +, utrudnienie −)','0']]);if(!r)return;
-  const[a,k]=r.p.split('|');try{const x=await rollPool(fxPool(c,a,k,Math.round(+r.m||0)));const ns=stGet(s.id),was=Math.min(ns.sec.done,z.montaz);ns.sec.done=Math.min(z.montaz,was+x.s);stPut(ns);
-   showLast(await log({who:c.name,kind:'hit',label:'Montaż systemu zabezpieczeń: '+s.name,vals:x.vals,x:x.x,s:x.s,f:x.f,rt:x.rt,note:`+${x.s} Montażu (${ns.sec.done}/${z.montaz}), praca ${String(x.s/2).replace('.',',')} h.${ns.sec.done>=z.montaz?' SYSTEM DZIAŁA.':''}`}))}catch(e){toast('Brak połączenia z serwerem.')}}}
+  const[a,k]=r.p.split('|');try{const x=await rollPool(fxPool(c,a,k,Math.round(+r.m||0)));const ns=stGet(s.id),was=Math.min(ns.sec.done,z.montaz);ns.sec.done=Math.min(z.montaz,was+x.s);if(ns.sec.done>=z.montaz)ns.sec.st='gotowy';stPut(ns);
+   showLast(await log({who:c.name,kind:'hit',label:'Montaż systemu zabezpieczeń: '+s.name,vals:x.vals,x:x.x,s:x.s,f:x.f,rt:x.rt,note:`+${x.s} Montażu (${ns.sec.done}/${z.montaz}), praca ${String(x.s/2).replace('.',',')} h.${ns.sec.done>=z.montaz?' SYSTEM ZBUDOWANY.':''}`}))}catch(e){toast('Brak połączenia z serwerem.')}}}
 const stGet=id=>clone(stashes.find(s=>s.id===id)||null);
 const stPut=s=>S.put('stash/'+s.id,s);
 const stLog=(c,label,note)=>{if(TEAM&&c&&inTeam(c))log({who:c.name,kind:'info',label,vals:[],x:0,s:0,f:0,note})};

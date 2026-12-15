@@ -34,4 +34,21 @@ assert.ok(Z.calc({ cen: 1, els: [cam(2)] }).warn.some(w => /zdalna/.test(w)), 'z
 assert.ok(Z.calc({ cen: 1, els: [cam(1)], done: 11 }).built && !Z.calc({ cen: 1, els: [cam(1)], done: 10 }).built);
 const c = Z.clean({ cen: 9, hw: 99, els: [{ k: 'cam', t: 'x', m: 5, hw: -2, f: ['szyfr', 'zle'] }] });
 assert.deepStrictEqual([c.cen, c.hw, c.els[0].t, c.els[0].m, c.els[0].hw, c.els[0].f], [0, 6, 'prz', 1, 0, ['szyfr']]);
+// tryb: w trakcie budowy / zbudowany; starsze zapisy bez trybu
+assert.strictEqual(Z.clean({ cen: 1, els: [cam(1)], done: 11 }).st, 'gotowy', 'stary zapis z pełnym Montażem – zbudowany');
+assert.strictEqual(Z.clean({ cen: 1, els: [cam(1)], done: 3 }).st, 'bud');
+z = Z.calc({ cen: 1, els: [cam(1)], done: 11, st: 'bud' });
+assert.ok(z.ready && !z.built, 'tryb ustawiony ręcznie wygrywa z Montażem');
+assert.ok(Z.calc({ cen: 1, els: [cam(1)], st: 'gotowy' }).built, 'można oznaczyć jako zbudowany bez Montażu');
+// ręczna edycja całości
+z = Z.calc({ cen: 1, els: [cam(1)], ovr: { price: 12345, montaz: 3, hw: 9, sw: '' } });
+assert.deepStrictEqual([z.price, z.priceT, z.montaz, z.montazT, z.cenHw, z.cenSw, z.hand], [12345, 300, 3, 11, 9, 0, ['price', 'montaz', 'hw']]);
+// ręczna cena i Montaż elementu, poziom spoza tabeli
+z = Z.calc({ cen: 1, els: [cam(1, 'prz', { hw: 5 })] });
+assert.ok(z.warn.some(w => /spoza tabeli/.test(w)), 'poziom spoza tabeli bez ceny – ostrzeżenie');
+z = Z.calc({ cen: 1, els: [cam(1, 'prz', { hw: 5, p: 2000, mm: 4 })] });
+assert.ok(!z.warn.some(w => /spoza tabeli/.test(w)) && z.priceT === 200 + 2000 && z.montazT === 10 + 4, 'ręczna cena i Montaż elementu');
+// własne elementy
+z = Z.calc({ cen: 1, els: [cam(1), { k: 'own', nm: 'Wieżyczka', p: 5000, mm: 6, sw: 2 }, { k: 'own', nm: 'Zamek', pt: false, p: 100 }] });
+assert.deepStrictEqual([z.pts, z.ownN, z.priceT, z.montazT], [2, 2, 2 * 200 + 100 + 5000 + 100, 10 + 1 + 6], 'własny element liczy się jako punkt (chyba że odznaczony)');
 console.log('zabezpieczenia: OK');

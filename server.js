@@ -620,7 +620,8 @@ function putStash(g, uid, mg, id, doc) {
   // stan techniczny pojazdu (obrażenia) mogą zmieniać wszyscy, którzy mają do niego dostęp
   if (!own && head.veh && doc.veh) head.veh.dmg = clampI(doc.veh.dmg, 0, head.veh.hp);
   // postęp montażu systemu zabezpieczeń (test budowania) może wpisać każdy z dostępem
-  if (!own && head.sec && doc.sec) head.sec.done = clampI(doc.sec.done, 0, 99999);
+  // (gdy Montaż się zbierze, system przechodzi w tryb „zbudowany”; tryb ręcznie zmienia tylko właściciel i MG)
+  if (!own && head.sec && doc.sec) { head.sec.done = clampI(doc.sec.done, 0, 99999); if (ZAB.calc(head.sec).ready) head.sec.st = 'gotowy'; }
   const nb = new Map(boxesIn.map(b => [String(b.id), b])), boxes = [];
   for (const ob of old.boxes || []) {
     const b = nb.get(ob.id); nb.delete(ob.id);

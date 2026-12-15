@@ -510,6 +510,13 @@ function client(cookie, q = '') {
   p2.send({ op: 'put', coll: 'stash', id: 'b1', doc: { ...p2.cache.stash.b1, sec: { ...sb, hw: 6, done: 4 } } });
   await p1.wait(() => p1.cache.stash.b1.sec.done === 4, 'postęp montażu od gracza z dostępem');
   assert.strictEqual(p1.cache.stash.b1.sec.hw, 2, 'projekt systemu zmienia tylko właściciel');
+  assert.strictEqual(p1.cache.stash.b1.sec.st, 'gotowy', 'zebrany Montaż przełącza system w tryb „zbudowany”');
+  p2.send({ op: 'put', coll: 'stash', id: 'b1', doc: { ...p2.cache.stash.b1, sec: { ...p2.cache.stash.b1.sec, st: 'bud', ovr: { price: 1 }, done: 3 } } });
+  await p1.wait(() => p1.cache.stash.b1.sec.done === 3, 'kolejny zapis gracza');
+  assert.ok(p1.cache.stash.b1.sec.st === 'gotowy' && p1.cache.stash.b1.sec.ovr.price === null, 'tryb i wartości ręczne zmienia tylko właściciel');
+  p1.send({ op: 'put', coll: 'stash', id: 'b1', doc: { ...p1.cache.stash.b1, sec: { ...p1.cache.stash.b1.sec, st: 'bud', ovr: { price: 999, montaz: 7 } } } });
+  await p2.wait(() => p2.cache.stash.b1.sec.st === 'bud', 'właściciel przełącza tryb');
+  assert.ok(p2.cache.stash.b1.sec.ovr.price === 999 && p2.cache.stash.b1.sec.ovr.montaz === 7, 'ręczna edycja właściciela');
 
   // ---- MG przygotowuje postać i oddaje ją graczowi ----
   const p1uid = Object.entries(gm.cache.members).find(([, m]) => m.login === 'gracz1')[0];

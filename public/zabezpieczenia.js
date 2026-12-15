@@ -46,25 +46,41 @@
   const MOD_TXT = { 1: 'zdalny', 2: 'przewodowy' };
 
   const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
+  // wartość ręczna: puste = liczy program
+  const opt = (v, lo, hi) => v === null || v === undefined || v === '' || !Number.isFinite(+v) ? null : int(v, lo, hi);
+  const ST = { bud: 'w trakcie budowy', gotowy: 'zbudowany' };
   // porządkuje dane systemu (to samo robi serwer)
   function clean(s) {
     s = s && typeof s === 'object' ? s : {};
     const mon = s.mon && typeof s.mon === 'object' ? s.mon : {}, cab = s.cab && typeof s.cab === 'object' ? s.cab : {};
+    // element: kamera, czujnik albo własny (own – wpisany ręcznie: nazwa, cena, Montaż, poziomy, czy jest punktem)
+    // p, mm – ręczna cena i Montaż elementu (puste = z tabeli); poziomy z ręcznej edycji mogą wyjść poza tabelę (do 20)
     const els = (Array.isArray(s.els) ? s.els : []).filter(e => e && typeof e === 'object').slice(0, 80).map(e => {
-      const k = e.k === 'sen' ? 'sen' : 'cam', T = k === 'cam' ? CAM : SEN;
-      return { id: String(e.id || '').replace(/[^\w-]/g, '').slice(0, 20) || Math.random().toString(36).slice(2, 10), k, t: T[e.t] ? e.t : Object.keys(T)[0],
-        m: +e.m === 2 ? 2 : 1, hw: int(e.hw, 0, 3), sw: int(e.sw, 0, 7), n: String(e.n ?? '').trim().slice(0, 60),
-        f: k === 'cam' && Array.isArray(e.f) ? [...new Set(e.f.filter(x => FEAT[x]))] : [] };
+      const k = ['sen', 'own'].includes(e.k) ? e.k : 'cam', T = k === 'cam' ? CAM : k === 'sen' ? SEN : null;
+      const o = { id: String(e.id || '').replace(/[^\w-]/g, '').slice(0, 20) || Math.random().toString(36).slice(2, 10), k, t: T ? (T[e.t] ? e.t : Object.keys(T)[0]) : '',
+        m: +e.m === 2 ? 2 : 1, hw: int(e.hw, 0, 20), sw: int(e.sw, 0, 20), n: String(e.n ?? '').trim().slice(0, 60),
+        f: k === 'cam' && Array.isArray(e.f) ? [...new Set(e.f.filter(x => FEAT[x]))] : [], p: opt(e.p, 0, 1e8), mm: opt(e.mm, 0, 999) };
+      if (k === 'own') { o.nm = String(e.nm ?? '').trim().slice(0, 60) || 'Element'; o.pt = e.pt === undefined ? true : !!e.pt; }
+      return o;
     });
-    return { cen: [0, 1, 2, 3].includes(+s.cen) ? +s.cen : 0, hw: int(s.hw, 0, 6), sw: int(s.sw, 0, 10), ctl: int(s.ctl, 0, 4), mem: int(s.mem, 0, 100),
+    const ov = s.ovr && typeof s.ovr === 'object' ? s.ovr : {};
+    const o = { cen: [0, 1, 2, 3].includes(+s.cen) ? +s.cen : 0, hw: int(s.hw, 0, 6), sw: int(s.sw, 0, 10), ctl: int(s.ctl, 0, 4), mem: int(s.mem, 0, 100),
       mon: { g: int(mon.g, 0, 20), d9: int(mon.d9, 0, 20), d12: int(mon.d12, 0, 20), s: int(mon.s, 0, 20) },
       cab: { pw: int(cab.pw, 0, 500), opt: int(cab.opt, 0, 500), hyb: int(cab.hyb, 0, 500) },
-      els, done: int(s.done, 0, 99999), paid: int(s.paid, 0, 1e9), off: !!s.off };
+      els, done: int(s.done, 0, 99999), paid: int(s.paid, 0, 1e9), off: !!s.off,
+      // ręczna edycja całości: cena, Montaż, poziomy zabezpieczeń centralki (puste = wyliczone)
+      ovr: { price: opt(ov.price, 0, 1e9), montaz: opt(ov.montaz, 0, 99999), hw: opt(ov.hw, 0, 20), sw: opt(ov.sw, 0, 20) } };
+    // tryb: w trakcie budowy albo zbudowany (starsze zapisy bez trybu: zbudowany, gdy Montaż się zebrał)
+    o.st = ST[s.st] ? s.st : 'bud';
+    if (!ST[s.st]) { const m = calcRaw(o).montaz; if (m > 0 && o.done >= m) o.st = 'gotowy'; }
+    return o;
   }
   // ceny, Montaż i ostrzeżenia
-  function calc(s0) {
-    const s = clean(s0), c = CEN[s.cen], ctl = CTL[s.ctl], rows = [], warn = [];
-    const ptsZ = s.els.filter(e => e.m === 1).length, ptsP = s.els.length - ptsZ, pts = s.els.length;
+  function calc(s0) { return calcRaw(clean(s0)); }
+  function calcRaw(s) {
+    const c = CEN[s.cen], ctl = CTL[s.ctl], rows = [], warn = [], ov = s.ovr || {};
+    const P = s.els.filter(e => e.k !== 'own' || e.pt);
+    const ptsZ = P.filter(e => e.m === 1).length, ptsP = P.length - ptsZ, pts = P.length;
     let cenBase = 0;
     if (c) {
       const rz = c.z ?? c.p, rp = c.p ?? c.z;
@@ -80,18 +96,23 @@
     const memU = s.mem * MEM.per;
     if (pts && memU < pts) warn.push(`Pamięci ${memU} MEM – potrzeba 1 MEM na punkt (${pts}), żeby trzymać dane z każdego punktu przez 24 h.`);
     for (const [k, M] of Object.entries(MON)) if (s.mon[k]) rows.push({ n: `${M.n} ×${s.mon[k]}`, price: s.mon[k] * M.price, m: s.mon[k] * M.m });
-    const camN = s.els.filter(e => e.k === 'cam').length, split = s.mon.d9 * 9 + s.mon.d12 * 12;
+    const camN = s.els.filter(e => e.k === 'cam').length, senN = s.els.filter(e => e.k === 'sen').length, split = s.mon.d9 * 9 + s.mon.d12 * 12;
     if (split && camN > split) warn.push(`Monitory dzielone pokażą ${split} kamer, a kamer jest ${camN}.`);
     for (const e of s.els) {
+      const lv = `${e.hw ? ` +${e.hw} zab. sprz.` : ''}${e.sw ? ` +${e.sw} zab. sys.` : ''}`;
+      if (e.k === 'own') { rows.push({ n: `${e.nm} (${MOD_TXT[e.m]}${e.pt ? ', punkt' : ''})${e.n ? ' – ' + e.n : ''}${lv}`, price: e.p ?? 0, m: e.mm ?? 0, el: e.id, hand: 1 }); continue; }
       const T = (e.k === 'cam' ? CAM : SEN)[e.t];
-      rows.push({ n: `${T.n} Mod${e.m} (${MOD_TXT[e.m]})${e.n ? ' – ' + e.n : ''}${e.hw ? ` +${e.hw} zab. sprz.` : ''}${e.sw ? ` +${e.sw} zab. sys.` : ''}`, price: T[e.m] + EL_HW[e.hw] + EL_SW[e.sw], m: 1, el: e.id });
+      if (e.p === null && (e.hw > 3 || e.sw > 7)) warn.push(`${T.n}${e.n ? ' – ' + e.n : ''}: poziom zabezpieczeń spoza tabeli – wpisz cenę ręcznie.`);
+      rows.push({ n: `${T.n} Mod${e.m} (${MOD_TXT[e.m]})${e.n ? ' – ' + e.n : ''}${lv}`, price: e.p ?? T[e.m] + EL_HW[Math.min(3, e.hw)] + EL_SW[Math.min(7, e.sw)], m: e.mm ?? 1, el: e.id, hand: e.p !== null || e.mm !== null ? 1 : 0 });
     }
     for (const [k, C] of Object.entries(CAB)) if (s.cab[k]) rows.push({ n: `${C.n} ×${s.cab[k]} pkt`, price: s.cab[k] * C.price, m: 0 });
-    const price = rows.reduce((n, r) => n + r.price, 0), montaz = rows.reduce((n, r) => n + r.m, 0);
-    return { s, rows, warn, pts, ptsZ, ptsP, camN, senN: pts - camN, memU, price, montaz, hours: montaz / 2,
-      cenHw: c ? s.hw + ctl.hw : 0, cenSw: c ? s.sw + ctl.sw : 0, built: montaz > 0 && s.done >= montaz };
+    const priceT = rows.reduce((n, r) => n + r.price, 0), montazT = rows.reduce((n, r) => n + r.m, 0);
+    const price = ov.price ?? priceT, montaz = ov.montaz ?? montazT, hwT = c ? s.hw + ctl.hw : 0, swT = c ? s.sw + ctl.sw : 0;
+    return { s, rows, warn, pts, ptsZ, ptsP, camN, senN, ownN: s.els.length - camN - senN, memU, price, montaz, hours: montaz / 2, priceT, montazT, hwT, swT,
+      cenHw: ov.hw ?? hwT, cenSw: ov.sw ?? swT, hand: ['price', 'montaz', 'hw', 'sw'].filter(k => ov[k] !== null && ov[k] !== undefined),
+      ready: montaz > 0 && s.done >= montaz, built: s.st === 'gotowy', st: s.st };
   }
-  const api = { CEN, CEN_HW, CEN_SW, CTL, MEM, MON, CAM, SEN, EL_HW, EL_SW, FEAT, CAB, MOD_TXT, clean, calc };
+  const api = { ST, CEN, CEN_HW, CEN_SW, CTL, MEM, MON, CAM, SEN, EL_HW, EL_SW, FEAT, CAB, MOD_TXT, clean, calc };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.ZAB = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

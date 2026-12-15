@@ -100,6 +100,270 @@
    "desc": "Zwykła siekierka.\nParametry: 150e$ / ROF - / DAM 3 / CRIT 3 / PANC +1 / ZAS - / MAG - / REL 5 / WYB - / WAGA 1"
   },
   {
+   "n": "AWC Amphibian S",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 450,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 4,
+    "r": 2,
+    "rof": 2,
+    "mag": 10,
+    "am": 2,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .22LR, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 450e$ / .22LR / ROF 2 / DAM 1 / CRIT 4 / PANC +2 / ZAS 2 / MAG 10 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Beretta 21A",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 150,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 4,
+    "r": 1,
+    "rof": 2,
+    "mag": 7,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .22LR, waga 1/4",
+   "desc": "Standardowy pistolet.\nParametry: 150e$ / .22LR / ROF 2 / DAM 1 / CRIT 4 / PANC +1 / ZAS 1 / MAG 7 / REL 5 / WYB - / WAGA 1/4"
+  },
+  {
+   "n": "Beretta 92",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 200,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 2,
+    "mag": 15,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 200e$ / 9x19 / ROF 2 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 15 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Beretta 93R",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 400,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 3,
+    "mag": 15,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9mm, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 400e$ / 9mm / ROF 3 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 15 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Bren Ten",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 10,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 10x25, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / 10x25 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 10 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Colt Delta Elite",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 8,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 10x25, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / 10x25 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 8 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Colt Detective Spec.",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 150,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 6,
+    "am": 2,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .38, waga 1/2",
+   "desc": "Standardowy rewolwer.\nParametry: 150e$ / .38 / ROF 2 / DAM 1 / CRIT 3 / PANC +2 / ZAS 2 / MAG 6 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Colt M1911A1",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 200,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 7,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .45, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 200e$ / .45 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 7 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Colt Python",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 3,
+    "rof": 2,
+    "mag": 6,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .357, waga 1/2",
+   "desc": "Standardowy rewolwer.\nParametry: 250e$ / .357 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 3 / MAG 6 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Desert Eagle",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 300,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 3,
+    "rof": 2,
+    "mag": 9,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .357, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 300e$ / .357 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 3 / MAG 9 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Desert Eagle .44",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 350,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 2,
+    "r": 3,
+    "rof": 2,
+    "mag": 8,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .44, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 350e$ / .44 / ROF 2 / DAM 2 / CRIT 2 / PANC +1 / ZAS 3 / MAG 8 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Desert Eagle .50",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 350,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 2,
+    "r": 3,
+    "rof": 2,
+    "mag": 7,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .50, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 350e$ / .50 / ROF 2 / DAM 2 / CRIT 2 / PANC +1 / ZAS 3 / MAG 7 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
    "n": "Glock 17",
    "cat": "Broń",
    "fam": "Pistolety",
@@ -118,8 +382,518 @@
     "rel": 5,
     "wt": 0
    },
-   "eff": "kaliber 9mm, waga 1/2",
-   "desc": "Standardowy pistolet.\nParametry: 250e$ / 9mm / ROF 2 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 17 / REL 5 / WYB - / WAGA 1/2"
+   "eff": "kaliber 9x19, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / 9x19 / ROF 2 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 17 / REL 5 / WYB - / WAGA 1/2",
+   "old": {
+    "price": 250,
+    "desc": "Standardowy pistolet.\nParametry: 250e$ / 9mm / ROF 2 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 17 / REL 5 / WYB - / WAGA 1/2"
+   }
+  },
+  {
+   "n": "Glock 18",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 500,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 5,
+    "mag": 33,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 500e$ / 9x19 / ROF 5 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 33 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Glock 20",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 15,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 10x25, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / 10x25 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 15 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Glock 21",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 13,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .45, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / .45 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 13 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Glock 22",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 15,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .40, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / .40 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 15 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "HK P7M13",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 200,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 2,
+    "mag": 13,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 200e$ / 9x19 / ROF 2 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 13 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "HK USP9",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 2,
+    "mag": 15,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / 9x19 / ROF 2 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 15 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "HK USP40",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 13,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .40, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / .40 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 13 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "HK USP45",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 2,
+    "mag": 12,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .45, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / .45 / ROF 2 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 12 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "HK VP70M",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 400,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 3,
+    "mag": 18,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 400e$ / 9x19 / ROF 3 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 18 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "LAR Grizzly Mk IV .44",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 2,
+    "r": 3,
+    "rof": 2,
+    "mag": 7,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .44, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / .44 / ROF 2 / DAM 2 / CRIT 2 / PANC +1 / ZAS 3 / MAG 7 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "LAR Grizzly Mk IV .50",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 2,
+    "r": 3,
+    "rof": 2,
+    "mag": 7,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .50, waga 1/2",
+   "desc": "Standardowy pistolet.\nParametry: 250e$ / .50 / ROF 2 / DAM 2 / CRIT 2 / PANC +1 / ZAS 3 / MAG 7 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Ruger Blackhawk",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 250,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 3,
+    "rof": 1,
+    "mag": 6,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .357, waga 1/2",
+   "desc": "Standardowy rewolwer.\nParametry: 250e$ / .357 / ROF 1 / DAM 2 / CRIT 3 / PANC +1 / ZAS 3 / MAG 6 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "Ruger S. Blackhawk",
+   "cat": "Broń",
+   "fam": "Pistolety",
+   "kind": "weapon",
+   "price": 300,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 2,
+    "r": 3,
+    "rof": 1,
+    "mag": 6,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .44, waga 1/2",
+   "desc": "Standardowy rewolwer.\nParametry: 300e$ / .44 / ROF 1 / DAM 2 / CRIT 2 / PANC +1 / ZAS 3 / MAG 6 / REL 5 / WYB - / WAGA 1/2"
+  },
+  {
+   "n": "OTs-02-1",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 1000,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 2,
+    "rof": 6,
+    "mag": 30,
+    "am": 2,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x18, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 1.000e$ / 9x18 / ROF 6 / DAM 1 / CRIT 3 / PANC +2 / ZAS 2 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "PP-19 Bizon",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 700,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 3,
+    "r": 3,
+    "rof": 5,
+    "mag": 25,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x18, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 700e$ / 9x18 / ROF 5 / DAM 1 / CRIT 3 / PANC +1 / ZAS 3 / MAG 25 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "Steyr AUG PARA",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 700,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 5,
+    "mag": 30,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 700e$ / 9x19 / ROF 5 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "HK MP5",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 700,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 3,
+    "rof": 5,
+    "mag": 30,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 700e$ / 9x19 / ROF 5 / DAM 1 / CRIT 2 / PANC +1 / ZAS 3 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "HK MP5/10",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 800,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 3,
+    "rof": 4,
+    "mag": 30,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 10x25, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 800e$ / 10x25 / ROF 4 / DAM 2 / CRIT 3 / PANC +1 / ZAS 3 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "HK MP5/40",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 800,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 3,
+    "rof": 4,
+    "mag": 30,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .40, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 800e$ / .40 / ROF 4 / DAM 2 / CRIT 3 / PANC +1 / ZAS 3 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "Ingram M10",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 800,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 2,
+    "rof": 4,
+    "mag": 30,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .45, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 800e$ / .45 / ROF 4 / DAM 2 / CRIT 3 / PANC +1 / ZAS 2 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "Walther MPK",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 550,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 2,
+    "rof": 5,
+    "mag": 25,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 550e$ / 9x19 / ROF 5 / DAM 1 / CRIT 2 / PANC +1 / ZAS 2 / MAG 25 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "IMI Uzi",
+   "cat": "Broń",
+   "fam": "Pistolety maszynowe",
+   "kind": "weapon",
+   "price": 700,
+   "w": {
+    "k": "gun",
+    "d": 1,
+    "c": 2,
+    "r": 3,
+    "rof": 4,
+    "mag": 25,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 9x19, waga 1",
+   "desc": "Standardowy pistolet maszynowy.\nParametry: 700e$ / 9x19 / ROF 4 / DAM 1 / CRIT 2 / PANC +1 / ZAS 3 / MAG 25 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "Shotgun – obrzyn",
+   "cat": "Broń",
+   "fam": "Strzelby",
+   "kind": "weapon",
+   "price": 100,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 4,
+    "r": 1,
+    "rof": 1,
+    "mag": 5,
+    "am": 1,
+    "light": 0,
+    "sg": 0,
+    "rel": 3,
+    "wt": 0
+   },
+   "eff": "kaliber 12GA, waga 1/2",
+   "desc": "Skrócona strzelba przeładowywana suwadłem umieszczonym pod lufą.\nParametry: 100e$ / 12GA / ROF 1 / DAM 3 / CRIT 4 / PANC +1 / ZAS 1 / MAG 5 / REL 3 / WYB - / WAGA 1/2"
   },
   {
    "n": "Shotgun – pompka",
@@ -144,11 +918,143 @@
    "desc": "Standardowa strzelba przeładowywana suwadłem umieszczonym pod lufą.\nParametry: 200e$ / 12GA / ROF 1 / DAM 3 / CRIT 4 / PANC +1 / ZAS 2 / MAG 5 / REL 4 / WYB - / WAGA 1"
   },
   {
-   "n": "M4A1",
+   "n": "AKS-74",
    "cat": "Broń",
    "fam": "Karabinki szturmowe",
    "kind": "weapon",
-   "price": 1750,
+   "price": 1600,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 6,
+    "rof": 5,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.45x39, waga 1",
+   "desc": "Standardowy karabinek szturmowy.\nParametry: 1.600e$ / 5.45x39 / ROF 5 / DAM 2 / CRIT 3 / PANC 0 / ZAS 6 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "AK-103",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1400,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 5,
+    "rof": 4,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 7.62x39, waga 1",
+   "desc": "Standardowy karabinek szturmowy.\nParametry: 1.400e$ / 7.62x39 / ROF 4 / DAM 2 / CRIT 3 / PANC 0 / ZAS 5 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "Baretta AR70/90",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1600,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 6,
+    "rof": 5,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56x45, waga 1",
+   "desc": "Standardowy karabinek szturmowy.\nParametry: 1.600e$ / 5.56x45 / ROF 5 / DAM 2 / CRIT 3 / PANC 0 / ZAS 6 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "HK G36",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 2000,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 6,
+    "rof": 5,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56x45, waga 1",
+   "desc": "Standardowy karabinek szturmowy.\nParametry: 2.000e$ / 5.56x45 / ROF 5 / DAM 2 / CRIT 3 / PANC 0 / ZAS 6 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "IMI Galil AR",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1600,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 6,
+    "rof": 5,
+    "mag": 35,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56x45, waga 1",
+   "desc": "Standardowy karabinek szturmowy.\nParametry: 1.600e$ / 5.56x45 / ROF 5 / DAM 2 / CRIT 3 / PANC 0 / ZAS 6 / MAG 35 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "L85A1",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1400,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 6,
+    "rof": 5,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56x45, waga 1",
+   "desc": "Standardowy karabinek szturmowy.\nParametry: 1.400e$ / 5.56x45 / ROF 5 / DAM 2 / CRIT 3 / PANC 0 / ZAS 6 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "M16A1",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1600,
    "w": {
     "k": "gun",
     "d": 2,
@@ -162,8 +1068,56 @@
     "rel": 5,
     "wt": 0
    },
-   "eff": "kaliber 5.56, waga 3/4",
-   "desc": "Najpowszechniejszy na ulicy karabinek szturmowy zaliczany do klasy subkarabinków wywodzący się od prehistorycznego M16 i AR15.\nParametry: 1.750e$ / 5.56 / ROF 6 / DAM 2 / CRIT 3 / PANC 0 / ZAS 5 / MAG 30 / REL 5 / WYB - / WAGA 3/4"
+   "eff": "kaliber 5.56x45, waga 1",
+   "desc": "Standardowy karabinek szturmowy.\nParametry: 1.600e$ / 5.56x45 / ROF 6 / DAM 2 / CRIT 3 / PANC 0 / ZAS 5 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "M16A2",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1600,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 6,
+    "rof": 3,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56x45, waga 1",
+   "desc": "Standardowy karabinek szturmowy.\nParametry: 1.600e$ / 5.56x45 / ROF 3 / DAM 2 / CRIT 3 / PANC 0 / ZAS 6 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "M4A1",
+   "cat": "Broń",
+   "fam": "Karabinki szturmowe",
+   "kind": "weapon",
+   "price": 1500,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 5,
+    "rof": 6,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56x45, waga 3/4",
+   "desc": "Najpowszechniejszy na ulicy karabinek szturmowy zaliczany do klasy subkarabinków wywodzący się od prehistorycznego M16 i AR15.\nParametry: 1.500e$ / 5.56x45 / ROF 6 / DAM 2 / CRIT 3 / PANC 0 / ZAS 5 / MAG 30 / REL 5 / WYB - / WAGA 3/4",
+   "old": {
+    "price": 1750,
+    "desc": "Najpowszechniejszy na ulicy karabinek szturmowy zaliczany do klasy subkarabinków wywodzący się od prehistorycznego M16 i AR15.\nParametry: 1.750e$ / 5.56 / ROF 6 / DAM 2 / CRIT 3 / PANC 0 / ZAS 5 / MAG 30 / REL 5 / WYB - / WAGA 3/4"
+   }
   },
   {
    "n": "Militech Tactical",
@@ -184,8 +1138,100 @@
     "rel": 5,
     "wt": 0
    },
-   "eff": "kaliber 5.56, waga 3/4",
-   "desc": "Standardowy karabinek szturmowy będący na wyposażeniu sił zbrojnych i ochrony Militechu.\nParametry: 1.950e$ / 5.56 / ROF 8 / DAM 2 / CRIT 3 / PANC 0 / ZAS 4 / MAG 30 / REL 5 / WYB - / WAGA 3/4"
+   "eff": "kaliber 5.56x45, waga 3/4",
+   "desc": "Standardowy karabinek szturmowy będący na wyposażeniu sił zbrojnych i ochrony Militechu.\nParametry: 1.950e$ / 5.56x45 / ROF 8 / DAM 2 / CRIT 3 / PANC 0 / ZAS 4 / MAG 30 / REL 5 / WYB - / WAGA 3/4",
+   "old": {
+    "price": 1950,
+    "desc": "Standardowy karabinek szturmowy będący na wyposażeniu sił zbrojnych i ochrony Militechu.\nParametry: 1.950e$ / 5.56 / ROF 8 / DAM 2 / CRIT 3 / PANC 0 / ZAS 4 / MAG 30 / REL 5 / WYB - / WAGA 3/4"
+   }
+  },
+  {
+   "n": "AK-104",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 1400,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 4,
+    "rof": 4,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 7.62x39, waga 1",
+   "desc": "Standardowy karabin.\nParametry: 1.400e$ / 7.62x39 / ROF 4 / DAM 2 / CRIT 3 / PANC 0 / ZAS 4 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "AK-105",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 1400,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 4,
+    "rof": 4,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.45x39, waga 1",
+   "desc": "Standardowy karabin.\nParametry: 1.400e$ / 5.45x39 / ROF 4 / DAM 2 / CRIT 3 / PANC 0 / ZAS 4 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "Baretta SPC70/90",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 1400,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 4,
+    "rof": 5,
+    "mag": 30,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56x45, waga 1",
+   "desc": "Standardowy karabin.\nParametry: 1.400e$ / 5.56x45 / ROF 5 / DAM 2 / CRIT 3 / PANC 0 / ZAS 4 / MAG 30 / REL 5 / WYB - / WAGA 1"
+  },
+  {
+   "n": "FN FAL",
+   "cat": "Broń",
+   "fam": "Karabiny",
+   "kind": "weapon",
+   "price": 2000,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 4,
+    "r": 8,
+    "rof": 4,
+    "mag": 20,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 7.62x51, waga 2",
+   "desc": "Ciężki karabin bojowy, rzadko spotykany, zasilany pełnym nabojem karabinowym w starym dobrym stylu. Opracowany dla sił specjalnych.\nParametry: 2.000e$ / 7.62x51 / ROF 4 / DAM 3 / CRIT 4 / PANC 0 / ZAS 8 / MAG 20 / REL 5 / WYB - / WAGA 2"
   },
   {
    "n": "FN SCAR",
@@ -206,8 +1252,12 @@
     "rel": 5,
     "wt": 0
    },
-   "eff": "kaliber 7.62, waga 1",
-   "desc": "Ciężki karabin bojowy, rzadko spotykany, zasilany pełnym nabojem karabinowym w starym dobrym stylu. Opracowany dla sił specjalnych.\nParametry: 3.200e$ / 7.62 / ROF 4 / DAM 3 / CRIT 4 / PANC 0 / ZAS 8 / MAG 20 / REL 5 / WYB - / WAGA 1"
+   "eff": "kaliber 7.62x51, waga 2",
+   "desc": "Ciężki karabin bojowy, rzadko spotykany, zasilany pełnym nabojem karabinowym w starym dobrym stylu. Opracowany dla sił specjalnych.\nParametry: 3.200e$ / 7.62x51 / ROF 4 / DAM 3 / CRIT 4 / PANC 0 / ZAS 8 / MAG 20 / REL 5 / WYB - / WAGA 2",
+   "old": {
+    "price": 3200,
+    "desc": "Ciężki karabin bojowy, rzadko spotykany, zasilany pełnym nabojem karabinowym w starym dobrym stylu. Opracowany dla sił specjalnych.\nParametry: 3.200e$ / 7.62 / ROF 4 / DAM 3 / CRIT 4 / PANC 0 / ZAS 8 / MAG 20 / REL 5 / WYB - / WAGA 1"
+   }
   },
   {
    "n": "M203",
@@ -230,6 +1280,160 @@
    },
    "eff": "kaliber 40mm, WYB D, waga 1/2",
    "desc": "Montowany pod lufą karabinu lub karabinku granatnik.\nParametry: 1.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1/2"
+  },
+  {
+   "n": "C3A1",
+   "cat": "Broń",
+   "fam": "Karabiny wyborowe / snajperskie",
+   "kind": "weapon",
+   "price": 2600,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 12,
+    "rof": 1,
+    "mag": 6,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 7.62x51, waga 2",
+   "desc": "Karabin snajperski.\nParametry: 2.600e$ / 7.62x51 / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 12 / MAG 6 / REL 5 / WYB - / WAGA 2"
+  },
+  {
+   "n": "HK G3A3ZF",
+   "cat": "Broń",
+   "fam": "Karabiny wyborowe / snajperskie",
+   "kind": "weapon",
+   "price": 2800,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 8,
+    "rof": 4,
+    "mag": 10,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 7.62x51, waga 2",
+   "desc": "Karabin snajperski.\nParametry: 2.800e$ / 7.62x51 / ROF 4 / DAM 3 / CRIT 3 / PANC 0 / ZAS 8 / MAG 10 / REL 5 / WYB - / WAGA 2"
+  },
+  {
+   "n": "HK PSG-1",
+   "cat": "Broń",
+   "fam": "Karabiny wyborowe / snajperskie",
+   "kind": "weapon",
+   "price": 4000,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 12,
+    "rof": 2,
+    "mag": 10,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 7.62x51, waga 2",
+   "desc": "Karabin snajperski.\nParametry: 4.000e$ / 7.62x51 / ROF 2 / DAM 3 / CRIT 3 / PANC 0 / ZAS 12 / MAG 10 / REL 5 / WYB - / WAGA 2"
+  },
+  {
+   "n": "Barret M95",
+   "cat": "Broń",
+   "fam": "Karabiny wyborowe / snajperskie",
+   "kind": "weapon",
+   "price": 4800,
+   "w": {
+    "k": "gun",
+    "d": 4,
+    "c": 3,
+    "r": 20,
+    "rof": 1,
+    "mag": 5,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber .50M2, waga 4",
+   "desc": "Ciężki karabin snajperski.\nParametry: 4.800e$ / .50M2 / ROF 1 / DAM 4 / CRIT 3 / PANC 0 / ZAS 20 / MAG 5 / REL 5 / WYB - / WAGA 4"
+  },
+  {
+   "n": "Arasaka Sniper Mk1",
+   "cat": "Broń",
+   "fam": "Karabiny wyborowe / snajperskie",
+   "kind": "weapon",
+   "price": 18000,
+   "w": {
+    "k": "gun",
+    "d": 5,
+    "c": 3,
+    "r": 25,
+    "rof": 2,
+    "mag": 5,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 20mm, waga 7",
+   "desc": "Ciężki karabin snajperski.\nParametry: 18.000e$ / 20mm / ROF 2 / DAM 5 / CRIT 3 / PANC 0 / ZAS 25 / MAG 5 / REL 5 / WYB - / WAGA 7"
+  },
+  {
+   "n": "Arasaka Sniper Mk2",
+   "cat": "Broń",
+   "fam": "Karabiny wyborowe / snajperskie",
+   "kind": "weapon",
+   "price": 25000,
+   "w": {
+    "k": "gun",
+    "d": 5,
+    "c": 3,
+    "r": 30,
+    "rof": 1,
+    "mag": 5,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 25mm, waga 9",
+   "desc": "Ciężki karabin snajperski.\nParametry: 25.000e$ / 25mm / ROF 1 / DAM 5 / CRIT 3 / PANC 0 / ZAS 30 / MAG 5 / REL 5 / WYB - / WAGA 9"
+  },
+  {
+   "n": "Arasaka Sniper Mk3",
+   "cat": "Broń",
+   "fam": "Karabiny wyborowe / snajperskie",
+   "kind": "weapon",
+   "price": 35000,
+   "w": {
+    "k": "gun",
+    "d": 6,
+    "c": 3,
+    "r": 35,
+    "rof": 1,
+    "mag": 5,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 30mm, waga 12",
+   "desc": "Ciężki karabin snajperski.\nParametry: 35.000e$ / 30mm / ROF 1 / DAM 6 / CRIT 3 / PANC 0 / ZAS 35 / MAG 5 / REL 5 / WYB - / WAGA 12"
   },
   {
    "n": "M320",
@@ -256,6 +1460,24 @@
     "price": 3500,
     "desc": "Montowany pod lufą karabinu lub karabinku granatnik.\nParametry: 3.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1"
    }
+  },
+  {
+   "n": "Modyfikacja smart",
+   "cat": "Broń",
+   "fam": "Dodatki do broni palnej",
+   "kind": "item",
+   "price": 500,
+   "eff": "wymaga złącza interfejsu; 1.200e$ dla broni snajperskiej",
+   "desc": "Współpracujący z celownikiem cyberoka czujnik. Wymaga złącza interfeceu. Koszt 500e$, 1.200e$ dla broni snajperskiej."
+  },
+  {
+   "n": "Modyfikacja smart (broń snajperska)",
+   "cat": "Broń",
+   "fam": "Dodatki do broni palnej",
+   "kind": "item",
+   "price": 1200,
+   "eff": "wymaga złącza interfejsu",
+   "desc": "Współpracujący z celownikiem cyberoka czujnik. Wymaga złącza interfeceu. Koszt 500e$, 1.200e$ dla broni snajperskiej."
   },
   {
    "n": "Centralka – Mod1",

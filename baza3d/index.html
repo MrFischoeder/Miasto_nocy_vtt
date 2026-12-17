@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baza 3D – Miasto Nocy</title>
+<meta name="claude:search" content="Trójwymiarowy edytor bazy drużyny w klimacie cyberpunk: z klocków stawia się bryłę budynku, piętra, pomieszczenia, drzwi, bramy, okna, schody, windy, sejfy, szafy na broń i zabezpieczenia. Każdy pokój i przedmiot można przypisać do bohatera. Ciemna, neonowa scena 3D z obracaniem kamery, widokiem z góry i spisem pomieszczeń.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07070d;--pan:#10101a;--pan2:#171726;--ink:#e8e8f4;--mut:#8b8ba6;--line:#2a2a40;--acc:#ff2e63;--cy:#2ee6ff;--ok:#c8ff3a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:'Chakra Petch',sans-serif;margin:0;line-height:1.1}
+h1{font-size:20px;color:var(--acc)}
+h3{font-size:15px;margin:14px 0 6px;color:var(--cy)}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);height:100%}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--pan);border-bottom:1px solid var(--line)}
+header .f1{flex:1}
+#view{position:relative;overflow:hidden;touch-action:none}
+#view canvas{display:block}
+#lbl{position:absolute;inset:0;pointer-events:none}
+#hud{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#hint{position:absolute;left:10px;bottom:10px;right:10px;color:var(--mut);font-size:13px;pointer-events:none;text-shadow:0 1px 2px #000}
+aside{background:var(--pan);border-left:1px solid var(--line);overflow-y:auto;padding:4px 12px 40px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:6px}
+button{padding:6px 10px;cursor:pointer;min-height:34px}
+button:hover{border-color:var(--cy)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri{background:var(--cy);border-color:var(--cy);color:#001}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+input,select{padding:5px 7px;min-height:34px;width:100%}
+input[type=color]{padding:2px;width:44px}
+input[type=checkbox]{width:auto;min-height:0}
+label{display:block;font-size:13px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tools button{flex:1 1 auto}
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.kinds button{text-align:left;font-size:13px;display:flex;gap:6px;align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
+.list div{display:flex;gap:6px;align-items:center;padding:5px 6px;border-radius:5px;cursor:pointer;font-size:13px}
+.list div:hover,.list div.on{background:var(--pan2)}
+.list .mut,.mut{color:var(--mut)}
+.fl{font-family:'Chakra Petch';font-weight:700;color:var(--ok);font-size:13px;margin-top:8px}
+.tag{font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid currentColor;white-space:nowrap}
+.card{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+.lab{font:600 12px Inter;padding:2px 7px;border-radius:4px;background:#0009;border:1px solid;white-space:nowrap;text-align:center;line-height:1.25}
+.lab small{display:block;font-weight:400;opacity:.85}
+.ilab{font:11px Inter;padding:1px 5px;border-radius:3px;background:#000b;color:#fff;white-space:nowrap}
+textarea{width:100%;min-height:90px;font-size:12px}
+dialog{background:var(--pan);color:var(--ink);border:1px solid var(--acc);border-radius:10px;max-width:min(560px,94vw)}
+dialog::backdrop{background:#000a}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+@media (pointer:coarse){button,input,select{min-height:44px}}
+@media (max-width:760px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,42vh)}
+ aside{border-left:0;border-top:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>Baza 3D</h1>
+  <select id="baseSel" title="Wybierz bazę" style="width:auto;max-width:220px"></select>
+  <button id="bNew" title="Nowa, pusta baza">+ nowa</button>
+  <span class="f1"></span>
+  <button id="bUndo" title="Cofnij (Ctrl+Z)">↶</button><button id="bRedo" title="Ponów (Ctrl+Y)">↷</button>
+  <button id="bTop" title="Widok z góry na bieżące piętro">z góry</button><button id="b3d" title="Widok ukośny 3D">3D</button>
+ </header>
+ <div id="view"><div id="load">Wczytywanie silnika 3D…</div><div id="lbl"></div>
+  <div id="hud">
+   <button id="fUp" title="Piętro wyżej (PageUp)">▲</button>
+   <button id="fName" style="font-family:'Chakra Petch';font-weight:700" title="Bieżące piętro"></button>
+   <button id="fDn" title="Piętro niżej (PageDown)">▼</button>
+  </div>
+  <div id="hint"></div>
+ </div>
+ <aside>
+  <h3>Narzędzie</h3>
+  <div class="row tools" id="tools"></div>
+  <div id="toolOpt"></div>
+  <h3>Piętra i widok</h3>
+  <div class="grid2">
+   <label>Pokazuj<select id="vMode"><option value="upto">do bieżącego piętra</option><option value="one">tylko bieżące piętro</option><option value="all">wszystkie piętra</option></select></label>
+   <label>Ściany bieżącego piętra<select id="wMode"><option value="full">pełne</option><option value="low">niskie (lepiej widać wnętrze)</option></select></label>
+  </div>
+  <div class="row" style="margin-top:6px"><button id="fAddUp">+ piętro nad</button><button id="fAddDn">+ piętro pod</button><button id="fRen">nazwa piętra</button><button id="fDel">usuń piętro</button></div>
+  <label style="margin-top:6px"><input type="checkbox" id="ownCol"> koloruj pomieszczenia według właściciela</label>
+  <label><input type="checkbox" id="iLab"> podpisy przy przedmiotach</label>
+  <div id="sel"></div>
+  <h3>Właściciele</h3>
+  <div id="owners"></div>
+  <div class="row" style="margin-top:6px"><input id="oName" placeholder="imię bohatera" style="flex:1"><input type="color" id="oCol" value="#ffb020"><button id="oAdd">dodaj</button></div>
+  <h3>Spis bazy</h3>
+  <input id="q" placeholder="szukaj: sejf, broń, Vex…">
+  <div class="list" id="list"></div>
+  <h3>Baza</h3>
+  <div class="row"><button id="bRen">zmień nazwę</button><button id="bDup">kopia</button><button id="bDel">usuń bazę</button></div>
+  <div class="row" style="margin-top:6px"><button id="bCopy">kopiuj JSON</button><button id="bDown">pobierz plik</button><button id="bImp">wczytaj…</button></div>
+  <p class="mut" style="font-size:12px">Bazy zapisują się same w tej przeglądarce. Żeby przenieść bazę do kogoś, skopiuj JSON albo pobierz plik i wczytaj go u niego.</p>
+ </aside>
+</div>
+<dialog id="dlg"><form method="dialog" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button value="no">Anuluj</button><button value="ok" class="pri">OK</button></div></form></dialog>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rid = () => Math.random().toString(36).slice(2, 10);
+const clone = o => JSON.parse(JSON.stringify(o));
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); };
+
+/* ---------- katalog klocków ---------- */
+// typy pomieszczeń
+const RT = { kw: ['Kwatera', '#5b6bff'], gar: ['Garaż', '#ffb020'], mag: ['Magazyn', '#a08a62'], zbr: ['Zbrojownia', '#ff2e63'], war: ['Warsztat', '#d08a3a'],
+  ser: ['Serwerownia', '#2e9bff'], amb: ['Ambulatorium', '#d8ecff'], odp: ['Sala odpraw', '#a070ff'], kor: ['Korytarz', '#6a7380'], kuch: ['Kuchnia', '#7ac070'],
+  laz: ['Łazienka', '#5ac8c8'], och: ['Ochrona', '#ff5a36'], sch: ['Schron', '#8a9aa8'], inne: ['Inne', '#9aa0aa'] };
+// przedmioty: w – szerokość, d – głębokość, h – wysokość (m); wall – osadzone w ścianie; y – wysokość montażu
+const K = {
+  door: { n: 'Drzwi', g: 'Wejścia', w: 1, h: 2.1, wall: 1, c: '#2ee6ff', y: 0 },
+  adoor: { n: 'Drzwi pancerne', g: 'Wejścia', w: 1.2, h: 2.2, wall: 1, c: '#ff2e63', y: 0 },
+  gdoor: { n: 'Brama garażowa', g: 'Wejścia', w: 3, h: 2.6, wall: 1, c: '#ffb020', y: 0 },
+  hatch: { n: 'Właz', g: 'Wejścia', w: 1, d: 1, h: .1, c: '#ffb020' },
+  win: { n: 'Okno', g: 'Wejścia', w: 1.2, h: 1.1, wall: 1, c: '#9fe8ff', y: 1 },
+  stairs: { n: 'Schody', g: 'Komunikacja', w: 1, d: 3, c: '#c0c8d0', stairs: 1 },
+  lift: { n: 'Winda', g: 'Komunikacja', w: 2, d: 2, c: '#7ccfff', lift: 1 },
+  cam: { n: 'Kamera', g: 'Zabezpieczenia', w: .3, h: .3, wall: 1, c: '#ff2e63', y: 2.4 },
+  sensor: { n: 'Czujnik', g: 'Zabezpieczenia', w: .3, h: .3, wall: 1, c: '#ffd23a', y: 2.2 },
+  panel: { n: 'Centralka', g: 'Zabezpieczenia', w: .6, h: .8, wall: 1, c: '#ff2e63', y: 1.1 },
+  turret: { n: 'Wieżyczka', g: 'Zabezpieczenia', w: .6, d: .6, h: .6, c: '#ff2050', ceil: 1 },
+  laser: { n: 'Kurtyna laserowa', g: 'Zabezpieczenia', w: 2, d: .1, h: 2.2, c: '#ff2050', glass: 1 },
+  safe: { n: 'Sejf', g: 'Schowki i broń', w: .8, d: .7, h: 1.1, c: '#d8a93a' },
+  rack: { n: 'Szafa na broń', g: 'Schowki i broń', w: 1.6, d: .6, h: 2, c: '#ff5a36' },
+  locker: { n: 'Szafka', g: 'Schowki i broń', w: .6, d: .6, h: 1.9, c: '#8a96a8' },
+  shelf: { n: 'Regał magazynowy', g: 'Schowki i broń', w: 2, d: .6, h: 2.2, c: '#8a7f6a' },
+  crate: { n: 'Skrzynia', g: 'Schowki i broń', w: 1, d: 1, h: .8, c: '#6c5a3c' },
+  term: { n: 'Terminal', g: 'Sprzęt', w: 1.2, d: .6, h: 1.1, c: '#33ffcc' },
+  server: { n: 'Szafa serwerowa', g: 'Sprzęt', w: .8, d: 1, h: 2, c: '#2e9bff' },
+  gen: { n: 'Generator', g: 'Sprzęt', w: 1.5, d: 1, h: 1.4, c: '#c8ff3a' },
+  bench: { n: 'Stół warsztatowy', g: 'Sprzęt', w: 2, d: .8, h: .9, c: '#9a8058' },
+  med: { n: 'Stół medyczny', g: 'Sprzęt', w: .9, d: 2, h: .9, c: '#d8ecff' },
+  bed: { n: 'Łóżko', g: 'Wyposażenie', w: 1, d: 2, h: .5, c: '#5b6bff' },
+  table: { n: 'Stół', g: 'Wyposażenie', w: 2, d: 1, h: .8, c: '#7a6a90' },
+  sofa: { n: 'Kanapa', g: 'Wyposażenie', w: 2, d: .9, h: .8, c: '#6a4a8a' },
+  car: { n: 'Samochód', g: 'Pojazdy', w: 2, d: 4.5, h: 1.4, c: '#55607a' },
+  bike: { n: 'Motocykl', g: 'Pojazdy', w: .8, d: 2.1, h: 1.1, c: '#55607a' },
+  box: { n: 'Własny klocek', g: 'Inne', w: 1, d: 1, h: 1, c: '#9aa0aa', free: 1 }
+};
+const TOOLS = [['orbit', '👁 obracaj', 'Przeciągnij, żeby obracać kamerę; dwa palce / kółko – przybliżenie. Kliknięcie zaznacza.'],
+  ['sel', '☝ zaznacz', 'Kliknij pomieszczenie albo przedmiot. Strzałki przesuwają zaznaczone, R obraca, Delete usuwa.'],
+  ['shell', '🏢 bryła', 'Przeciągnij prostokąt (albo stuknij dwa narożniki) – obrys budynku. Piętra ustawisz w panelu.'],
+  ['room', '▦ pokój', 'Przeciągnij prostokąt (albo stuknij dwa narożniki) na bieżącym piętrze – nowe pomieszczenie (6 ścian).'],
+  ['item', '📦 wstaw', 'Wybierz rzecz z listy i kliknij miejsce. Drzwi, okna, bramy i kamery same przyklejają się do najbliższej ściany.'],
+  ['erase', '✖ gumka', 'Kliknij pomieszczenie albo przedmiot, żeby je usunąć.']];
+
+/* ---------- stan ---------- */
+const KEY = 'miastonocy.baza3d.v1';
+let S;            // { cur: id bazy, bases: { id: baza } }
+let B;            // bieżąca baza
+let cur = 0;      // bieżące piętro (poziom)
+let tool = 'sel', kind = 'door', selId = null, ownF = null, undo = [], redo = [];
+const view = { v: 'upto', w: 'full', oc: false, il: false };
+
+function sample() {
+  const o = [{ id: 'o1', n: 'Vex', c: '#ff2e63' }, { id: 'o2', n: 'Kaida', c: '#2ee6ff' }, { id: 'o3', n: 'Rook', c: '#c8ff3a' }];
+  const R = (n, t, lv, x, z, w, d, own = '') => ({ id: rid(), n, t, lv, x, z, w, d, own, note: '' });
+  const I = (k, lv, px, pz, r = 0, x = {}) => ({ id: rid(), k, lv, px, pz, r, own: '', n: '', note: '', ...x });
+  return { v: 1, id: rid(), name: 'Kryjówka w dokach (przykład)', fh: 3,
+    floors: [{ lv: -1, n: 'Piwnica' }, { lv: 0, n: 'Parter' }, { lv: 1, n: 'Piętro 1' }],
+    shells: [{ id: rid(), n: 'Magazyn portowy', x: 0, z: 0, w: 14, d: 10, lv0: -1, lv1: 1, c: '#2ee6ff' }],
+    owners: o,
+    rooms: [R('Garaż', 'gar', 0, 0, 4, 7, 6), R('Korytarz', 'kor', 0, 7, 4, 2, 6), R('Warsztat', 'war', 0, 9, 4, 5, 6, 'o3'),
+      R('Zbrojownia', 'zbr', 0, 0, 0, 5, 4, 'o1'), R('Magazyn', 'mag', 0, 5, 0, 9, 4),
+      R('Kwatera Kaidy', 'kw', 1, 0, 0, 7, 5, 'o2'), R('Kwatera Vex', 'kw', 1, 0, 5, 7, 5, 'o1'), R('Korytarz', 'kor', 1, 7, 0, 2, 10),
+      R('Kwatera Rooka', 'kw', 1, 9, 5, 5, 5, 'o3'), R('Sala odpraw', 'odp', 1, 9, 0, 5, 5),
+      R('Ambulatorium', 'amb', -1, 0, 0, 7, 5), R('Ochrona', 'och', -1, 0, 5, 7, 5), R('Korytarz', 'kor', -1, 7, 0, 2, 10),
+      R('Magazyn amunicji', 'zbr', -1, 9, 0, 3, 4, 'o1'), R('Serwerownia', 'ser', -1, 9, 4, 5, 6, 'o3')],
+    items: [I('gdoor', 0, 3.5, 10), I('adoor', 0, 8, 10, 0, { n: 'Wejście główne', note: 'zamek elektroniczny' }), I('door', 0, 7, 8, 1), I('door', 0, 9, 8, 1),
+      I('door', 0, 8, 4), I('door', 0, 5, 2, 1), I('car', 0, 3.5, 7, 0, { n: 'Furgonetka' }), I('bench', 0, 11.5, 9.6, 2), I('gen', 0, 13.25, 5), I('stairs', 0, 8, 6.5, 2),
+      I('rack', 0, 0.3, 2, 1, { own: 'o1', note: 'karabiny szturmowe, amunicja' }), I('rack', 0, 2.5, 0.3, 0, { own: 'o1' }), I('safe', 0, 4.35, 0.45, 0, { own: 'o1', note: 'granaty' }),
+      I('shelf', 0, 7, 0.3), I('shelf', 0, 10, 0.3), I('crate', 0, 6, 2.5), I('crate', 0, 7, 2.5), I('lift', 0, 13, 1),
+      I('cam', 0, 0, 7, 1), I('cam', 0, 11, 10), I('cam', 0, 8, 0.0), I('sensor', 0, 7, 9.5, 1), I('turret', 0, 8, 9),
+      I('win', 1, 3.5, 10), I('win', 1, 0, 2.5, 1), I('win', 1, 11.5, 10), I('win', 1, 14, 2.5, 1), I('win', 1, 3.5, 0),
+      I('door', 1, 7, 2.5, 1), I('door', 1, 7, 7.5, 1), I('door', 1, 9, 7.5, 1), I('door', 1, 9, 2.5, 1),
+      I('bed', 1, 1, 1.5, 0, { own: 'o2' }), I('safe', 1, 6.4, 0.45, 0, { own: 'o2', note: 'gotówka, chipy' }), I('locker', 1, 5.5, 0.35, 0, { own: 'o2' }),
+      I('bed', 1, 1, 8.5, 0, { own: 'o1' }), I('locker', 1, 6.6, 9.6, 2, { own: 'o1' }), I('bed', 1, 13, 8.5, 0, { own: 'o3' }), I('term', 1, 10.5, 9.6, 2, { own: 'o3' }),
+      I('table', 1, 11.5, 2.5), I('term', 1, 13.6, 3, 3, { n: 'Mapa miasta' }), I('sofa', 1, 3.5, 4.4, 0),
+      I('stairs', -1, 8, 2.5, 2), I('door', -1, 7, 2.5, 1), I('door', -1, 7, 7.5, 1), I('adoor', -1, 9, 2, 1), I('door', -1, 9, 7, 1),
+      I('med', -1, 2, 2), I('med', -1, 4, 2), I('panel', -1, 0, 7.5, 1, { n: 'Centralka Mod3' }), I('term', -1, 3.5, 9.6, 2, { n: 'Monitory kamer' }),
+      I('server', -1, 13.5, 6, 1, { own: 'o3' }), I('server', -1, 13.5, 7, 1, { own: 'o3' }), I('server', -1, 13.5, 8, 1, { own: 'o3' }),
+      I('crate', -1, 10, 1, 0, { own: 'o1', note: 'amunicja 5.56' }), I('crate', -1, 11, 1, 0, { own: 'o1' }), I('cam', -1, 8, 0)] };
+}
+function emptyBase(name) { return { v: 1, id: rid(), name, fh: 3, floors: [{ lv: 0, n: 'Parter' }], shells: [], owners: [], rooms: [], items: [] }; }
+// porządkuje wczytaną bazę (plik od kogoś, stary zapis)
+function fix(b) {
+  b = b && typeof b === 'object' ? b : {};
+  const num = (v, d = 0) => Number.isFinite(+v) ? +v : d, str = (v, n = 60) => String(v ?? '').slice(0, n);
+  const o = { v: 1, id: str(b.id, 20) || rid(), name: str(b.name, 80) || 'Baza', fh: Math.min(6, Math.max(2.2, num(b.fh, 3))) };
+  o.floors = (Array.isArray(b.floors) ? b.floors : []).map(f => ({ lv: Math.round(num(f.lv)), n: str(f.n, 40) })).filter((f, i, a) => a.findIndex(g => g.lv === f.lv) === i).sort((a, b) => a.lv - b.lv);
+  if (!o.floors.length) o.floors = [{ lv: 0, n: 'Parter' }];
+  o.owners = (Array.isArray(b.owners) ? b.owners : []).map(w => ({ id: str(w.id, 20) || rid(), n: str(w.n, 40) || '?', c: /^#[0-9a-f]{6}$/i.test(w.c) ? w.c : '#ffb020' }));
+  o.shells = (Array.isArray(b.shells) ? b.shells : []).map(s => ({ id: str(s.id, 20) || rid(), n: str(s.n), x: num(s.x), z: num(s.z), w: Math.max(1, num(s.w, 1)), d: Math.max(1, num(s.d, 1)),
+    lv0: Math.round(num(s.lv0)), lv1: Math.max(Math.round(num(s.lv0)), Math.round(num(s.lv1))), c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#2ee6ff' }));
+  o.rooms = (Array.isArray(b.rooms) ? b.rooms : []).map(r => ({ id: str(r.id, 20) || rid(), n: str(r.n), t: RT[r.t] ? r.t : 'inne', lv: Math.round(num(r.lv)), x: num(r.x), z: num(r.z),
+    w: Math.max(1, num(r.w, 1)), d: Math.max(1, num(r.d, 1)), own: str(r.own, 20), note: str(r.note, 500), c: /^#[0-9a-f]{6}$/i.test(r.c) ? r.c : '' }));
+  o.items = (Array.isArray(b.items) ? b.items : []).filter(i => K[i.k]).map(i => ({ id: str(i.id, 20) || rid(), k: i.k, lv: Math.round(num(i.lv)), px: num(i.px), pz: num(i.pz), r: ((Math.round(num(i.r)) % 4) + 4) % 4,
+    own: str(i.own, 20), n: str(i.n), note: str(i.note, 500), ...(K[i.k].lift ? { lv2: Math.round(num(i.lv2, num(i.lv) + 1)) } : {}),
+    ...(K[i.k].free ? { w: Math.max(.1, num(i.w, 1)), d: Math.max(.1, num(i.d, 1)), h: Math.max(.1, num(i.h, 1)), c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#9aa0aa' } : {}) }));
+  for (const x of [...o.rooms, ...o.items]) if (!o.floors.some(f => f.lv === x.lv)) o.floors.push({ lv: x.lv, n: floorName(x.lv) });
+  o.floors.sort((a, b) => a.lv - b.lv);
+  return o;
+}
+function floorName(lv) { return lv === 0 ? 'Parter' : lv < 0 ? (lv === -1 ? 'Piwnica' : `Piwnica ${-lv}`) : `Piętro ${lv}`; }
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || typeof S !== 'object' || !S.bases || !Object.keys(S.bases).length) { const b = sample(); S = { cur: b.id, bases: { [b.id]: b } }; }
+  for (const id in S.bases) S.bases[id] = fix(S.bases[id]);
+  if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
+  B = S.bases[S.cur]; cur = B.floors.some(f => f.lv === 0) ? 0 : B.floors[0].lv;
+}
+function persist() { S.bases[B.id] = B; S.cur = B.id; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+// każda zmiana bazy przechodzi tędy: cofanie, zapis, przerysowanie
+function mut(fn) { undo.push(JSON.stringify(B)); if (undo.length > 80) undo.shift(); redo = []; fn(); persist(); render(); }
+function hist(from, to) { if (!from.length) return; to.push(JSON.stringify(B)); B = fix(JSON.parse(from.pop())); S.bases[B.id] = B; if (!B.floors.some(f => f.lv === cur)) cur = B.floors[0].lv; persist(); render(); }
+
+/* ---------- scena ---------- */
+const host = $('#view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+host.prepend(renderer.domElement);
+const labels = new CSS2DRenderer({ element: $('#lbl') });
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#07070d');
+scene.fog = new THREE.Fog('#07070d', 60, 140);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 500);
+camera.position.set(20, 22, 30);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.target.set(7, 0, 5); controls.maxPolarAngle = Math.PI * .495;
+scene.add(new THREE.HemisphereLight('#9ab8ff', '#200818', 1.4));
+const sun = new THREE.DirectionalLight('#ffffff', 1.6); sun.position.set(15, 30, 20); scene.add(sun);
+const grid = new THREE.GridHelper(80, 80, '#ff2e63', '#1d1d33'); scene.add(grid);
+const world = new THREE.Group(); scene.add(world);
+const preview = new THREE.Group(); scene.add(preview);
+let picks = [];
+$('#load').remove();
+new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); labels.setSize(w, h); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); }).observe(host);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); });
+
+const mats = new Map();
+function mat(c, op = 1, extra = {}) {
+  const k = c + op + JSON.stringify(extra);
+  if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color: c, transparent: op < 1, opacity: op, depthWrite: op >= .9, roughness: .6, metalness: .2, ...extra }));
+  return mats.get(k);
+}
+const lineMat = c => new THREE.LineBasicMaterial({ color: c });
+function boxAt(w, h, d, x, y, z, m) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y + h / 2, z); return b; }
+function edges(w, h, d, x, y, z, c) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), lineMat(c)); e.position.set(x, y + h / 2, z); return e; }
+function label(html, cls, x, y, z, col) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; if (col) { d.style.borderColor = col; d.style.color = col; } const o = new CSS2DObject(d); o.position.set(x, y, z); return o; }
+function clearGroup(g) { g.traverse(o => { if (o.isCSS2DObject) o.element.remove(); if (o.geometry) o.geometry.dispose(); }); g.clear(); }
+
+const owner = id => B.owners.find(o => o.id === id);
+const floorY = lv => lv * B.fh;
+const visible = lv => view.v === 'all' || (view.v === 'one' ? lv === cur : lv <= cur);
+const dimmed = own => ownF && own !== ownF;
+const roomCol = r => view.oc && owner(r.own) ? owner(r.own).c : (r.c || RT[r.t][1]);
+const dims = i => { const k = K[i.k]; return k.free ? { w: i.w, d: i.d, h: i.h } : { w: k.w, d: k.d ?? .18, h: k.h ?? (k.stairs ? B.fh : k.lift ? B.fh * ((i.lv2 ?? i.lv + 1) - i.lv + 1) : 1) }; };
+
+function render() {
+  clearGroup(world); picks = [];
+  const fh = B.fh;
+  grid.position.y = floorY(cur) + .005;
+  // bryły budynków
+  for (const s of B.shells) {
+    const top = s.lv1, x = s.x + s.w / 2, z = s.z + s.d / 2, sel = s.id === selId;
+    for (let lv = s.lv0; lv <= top; lv++) {
+      if (!visible(lv)) continue;
+      const y = floorY(lv), h = lv === cur && view.w === 'low' ? 1.2 : fh;
+      const glass = boxAt(s.w + .3, h, s.d + .3, x, y, z, mat(s.c, lv === cur ? .05 : .09, { side: THREE.DoubleSide }));
+      glass.userData = { t: 'shell', id: s.id }; world.add(glass); if (lv === cur) picks.push(glass);
+      world.add(edges(s.w + .3, h, s.d + .3, x, y, z, sel ? '#ffffff' : s.c));
+      const slab = boxAt(s.w + .3, .15, s.d + .3, x, y - .15, z, mat('#1a1a2a', lv === cur ? 1 : .6)); world.add(slab);
+    }
+    if (visible(Math.min(top, cur)) && (view.v === 'all' || cur >= s.lv0)) world.add(label(`${esc(s.n || 'Budynek')}<small>poziomy ${s.lv0} … ${s.lv1}</small>`, 'lab', x, floorY(Math.min(top, view.v === 'all' ? top : cur)) + fh + .6, s.z - .2, s.c));
+  }
+  // pomieszczenia: podłoga, cztery ściany, sufit (niewidoczny przy wycięciu), krawędzie
+  for (const r of B.rooms) {
+    if (!visible(r.lv)) continue;
+    const y = floorY(r.lv), c = roomCol(r), x = r.x + r.w / 2, z = r.z + r.d / 2, sel = r.id === selId, dim = dimmed(r.own) ? .3 : 1, isCur = r.lv === cur;
+    const h = isCur && view.w === 'low' ? 1.2 : fh - .05, t = .12;
+    const floor = boxAt(r.w - .02, .06, r.d - .02, x, y, z, mat(c, (isCur ? .55 : .3) * dim)); floor.userData = { t: 'room', id: r.id }; world.add(floor); if (isCur) picks.push(floor);
+    const wm = mat(c, (isCur ? .22 : .12) * dim, { side: THREE.DoubleSide });
+    for (const [w, d, px, pz] of [[r.w, t, x, r.z], [r.w, t, x, r.z + r.d], [t, r.d, r.x, z], [t, r.d, r.x + r.w, z]]) { const m = boxAt(w, h, d, px, y, pz, wm); m.userData = { t: 'room', id: r.id }; world.add(m); if (isCur) picks.push(m); }
+    world.add(edges(r.w, h, r.d, x, y, z, sel ? '#ffffff' : c));
+    if (!isCur && r.lv < cur) world.add(boxAt(r.w, .05, r.d, x, y + fh - .05, z, mat(c, .08 * dim)));
+    if (isCur) { const o = owner(r.own), nm = r.n || RT[r.t][0]; world.add(label(`${esc(nm)}${o ? `<small>${esc(o.n)}</small>` : nm !== RT[r.t][0] ? `<small>${RT[r.t][0]}</small>` : ''}`, 'lab', x, y + Math.min(h, 1.2) + .4, z, o ? o.c : c)); }
+  }
+  // przedmioty
+  for (const i of B.items) {
+    const k = K[i.k], top = k.lift ? Math.max(i.lv, i.lv2 ?? i.lv + 1) : i.lv;
+    if (!visible(i.lv) && !(k.lift && visible(Math.min(cur, top)) && cur >= i.lv)) continue;
+    const g = new THREE.Group(), { w, d, h } = dims(i), o = owner(i.own), c = k.free ? i.c : k.c, dim = dimmed(i.own) ? .25 : 1, sel = i.id === selId;
+    const y = floorY(i.lv) + (k.wall ? k.y : k.ceil ? B.fh - h - .05 : 0);
+    if (k.stairs) {
+      const n = 10; for (let s = 0; s < n; s++) { const sh = (s + 1) * B.fh / n; g.add(boxAt(w, sh, d / n, 0, 0, d / 2 - (s + .5) * d / n, mat(c, .9 * dim))); }
+    } else if (k.lift) {
+      const vh = view.v === 'all' ? h : B.fh * (Math.min(top, cur) - i.lv + 1);   // szyb nie wystaje ponad pokazane piętra
+      g.add(boxAt(w, vh, d, 0, 0, 0, mat(c, .18 * dim, { side: THREE.DoubleSide }))); g.add(edges(w, vh, d, 0, 0, 0, c));
+      const cab = floorY(Math.min(cur, top)) - floorY(i.lv); g.add(boxAt(w * .85, 2.2, d * .85, 0, cab, 0, mat(c, .6 * dim)));
+    } else {
+      const th = k.wall ? .22 : d;
+      g.add(boxAt(w, h, th, 0, 0, 0, mat(c, (k.glass ? .3 : k.wall && i.k === 'win' ? .55 : .95) * dim)));
+      if (o) g.add(boxAt(Math.min(w, .5) * .6, .06, Math.min(th, .5) * .6, 0, h + .02, 0, mat(o.c, dim)));
+      if (i.k === 'gdoor') for (let s = 1; s < 6; s++) g.add(boxAt(w, .03, th + .02, 0, s * h / 6, 0, mat('#000', .6)));
+    }
+    if (sel) g.add(edges(w + .1, h + .1, (k.wall ? .22 : d) + .1, 0, -.05, 0, '#ffffff'));
+    g.position.set(i.px, y, i.pz); g.rotation.y = -i.r * Math.PI / 2;
+    g.traverse(m => { if (m.isMesh) { m.userData = { t: 'item', id: i.id }; if (i.lv === cur || (k.lift && cur >= i.lv && cur <= top)) picks.push(m); } });
+    world.add(g);
+    if (view.il || sel || (o && ownF === i.own)) world.add(label(`${esc(i.n || k.n)}${o ? ' · ' + esc(o.n) : ''}`, 'ilab', i.px, y + h + .35, i.pz));
+  }
+  drawUi();
+}
+
+/* ---------- wskazywanie myszą / palcem ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function setRay(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function groundAt(e) { setRay(e); const p = new THREE.Vector3(); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -floorY(cur)), p) ? p : null; }
+function pickAt(e) { setRay(e); const hits = ray.intersectObjects(picks, false); const it = hits.find(h => h.object.userData.t === 'item'); return (it || hits.find(h => h.object.userData.t === 'room') || hits[0])?.object.userData || null; }
+const cell = p => ({ x: Math.floor(p.x), z: Math.floor(p.z) });
+const rectOf = (a, b) => ({ x: Math.min(a.x, b.x), z: Math.min(a.z, b.z), w: Math.abs(a.x - b.x) + 1, d: Math.abs(a.z - b.z) + 1 });
+// rzecz w ścianie: najbliższa krawędź pomieszczenia (albo bryły) na bieżącym piętrze
+function wallSnap(p, w) {
+  const boxes = [...B.rooms.filter(r => r.lv === cur), ...B.shells.filter(s => cur >= s.lv0 && cur <= s.lv1)];
+  let best = null;
+  for (const b of boxes) {
+    const cand = [[Math.abs(p.z - b.z), 0, b.z, b.x, b.w], [Math.abs(p.z - (b.z + b.d)), 0, b.z + b.d, b.x, b.w], [Math.abs(p.x - b.x), 1, b.x, b.z, b.d], [Math.abs(p.x - (b.x + b.w)), 1, b.x + b.w, b.z, b.d]];
+    for (const [dist, r, fixed, from, len] of cand) {
+      const along = r ? p.z : p.x; if (along < from - .5 || along > from + len + .5) continue;
+      if (!best || dist < best.dist) { const a = Math.min(from + len - w / 2, Math.max(from + w / 2, Math.round(along * 2) / 2)); best = { dist, r, px: r ? fixed : a, pz: r ? a : fixed }; }
+    }
+  }
+  return best && best.dist < 1.5 ? { r: best.r, px: best.px, pz: best.pz } : { r: 0, px: Math.round(p.x * 2) / 2, pz: Math.round(p.z * 2) / 2 };
+}
+function floorSnap(p, w, d, r) { const ew = r % 2 ? d : w, ed = r % 2 ? w : d, s = v => Math.round(v * 2) / 2; return { px: s(p.x - ew / 2) + ew / 2, pz: s(p.z - ed / 2) + ed / 2 }; }
+
+let drag = null, corner = null, pointers = new Set(), rotNext = 0;
+renderer.domElement.addEventListener('pointerdown', e => {
+  pointers.add(e.pointerId); if (pointers.size > 1) { drag = null; clearGroup(preview); return; }
+  if (e.button !== 0) return;
+  drag = { x: e.clientX, y: e.clientY, p: groundAt(e) };
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  const p = groundAt(e); if (!p) return;
+  clearGroup(preview);
+  if (tool === 'room' || tool === 'shell') {
+    const a = drag?.p && pointers.size === 1 ? cell(drag.p) : corner, b = cell(p);
+    if (a) { const r = rectOf(a, b); preview.add(edges(r.w, tool === 'shell' ? B.fh : B.fh - .05, r.d, r.x + r.w / 2, floorY(cur), r.z + r.d / 2, tool === 'shell' ? '#2ee6ff' : '#ff2e63'));
+      preview.add(label(`${r.w} × ${r.d} m`, 'ilab', r.x + r.w / 2, floorY(cur) + B.fh + .3, r.z + r.d / 2)); }
+    else preview.add(boxAt(1, .04, 1, b.x + .5, floorY(cur), b.z + .5, mat('#ff2e63', .5)));
+  } else if (tool === 'item' && e.pointerType === 'mouse') {
+    const k = K[kind], { w, d, h } = dims({ k: kind, lv: cur, w: 1, d: 1, h: 1 }), s = k.wall ? wallSnap(p, w) : { ...floorSnap(p, w, d, rotNext), r: rotNext };
+    const g = new THREE.Group(); g.add(edges(w, h, k.wall ? .22 : d, 0, 0, 0, k.c)); g.position.set(s.px, floorY(cur) + (k.wall ? k.y : 0), s.pz); g.rotation.y = -s.r * Math.PI / 2; preview.add(g);
+  }
+});
+const endPtr = e => {
+  pointers.delete(e.pointerId);
+  if (!drag) return; const d0 = drag; drag = null;
+  const moved = Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 8;
+  if (tool === 'room' || tool === 'shell') {
+    const p = groundAt(e); if (!p || !d0.p) return;
+    const a = cell(d0.p), b = cell(p);
+    if (!moved || (a.x === b.x && a.z === b.z)) { if (!corner) { corner = b; toast('Pierwszy narożnik – stuknij drugi.'); return; } const c0 = corner; corner = null; addRect(rectOf(c0, b)); return; }
+    addRect(rectOf(a, b)); return;
+  }
+  if (moved) return;
+  if (tool === 'item') { const p = groundAt(e); if (p) addItem(p); return; }
+  const hit = pickAt(e);
+  if (tool === 'erase') { if (hit) del(hit.id); return; }
+  selId = hit ? hit.id : null; render();
+};
+renderer.domElement.addEventListener('pointerup', endPtr);
+renderer.domElement.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); drag = null; });
+
+function addRect(r) {
+  clearGroup(preview);
+  if (tool === 'shell') {
+    const s = { id: rid(), n: 'Budynek', ...r, lv0: cur, lv1: cur + 1, c: '#2ee6ff' };
+    mut(() => { B.shells.push(s); for (let lv = s.lv0; lv <= s.lv1; lv++) if (!B.floors.some(f => f.lv === lv)) B.floors.push({ lv, n: floorName(lv) }); B.floors.sort((a, b) => a.lv - b.lv); selId = s.id; });
+    toast('Bryła gotowa – w panelu ustawisz liczbę pięter, potem wstawiaj pokoje.'); return;
+  }
+  const t = $('#rtNew')?.value || 'kw';
+  const r2 = { id: rid(), n: RT[t][0], t, lv: cur, ...r, own: '', note: '', c: '' };
+  mut(() => { B.rooms.push(r2); selId = r2.id; });
+}
+function addItem(p) {
+  const k = K[kind], it = { id: rid(), k: kind, lv: cur, r: 0, own: $('#ownNew')?.value || '', n: '', note: '' };
+  if (k.free) Object.assign(it, { w: 1, d: 1, h: 1, c: k.c });
+  if (k.lift) it.lv2 = Math.min(cur + 1, Math.max(...B.floors.map(f => f.lv)));
+  const { w, d } = dims(it);
+  Object.assign(it, k.wall ? wallSnap(p, w) : { ...floorSnap(p, w, d, rotNext), r: rotNext });
+  if (k.stairs && !B.floors.some(f => f.lv === cur + 1)) toast('Schody prowadzą na piętro wyżej – dodaj je przyciskiem „+ piętro nad”.');
+  mut(() => { B.items.push(it); selId = it.id; });
+}
+function find(id) { return B.rooms.find(x => x.id === id) || B.items.find(x => x.id === id) || B.shells.find(x => x.id === id); }
+function del(id) { mut(() => { for (const k of ['rooms', 'items', 'shells']) B[k] = B[k].filter(x => x.id !== id); if (selId === id) selId = null; }); }
+function move(dx, dz, dr = 0, dl = 0) {
+  const o = find(selId); if (!o) return;
+  mut(() => {
+    const f = find(selId);
+    if ('px' in f) { f.px += dx; f.pz += dz; f.r = (f.r + dr + 4) % 4; f.lv += dl; if (f.lv2 !== undefined) f.lv2 += dl; }
+    else if ('lv0' in f) { f.x += dx; f.z += dz; f.lv0 += dl; f.lv1 += dl; }
+    else { f.x += dx; f.z += dz; f.lv += dl; if (dr) [f.w, f.d] = [f.d, f.w]; }
+    for (const x of [f.lv, f.lv0, f.lv1].filter(v => v !== undefined)) if (!B.floors.some(g => g.lv === x)) B.floors.push({ lv: x, n: floorName(x) });
+    B.floors.sort((a, b) => a.lv - b.lv);
+  });
+  if (dl) { cur += dl; render(); }
+}
+
+/* ---------- panel ---------- */
+function ownerOpts(v) { return `<option value="">— wspólne / niczyje —</option>${B.owners.map(o => `<option value="${esc(o.id)}" ${o.id === v ? 'selected' : ''}>${esc(o.n)}</option>`).join('')}`; }
+function drawUi() {
+  const f = B.floors.find(x => x.lv === cur);
+  $('#fName').textContent = f ? f.n : floorName(cur);
+  $('#fUp').disabled = !B.floors.some(x => x.lv > cur); $('#fDn').disabled = !B.floors.some(x => x.lv < cur);
+  $('#baseSel').innerHTML = Object.values(S.bases).map(b => `<option value="${esc(b.id)}" ${b.id === B.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+  $('#tools').innerHTML = TOOLS.map(([k, l]) => `<button data-tool="${k}" class="${tool === k ? 'on' : ''}">${l}</button>`).join('');
+  $('#hint').textContent = (TOOLS.find(t => t[0] === tool)[2]) + (corner ? ' • zaznaczony pierwszy narożnik' : '');
+  $('#bUndo').disabled = !undo.length; $('#bRedo').disabled = !redo.length;
+  const keepNew = { rt: $('#rtNew')?.value, own: $('#ownNew')?.value };
+  let opt = '';
+  if (tool === 'room') opt = `<div class="grid2" style="margin-top:8px"><label>Rodzaj nowego pokoju<select id="rtNew">${Object.entries(RT).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('')}</select></label></div>`;
+  if (tool === 'item') {
+    const groups = {}; for (const [k, v] of Object.entries(K)) (groups[v.g] ||= []).push([k, v]);
+    opt = `<div class="grid2" style="margin-top:8px"><label>Właściciel nowej rzeczy<select id="ownNew">${ownerOpts('')}</select></label><label>Obrót (R)<button id="rotNew" type="button">${rotNext * 90}°</button></label></div>
+      ${Object.entries(groups).map(([g, l]) => `<div class="fl">${g}</div><div class="kinds">${l.map(([k, v]) => `<button data-kind="${k}" class="${kind === k ? 'on' : ''}"><span class="sw" style="background:${v.c}"></span>${v.n}</button>`).join('')}</div>`).join('')}`;
+  }
+  $('#toolOpt').innerHTML = opt;
+  if ($('#rtNew') && keepNew.rt) $('#rtNew').value = keepNew.rt;
+  if ($('#ownNew') && keepNew.own !== undefined && B.owners.some(o => o.id === keepNew.own)) $('#ownNew').value = keepNew.own;
+  drawSel(); drawOwners(); drawList();
+  const cam = tool === 'orbit';
+  controls.mouseButtons = { LEFT: cam ? THREE.MOUSE.ROTATE : -1, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: cam ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE };
+  controls.touches = { ONE: cam ? THREE.TOUCH.ROTATE : -1, TWO: THREE.TOUCH.DOLLY_ROTATE };
+}
+function drawSel() {
+  const o = find(selId), E = $('#sel');
+  if (!o) { E.innerHTML = ''; return; }
+  const mv = `<div class="grid4" style="margin-top:8px"><button data-mv="-1,0">◀ x</button><button data-mv="1,0">x ▶</button><button data-mv="0,-1">▲ z</button><button data-mv="0,1">z ▼</button>
+    <button data-mv="0,0,1">⟳ obróć</button><button data-mv="0,0,0,1">piętro ↑</button><button data-mv="0,0,0,-1">piętro ↓</button><button data-del="1" style="color:var(--acc)">🗑 usuń</button></div>`;
+  let h = '';
+  if ('lv0' in o) h = `<h3>🏢 Bryła budynku</h3><label>Nazwa<input data-f="n" value="${esc(o.n)}"></label>
+    <div class="grid4"><label>x<input type="number" data-f="x" value="${o.x}"></label><label>z<input type="number" data-f="z" value="${o.z}"></label><label>szer.<input type="number" min="1" data-f="w" value="${o.w}"></label><label>dł.<input type="number" min="1" data-f="d" value="${o.d}"></label></div>
+    <div class="grid4"><label>od poziomu<input type="number" data-f="lv0" value="${o.lv0}"></label><label>do poziomu<input type="number" data-f="lv1" value="${o.lv1}"></label><label>kolor<input type="color" data-f="c" value="${o.c}"></label></div>
+    <p class="mut" style="font-size:12px">Poziom 0 to parter, ujemne – piwnice. Brakujące piętra dodają się same.</p>`;
+  else if ('px' in o) { const k = K[o.k];
+    h = `<h3>${esc(k.n)}</h3><div class="grid2"><label>Nazwa<input data-f="n" value="${esc(o.n)}" placeholder="${esc(k.n)}"></label><label>Należy do<select data-f="own">${ownerOpts(o.own)}</select></label></div>
+    ${k.lift ? `<label>Dojeżdża do poziomu<input type="number" data-f="lv2" value="${o.lv2}"></label>` : ''}
+    ${k.free ? `<div class="grid4"><label>szer.<input type="number" step=".1" data-f="w" value="${o.w}"></label><label>dł.<input type="number" step=".1" data-f="d" value="${o.d}"></label><label>wys.<input type="number" step=".1" data-f="h" value="${o.h}"></label><label>kolor<input type="color" data-f="c" value="${o.c}"></label></div>` : ''}
+    <label>Zawartość / zabezpieczenia / notatka<textarea data-f="note" placeholder="np. 2× karabin, zamek biometryczny">${esc(o.note)}</textarea></label>`; }
+  else h = `<h3>▦ Pomieszczenie</h3><div class="grid2"><label>Nazwa<input data-f="n" value="${esc(o.n)}"></label><label>Rodzaj<select data-f="t">${Object.entries(RT).map(([k, [n]]) => `<option value="${k}" ${o.t === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label>Należy do<select data-f="own">${ownerOpts(o.own)}</select></label><label>Kolor (puste = wg rodzaju)<input type="color" data-f="c" value="${o.c || RT[o.t][1]}"></label></div>
+    <div class="grid4"><label>x<input type="number" data-f="x" value="${o.x}"></label><label>z<input type="number" data-f="z" value="${o.z}"></label><label>szer.<input type="number" min="1" data-f="w" value="${o.w}"></label><label>dł.<input type="number" min="1" data-f="d" value="${o.d}"></label></div>
+    <label>Notatka<textarea data-f="note" placeholder="kto tu śpi, co tu stoi, jak się zamyka">${esc(o.note)}</textarea></label>`;
+  E.innerHTML = `<div class="card">${h}${mv}</div>`;
+}
+function drawOwners() {
+  $('#owners').innerHTML = B.owners.length ? `<div class="list">${B.owners.map(o => { const n = B.rooms.filter(r => r.own === o.id).length, m = B.items.filter(i => i.own === o.id).length;
+    return `<div data-ownf="${esc(o.id)}" class="${ownF === o.id ? 'on' : ''}" title="Kliknij: pokaż tylko to, co należy do tej osoby"><span class="sw" style="background:${o.c}"></span><b>${esc(o.n)}</b><span class="mut">${n} pom. · ${m} rzeczy</span><span style="flex:1"></span><button data-odel="${esc(o.id)}" title="Usuń właściciela" style="min-height:26px;padding:0 8px">×</button></div>`; }).join('')}</div>${ownF ? '<p class="mut" style="font-size:12px">Pokazuję wyraźnie tylko rzeczy wybranej osoby – kliknij ją jeszcze raz, żeby wrócić.</p>' : ''}` : '<p class="mut">Dodaj bohaterów, żeby przypisywać im pokoje, sejfy i szafy.</p>';
+}
+function drawList() {
+  const q = ($('#q').value || '').toLowerCase().trim();
+  const txt = x => [x.n, 'px' in x ? K[x.k].n : RT[x.t]?.[0], owner(x.own)?.n, x.note].join(' ').toLowerCase();
+  const out = [];
+  for (const f of [...B.floors].reverse()) {
+    const rs = B.rooms.filter(r => r.lv === f.lv && (!q || txt(r).includes(q))), is = B.items.filter(i => i.lv === f.lv && (!q || txt(i).includes(q)) && (q || !['door', 'win'].includes(i.k)));
+    if (!rs.length && !is.length) continue;
+    out.push(`<div class="fl" data-fl="${f.lv}">${esc(f.n)}</div>`);
+    for (const r of rs) { const o = owner(r.own); out.push(`<div data-pick="${r.id}" class="${r.id === selId ? 'on' : ''}"><span class="sw" style="background:${roomCol(r)}"></span>${esc(r.n || RT[r.t][0])} <span class="mut">${r.w}×${r.d} m</span>${o ? `<span class="tag" style="color:${o.c}">${esc(o.n)}</span>` : ''}</div>`); }
+    for (const i of is) { const o = owner(i.own); out.push(`<div data-pick="${i.id}" class="${i.id === selId ? 'on' : ''}" style="padding-left:20px"><span class="sw" style="background:${K[i.k].free ? i.c : K[i.k].c}"></span>${esc(i.n || K[i.k].n)}${i.note ? ` <span class="mut">– ${esc(i.note.slice(0, 40))}</span>` : ''}${o ? `<span class="tag" style="color:${o.c}">${esc(o.n)}</span>` : ''}</div>`); }
+  }
+  $('#list').innerHTML = out.join('') || '<p class="mut">Nic nie pasuje.</p>';
+}
+
+/* ---------- zdarzenia panelu ---------- */
+$('aside').addEventListener('click', e => {
+  const t = e.target.closest('button,[data-pick],[data-ownf],[data-fl]'); if (!t) return;
+  if (t.dataset.tool) { tool = t.dataset.tool; corner = null; clearGroup(preview); render(); return; }
+  if (t.dataset.kind) { kind = t.dataset.kind; drawUi(); return; }
+  if (t.id === 'rotNew') { rotNext = (rotNext + 1) % 4; drawUi(); return; }
+  if (t.dataset.mv) { const [a, b, c = 0, d = 0] = t.dataset.mv.split(',').map(Number); move(a, b, c, d); return; }
+  if (t.dataset.del) { del(selId); return; }
+  if (t.dataset.odel) { e.stopPropagation(); const o = owner(t.dataset.odel); ask('Usunąć właściciela?', `<p>${esc(o.n)} zniknie z listy, a jego pokoje i rzeczy staną się wspólne.</p>`).then(ok => ok && mut(() => { B.owners = B.owners.filter(x => x.id !== o.id); for (const x of [...B.rooms, ...B.items]) if (x.own === o.id) x.own = ''; if (ownF === o.id) ownF = null; })); return; }
+  if (t.dataset.ownf) { ownF = ownF === t.dataset.ownf ? null : t.dataset.ownf; render(); return; }
+  if (t.dataset.fl !== undefined) { cur = +t.dataset.fl; render(); return; }
+  if (t.dataset.pick) { const o = find(t.dataset.pick); selId = o.id; if (o.lv !== undefined && o.lv !== cur) cur = o.lv; render(); focusOn(o); return; }
+});
+$('#sel').addEventListener('change', e => {
+  const f = e.target.dataset.f; if (!f) return;
+  const v = e.target.value;
+  mut(() => { const o = find(selId); if (!o) return;
+    if (['x', 'z', 'w', 'd', 'h', 'lv0', 'lv1', 'lv2'].includes(f)) { let n = +v; if (!Number.isFinite(n)) return; if (['w', 'd', 'h'].includes(f)) n = Math.max(.1, n); if (f.startsWith('lv')) n = Math.round(n); o[f] = n;
+      if ('lv0' in o && o.lv1 < o.lv0) o.lv1 = o.lv0;
+      for (const lv of [o.lv0, o.lv1, o.lv2].filter(x => x !== undefined)) for (let l = Math.min(lv, o.lv0 ?? o.lv ?? lv); l <= Math.max(lv, o.lv1 ?? lv); l++) if (!B.floors.some(g => g.lv === l)) B.floors.push({ lv: l, n: floorName(l) });
+      B.floors.sort((a, b) => a.lv - b.lv); }
+    else o[f] = f === 'c' && 'own' in o && !('px' in o) && v === RT[o.t]?.[1] ? '' : v; });
+});
+$('#q').addEventListener('input', drawList);
+$('#oAdd').onclick = () => { const n = $('#oName').value.trim(); if (!n) return toast('Wpisz imię.'); mut(() => B.owners.push({ id: rid(), n: n.slice(0, 40), c: $('#oCol').value })); $('#oName').value = ''; };
+$('#vMode').onchange = e => { view.v = e.target.value; view.prev = null; render(); };
+$('#wMode').onchange = e => { view.w = e.target.value; render(); };
+$('#ownCol').onchange = e => { view.oc = e.target.checked; render(); };
+$('#iLab').onchange = e => { view.il = e.target.checked; render(); };
+// dir: ±1 – sąsiednie piętro; większa liczba – skok o tyle poziomów
+const goFloor = dir => { const l = B.floors.map(f => f.lv), n = Math.abs(dir) > 1 ? cur + dir : dir > 0 ? l.filter(x => x > cur)[0] : l.filter(x => x < cur).pop(); if (n === undefined) return; cur = n; corner = null; const dy = floorY(cur) - controls.target.y; controls.target.y += dy; camera.position.y += dy; render(); };
+$('#fUp').onclick = () => goFloor(1); $('#fDn').onclick = () => goFloor(-1);
+$('#fName').onclick = () => $('#fRen').click();
+$('#fAddUp').onclick = () => { const lv = Math.max(...B.floors.map(f => f.lv)) + 1; mut(() => B.floors.push({ lv, n: floorName(lv) })); goFloor(lv - cur); toast('Dodano: ' + floorName(lv)); };
+$('#fAddDn').onclick = () => { const lv = Math.min(...B.floors.map(f => f.lv)) - 1; mut(() => B.floors.unshift({ lv, n: floorName(lv) })); toast('Dodano: ' + floorName(lv)); };
+$('#fRen').onclick = async () => { const f = B.floors.find(x => x.lv === cur); const v = await askText('Nazwa piętra', f.n); if (v) mut(() => { B.floors.find(x => x.lv === cur).n = v.slice(0, 40); }); };
+$('#fDel').onclick = async () => {
+  if (B.floors.length < 2) return toast('Baza musi mieć choć jedno piętro.');
+  const n = B.rooms.filter(r => r.lv === cur).length + B.items.filter(i => i.lv === cur).length;
+  if (!await ask('Usunąć piętro?', `<p>Piętro „${esc(B.floors.find(x => x.lv === cur).n)}” zniknie razem z ${n} pomieszczeniami i rzeczami.</p>`)) return;
+  mut(() => { B.floors = B.floors.filter(f => f.lv !== cur); B.rooms = B.rooms.filter(r => r.lv !== cur); B.items = B.items.filter(i => i.lv !== cur); cur = B.floors.reduce((a, f) => Math.abs(f.lv - cur) < Math.abs(a - cur) ? f.lv : a, B.floors[0].lv); });
+};
+$('#bUndo').onclick = () => hist(undo, redo); $('#bRedo').onclick = () => hist(redo, undo);
+$('#bTop').onclick = () => { if (view.v !== 'one') { view.prev = view.v; view.v = 'one'; $('#vMode').value = 'one'; render(); } const c = center(); controls.target.set(c.x, floorY(cur), c.z); camera.position.set(c.x, floorY(cur) + c.r * 2.2 + 8, c.z + .01); };
+$('#b3d').onclick = () => { if (view.prev) { view.v = view.prev; view.prev = null; $('#vMode').value = view.v; render(); } focusAll(); };
+$('#baseSel').onchange = e => { persist(); B = S.bases[e.target.value]; undo = []; redo = []; selId = null; ownF = null; cur = B.floors.some(f => f.lv === 0) ? 0 : B.floors[0].lv; persist(); render(); focusAll(); };
+$('#bNew').onclick = async () => { const n = await askText('Nazwa nowej bazy', 'Nowa baza'); if (!n) return; persist(); B = emptyBase(n.slice(0, 80)); S.bases[B.id] = B; undo = []; redo = []; selId = null; cur = 0; tool = 'shell'; persist(); render(); focusAll(); toast('Zacznij od bryły budynku albo od razu stawiaj pokoje.'); };
+$('#bRen').onclick = async () => { const n = await askText('Nazwa bazy', B.name); if (n) mut(() => { B.name = n.slice(0, 80); }); };
+$('#bDup').onclick = () => { persist(); const c = clone(B); c.id = rid(); c.name = B.name + ' (kopia)'; B = c; S.bases[c.id] = c; undo = []; redo = []; persist(); render(); toast('Zrobiono kopię.'); };
+$('#bDel').onclick = async () => {
+  if (!await ask('Usunąć bazę?', `<p>„${esc(B.name)}” zniknie z tej przeglądarki. Jeśli chcesz ją zachować, najpierw skopiuj JSON.</p>`)) return;
+  delete S.bases[B.id]; if (!Object.keys(S.bases).length) { const b = emptyBase('Nowa baza'); S.bases[b.id] = b; }
+  B = Object.values(S.bases)[0]; undo = []; redo = []; selId = null; cur = B.floors[0].lv; persist(); render(); focusAll();
+};
+const json = () => JSON.stringify({ format: 'miasto-nocy-baza3d', ...B }, null, 1);
+$('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText(json()); toast('Skopiowano JSON bazy.'); } catch (e) { await ask('Skopiuj ręcznie', `<textarea readonly style="min-height:200px">${esc(json())}</textarea>`); } };
+$('#bDown').onclick = () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json()], { type: 'application/json' })); a.download = (B.name.replace(/[^\wąćęłńóśźż -]/gi, '') || 'baza') + '.json'; document.body.append(a); a.click(); a.remove(); } catch (e) { toast('Pobieranie zablokowane – użyj „kopiuj JSON”.'); } };
+$('#bImp').onclick = async () => {
+  const ok = await ask('Wczytaj bazę', `<p>Wklej JSON bazy albo <button type="button" id="impFile">wybierz plik</button></p><textarea id="impTxt" placeholder='{"format":"miasto-nocy-baza3d", …}'></textarea>`, () => { $('#impFile').onclick = () => $('#fileIn').click(); });
+  if (ok) importText($('#impTxt').value);
+};
+$('#fileIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; const t = await f.text(); e.target.value = ''; $('#dlg').close('no'); importText(t); };
+function importText(t) {
+  let o; try { o = JSON.parse(t); } catch (e) { return toast('To nie jest poprawny JSON.'); }
+  persist(); const b = fix(o); if (S.bases[b.id]) b.id = rid(); S.bases[b.id] = b; B = b; undo = []; redo = []; selId = null; cur = B.floors.some(f => f.lv === 0) ? 0 : B.floors[0].lv; persist(); render(); focusAll(); toast('Wczytano: ' + b.name);
+}
+
+/* ---------- okna ---------- */
+function ask(title, html, after) {
+  const d = $('#dlg'); $('#dlgT').textContent = title; $('#dlgB').innerHTML = html; after?.(); d.returnValue = ''; d.showModal();
+  return new Promise(r => d.onclose = () => r(d.returnValue === 'ok'));
+}
+async function askText(title, v) { const ok = await ask(title, `<input id="askIn" value="${esc(v)}" maxlength="80">`, () => setTimeout(() => $('#askIn').select(), 30)); return ok ? $('#askIn').value.trim() : ''; }
+
+/* ---------- kamera ---------- */
+function center() {
+  const xs = [], zs = [];
+  for (const r of [...B.rooms, ...B.shells]) xs.push(r.x, r.x + r.w), zs.push(r.z, r.z + r.d);
+  for (const i of B.items) xs.push(i.px), zs.push(i.pz);
+  if (!xs.length) return { x: 5, z: 5, r: 10 };
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.max(6, Math.hypot(x1 - x0, z1 - z0) / 2) };
+}
+function focusAll() { const c = center(); controls.target.set(c.x, floorY(cur), c.z); camera.position.set(c.x + c.r * 1.3, floorY(cur) + c.r * 1.5, c.z + c.r * 2); }
+function focusOn(o) {
+  const x = 'px' in o ? o.px : o.x + o.w / 2, z = 'px' in o ? o.pz : o.z + o.d / 2, dx = camera.position.x - controls.target.x, dy = camera.position.y - controls.target.y, dz = camera.position.z - controls.target.z;
+  controls.target.set(x, floorY(cur), z); camera.position.set(x + dx, floorY(cur) + dy, z + dz);
+}
+
+/* ---------- klawiatura ---------- */
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select,dialog')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return hist(undo, redo); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); return hist(redo, undo); }
+  if (e.key === 'PageUp') return goFloor(1);
+  if (e.key === 'PageDown') return goFloor(-1);
+  if (e.key === 'Escape') { corner = null; selId = null; clearGroup(preview); return render(); }
+  if (e.key.toLowerCase() === 'r') { if (selId) return move(0, 0, 1); rotNext = (rotNext + 1) % 4; return drawUi(); }
+  if (!selId) return;
+  const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (m) { e.preventDefault(); const st = 'px' in find(selId) && e.shiftKey ? .5 : 1; return move(m[0] * st, m[1] * st); }
+  if (e.key === 'Delete' || e.key === 'Backspace') return del(selId);
+});
+
+// w podglądzie osadzonym (ramka) przeglądarka nie pozwala pobierać plików – zostaje „kopiuj JSON”
+if (self !== top) $('#bDown').hidden = true;
+load(); render(); focusAll();
+window.claude?.hot?.snapshot?.(() => ({ cur }));
+window.BAZA3D = { get B() { return B; }, render, fix };   // do testów
+}
+</script>
+</body>
+</html>

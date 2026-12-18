@@ -77,7 +77,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
   await step('katalog', async () => {
     await go(G, 'ks'); await sl(400); await G.locator('#t-ks').screenshot({ path: O + 'ksiega.png' });
     await go(P, 'ks'); await P.click('#t-ks [data-go=cat]'); await sl(300);
-    for (const q of ['Nitro', 'pistolet']) { await P.fill('#kQ', q); await sl(300); await P.click('#kL [data-kb]'); await sl(500); if (await P.$('#dlg[open]')) await ok(P); }
+    for (const q of ['Grzmot', 'pistolet']) { await P.fill('#kQ', q); await sl(300); await P.click('#kL [data-kb]'); await sl(500); if (await P.$('#dlg[open]')) await ok(P); }
     await P.fill('#kQ', ''); await sl(200); await G.click('#t-ks [data-go=cat]'); await sl(300); await G.fill('#kQ', 'cyber'); await sl(400);
     await G.locator('#t-cat').screenshot({ path: O + 'katalog.png' }); await G.fill('#kQ', ''); });
   // rozdawanie jednej pozycji kilku postaciom
@@ -179,7 +179,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await P.click('#roll'); await sl(5200); await P.locator('#tray').screenshot({ path: O + 'kosci.png' }); await P.click('#trayX'); await sl(200); });
   // karta postaci z dragiem
   await step('karta', async () => {
-    const i = await P.$$eval('#sheet [data-it$="|n"]', l => l.findIndex(x => x.value === 'Nitro'));
+    const i = await P.$$eval('#sheet [data-it$="|n"]', l => l.findIndex(x => x.value === 'Grzmot'));
     if (i >= 0) { await P.$eval(`#sheet [data-take="${i}"]`, b => b.click()); await sl(1300); if (await P.$('#dlg[open]')) await ok(P); }
     await sl(5000); await go(P, 'sheet'); await P.locator('#t-sheet').screenshot({ path: O + 'karta.png' }); });
   await step('pojazdy', async () => { await go(P, 'stash'); await sl(400); await P.$$eval('#stL details.stcard', d => d.forEach(x => x.open = true)); await sl(300); await P.locator('#t-stash').screenshot({ path: O + 'pojazdy.png' }); });
@@ -192,7 +192,8 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     for (const k of ['cam', 'cam', 'sen']) { await P.click(`#dlgB [data-zadd=${k}]`); await sl(150); }
     await P.selectOption('#dlgB [data-ze="0|t"]', 'cam:wie'); await sl(150); await P.selectOption('#dlgB [data-ze="0|sw"]', '2'); await P.fill('#dlgB [data-ze="0|n"]', 'wejście');
     await P.check('#dlgB [data-zf="0|szyfr"]'); await P.selectOption('#dlgB [data-ze="1|m"]', '2'); await P.fill('#dlgB [data-ze="1|n"]', 'garaż');
-    await P.selectOption('#dlgB [data-ze="2|hw"]', '1'); await P.fill('#dlgB [data-ze="2|n"]', 'drzwi ewakuacyjne'); await P.fill('#dlgB [data-z="cab.pw"]', '1'); await sl(300);
+    await P.selectOption('#dlgB [data-ze="2|hw"]', '1'); await P.fill('#dlgB [data-ze="2|n"]', 'drzwi ewakuacyjne'); await P.fill('#dlgB [data-z="cab.pw"]', '1'); await sl(200);
+    await P.check('#dlgB [data-zc=dsz]'); await P.click('#dlgB [data-zadd=tur]'); await sl(200); await P.selectOption('#dlgB [data-ze="3|bg"]', 'M249'); await sl(300);
     await P.locator('#dlg').screenshot({ path: O + 'zabezpieczenia-projekt.png' }); await P.click('#dlg button[value=ok]'); await sl(800);
     await card.evaluate(d => d.open = true); await sl(200); if (!(await card.locator('.stsec .sttab tr').count())) throw new Error('brak elementów systemu w karcie');
     await P.evaluate(() => document.querySelector('#toast')?.classList.remove('on')); await card.locator('.stsec').screenshot({ path: O + 'zabezpieczenia.png' });

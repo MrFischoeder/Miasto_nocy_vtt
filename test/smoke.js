@@ -195,6 +195,12 @@ function client(cookie, q = '') {
   assert.strictEqual(L.l1.ok, true, 'prawdziwy rzut potwierdzony');
   assert.notStrictEqual(L.l1.s, 99, 'liczba sukcesów liczona przez serwer');
   assert.strictEqual(L.l2.ok, false, 'zmyślony rzut oznaczony');
+  // zasady grupy: fumbl redukuje sukces, nadmiar fumbli to krytyczna porażka
+  p1.send({ op: 'put', coll: `g/${g1}/log`, id: 'l5', doc: { label: 'fumble', vals: [{ l: 'A', v: 1 }, { l: 'A', v: 11 }, { l: 'B', v: 7 }], x: 0 } });
+  p1.send({ op: 'put', coll: `g/${g1}/log`, id: 'l6', doc: { label: 'krytyczna', vals: [{ l: 'A', v: 1 }, { l: 'B', v: 1 }, { l: 'C', v: 7 }], x: 0 } });
+  await gm.wait(() => gm.cache[`g/${g1}/log`]?.l5 && gm.cache[`g/${g1}/log`]?.l6, 'wpisy z fumblami');
+  assert.deepStrictEqual([L.l5.s, L.l5.f, !!L.l5.kp], [2, 1, false], 'fumbl redukuje sukces');
+  assert.deepStrictEqual([L.l6.s, L.l6.f, L.l6.kp], [0, 2, 1], 'nadmiar fumbli to krytyczna porażka');
   assert.ok(!Object.keys(p2.cache[`g/${g1}/log`] || {}).length, 'druga drużyna nie widzi dziennika pierwszej');
 
   // wynik ataku (lokacja trafienia) – kości sprawdzone, ale bez liczenia sukcesów
@@ -215,9 +221,9 @@ function client(cookie, q = '') {
   assert.strictEqual(p1.cache.cat.k1.junk, undefined, 'serwer czyści pola pozycji');
   assert.strictEqual(p1.cache.cat.k1.w.rof, 20, 'serwer ogranicza liczby');
   e0 = p1.msgs.filter(m => m.op === 'err').length;
-  gm.send({ op: 'put', coll: 'cat', id: 'd1', doc: { n: 'Rdza', cat: 'Dragi', kind: 'drug', price: 40, fx: { t: 600, m: { Refleks: 9, 'Walka Wręcz': 1, x: 0 }, dt: 99999999, ad: 2, purge: 'tak', evil: 1 } } });
+  gm.send({ op: 'put', coll: 'cat', id: 'd1', doc: { n: 'Rdza', cat: 'Dragi', kind: 'drug', price: 40, fx: { t: 600, m: { Refleks: 9, 'Walka Wręcz': 1, x: 0 }, dt: 99999999, ad: 2, adm: 9, wf: 'tak', purge: 'tak', evil: 1 } } });
   await p1.wait(() => p1.cache.cat?.d1, 'drag w katalogu');
-  assert.deepStrictEqual(p1.cache.cat.d1.fx, { t: 600, m: { Refleks: 3, 'Walka Wręcz': 1 }, dt: 2592000, ad: 2, purge: 1 }, 'serwer czyści działanie dragu');
+  assert.deepStrictEqual(p1.cache.cat.d1.fx, { t: 600, m: { Refleks: 4, 'Walka Wręcz': 1 }, dt: 2592000, ad: 2, adm: 3, wf: 1, purge: 1 }, 'serwer czyści działanie dragu');
   p1.send({ op: 'put', coll: 'cat', id: 'k3', doc: { n: 'Darmowy czołg', price: 0 } });
   await p1.wait(() => p1.msgs.filter(m => m.op === 'err').length > e0, 'gracz nie edytuje katalogu');
   gm.send({ op: 'catBulk', game: gameId, docs: { b1: { n: 'Nóż', cat: 'Broń' }, b2: { n: 'Apteczka', cat: 'Sprzęt' } } });
@@ -503,13 +509,13 @@ function client(cookie, q = '') {
   await p2.wait(() => !p2.cache.stash?.v1, 'baza drużyny niewidoczna dla innej drużyny');
   // system zabezpieczeń miejscówki: projekt zapisuje właściciel, postęp montażu może wpisać każdy z dostępem
   p1.send({ op: 'put', coll: 'stash', id: 'b1', doc: { kind: 'loc', name: 'Baza', share: 'list', allow: [p2uid], boxes: [],
-    sec: { cen: 9, hw: 2, els: [{ id: 'k1', k: 'cam', t: 'wie', m: 1, sw: 3, f: ['szyfr', 'xx'] }] } } });
+    sec: { cen: 9, sw: 2, hw: 4, els: [{ id: 'k1', k: 'cam', t: 'wie', m: 1, sw: 3, f: ['szyfr', 'xx'] }] } } });
   await p2.wait(() => p2.cache.stash?.b1?.sec, 'baza z systemem zabezpieczeń');
   const sb = p2.cache.stash.b1.sec;
-  assert.ok(sb.cen === 0 && sb.hw === 2 && sb.els[0].t === 'wie' && sb.els[0].f.join() === 'szyfr', 'serwer porządkuje dane systemu');
-  p2.send({ op: 'put', coll: 'stash', id: 'b1', doc: { ...p2.cache.stash.b1, sec: { ...sb, hw: 6, done: 4 } } });
+  assert.ok(sb.cen === 0 && sb.sw === 2 && sb.hw === undefined && sb.els[0].t === 'wie' && sb.els[0].f.join() === 'szyfr', 'serwer porządkuje dane systemu');
+  p2.send({ op: 'put', coll: 'stash', id: 'b1', doc: { ...p2.cache.stash.b1, sec: { ...sb, sw: 6, done: 4 } } });
   await p1.wait(() => p1.cache.stash.b1.sec.done === 4, 'postęp montażu od gracza z dostępem');
-  assert.strictEqual(p1.cache.stash.b1.sec.hw, 2, 'projekt systemu zmienia tylko właściciel');
+  assert.strictEqual(p1.cache.stash.b1.sec.sw, 2, 'projekt systemu zmienia tylko właściciel');
   assert.strictEqual(p1.cache.stash.b1.sec.st, 'gotowy', 'zebrany Montaż przełącza system w tryb „zbudowany”');
   p2.send({ op: 'put', coll: 'stash', id: 'b1', doc: { ...p2.cache.stash.b1, sec: { ...p2.cache.stash.b1.sec, st: 'bud', ovr: { price: 1 }, done: 3 } } });
   await p1.wait(() => p1.cache.stash.b1.sec.done === 3, 'kolejny zapis gracza');

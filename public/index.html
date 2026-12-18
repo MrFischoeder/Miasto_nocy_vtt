@@ -927,7 +927,7 @@ a.btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;b
       <div class="fsteps">
         <div class="fstep"><span class="fnum">1</span><label for="fA">Kto atakuje</label><div class="frow"><select id="fA"></select><button class="sm" id="fPA" title="Wskaż token na scenie">⌖</button></div></div>
         <div class="fstep"><span class="fnum">2</span><label for="fT">Cel</label><div class="frow"><select id="fT"></select><button class="sm" id="fPT" title="Wskaż token na scenie">⌖</button></div></div>
-        <div class="fstep"><span class="fnum">3</span><label for="fW">Broń</label><div class="frow"><select id="fW"></select><button class="sm" id="fReload" title="Przeładuj albo odblokuj zaciętą broń">↻</button></div></div>
+        <div class="fstep"><span class="fnum">3</span><label for="fW">Broń</label><div class="frow"><select id="fW"></select><button class="sm" id="fReload" title="Przeładuj (albo odblokuj zaciętą broń ze starszych zapisów)">↻</button></div></div>
       </div>
       <div id="fInfo" class="finfo"></div>
       <div class="fmods">
@@ -966,7 +966,7 @@ a.btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;b
         <li>Walka wręcz tylko z pola obok. Strzał do aktywnego wroga tuż obok: −1 (broń lekka) albo −2.</li>
         <li>Cel leżący −1, cel w pełnej osłonie −3 (osłona chroni całe ciało), osłona częściowa chroni tułów i nogi. Strzał bez celowania −1/−2, mierzony −2 (wybierasz lokację).</li>
         <li>Kości amunicji: do szybkostrzelności i nie więcej niż naboje − 1. Ich szóstki nie trafiają, ale przy trafieniu dodają obrażenia albo trafiają innych w tym samym polu. Zużycie: suma oczek + 1.</li>
-        <li>Niezawodność broni palnej: każda jedynka po forsowaniu (na kościach ataku i amunicji, także z pierwszego rzutu) zabiera 1 punkt. Przy 0 broń nie strzela do naprawy (Umysł + Technika, sukces = 1 punkt). Dwie jedynki po forsowaniu – zacięcie, usuwa się je wolną akcją (Refleks + Strzelanie).</li>
+        <li>Niezawodność broni palnej: każdy fumbl przy forsowanym ataku (także z pierwszego rzutu) zabiera 1 punkt, a atakujący dostaje tyle ran, ile fumbli. Przy 0 broń jest zniszczona. Naprawa uszkodzonej broni: Umysł + Technika, sukces = 1 punkt.</li>
         <li>Wszczepy liczą się same: premia do strzelania (najlepsza, nie sumują się), sprzęg broni smart tylko z bronią smart, celownik snajperski na dalekim zasięgu z celowaniem, premia do walki wręcz, oczy zdejmujące karę za ciemność, podniesione cechy.</li>
         <li>Trafienie: obrażenia broni + 1 za każdy dodatkowy sukces. Lokacja z k6 (1 nogi, 2–4 tułów, 5 ręce, 6 głowa), minus pancerz i osłona. Gdy obrażenia bazowe są o 2 niższe od pancerza – brak przebicia. Przebity pancerz na k6 = 6 traci punkt.</li>
         <li>Obrażenia ≥ progu krytycznego broni → rana krytyczna (k10; co 2 punkty ponad próg dodatkowa k10, liczy się najwyższa).</li>
@@ -1039,7 +1039,7 @@ a.btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;b
     </div>
     <div class="card">
       <h3>Dostępność towaru</h3>
-      <p class="mut">Umysł + Wiedza + talenty handlowe. Sukcesy minus pechy kontra próg kategorii.</p>
+      <p class="mut">Umysł + Wiedza + talenty handlowe. Sukcesy (już po odjęciu fumbli) kontra próg kategorii.</p>
       <div class="row"><div><label for="tC">Kategoria</label><select id="tC"></select></div>
       <div><label for="tB">Talenty + okoliczności</label><input id="tB" type="number" value="0"></div></div>
       <div class="tools"><button class="pri" id="tR">Szukaj towaru</button></div>
@@ -1260,7 +1260,9 @@ a.btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;b
   <p class="mut">Krótkie streszczenie domowej mechaniki, własnymi słowami. Pełny tekst ma autor zasad.</p>
   <h3>Kości i poziomy</h3>
   <ul><li>Poziomy: <b>A</b>=k12, <b>B</b>=k10, <b>C</b>=k8, <b>D</b>=k6. Cechy na start: A, B, B, C. 16 podniesień na umiejki (brak→D→C→B→A).</li>
-  <li>Rzut: kość cechy + kość umiejki. 6–9 = 1 sukces, 10+ = 2 sukcesy, 1 = pech.</li>
+  <li>Rzut: kość cechy + kość umiejki. 6–9 = 1 sukces, 10+ = 2 sukcesy, 1 = fumbl. Każdy fumbl redukuje sukces; brak sukcesów – porażka; gdy fumble zostają – krytyczna porażka.</li>
+  <li>Test sporny: wygrywa więcej sukcesów; przy remisie mniej fumbli albo wyższe kości sukcesu. Test kumulatywny (np. naprawa): każdy sukces +1 niezawodności, do maksimum.</li>
+  <li>Forsowanie: przerzut kości bez sukcesu i bez fumbla. Fumbl przed forsowaniem albo po nim – tyle ran (test Ciała lub Refleksu) albo stresu (Umysłu lub Psyche), ile fumbli.</li>
   <li>Modyfikator +1 podnosi kość umiejki o poziom (potem cechy; ponad A daje sukces automatyczny). −1 obniża (k6 umiejki znika). <i>Kolejność to ustawienie tego stołu – MG może przyjąć inną.</i></li>
   <li>Zapis „B+1” = kość B plus jeden pewny sukces.</li></ul>
   <h3>Postać</h3>
@@ -1280,8 +1282,8 @@ a.btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;b
   <li>Kości amunicji (k6): maks. szybkostrzelność i naboje − 1. Nie dają trafień; szóstki przy trafieniu: +1 obrażenie albo trafienie kolejnego celu w tym samym polu. Zużycie = suma oczek + 1.</li>
   <li>Obrażenia: broń + 1 za każdy dodatkowy sukces. Lokacja k6: 1 nogi, 2–4 tułów, 5 ręce, 6 głowa. Odejmij pancerz lokacji (+ osłona: częściowa chroni tułów i nogi, pełna – wszystko). Broń słabsza od pancerza o 2 – nie przebija.</li>
   <li>Obrażenia ≥ próg krytyczny broni → rana krytyczna (k10, co 2 punkty ponad próg dodatkowa kość, bierz najwyższą). Rana nóg – upadek, rąk – upuszczona broń.</li>
-  <li>Trafienie z broni palnej lub szóstka amunicji przy pudle → test CUF. Forsowanie z 2+ pechami zacina broń.</li>
-  <li>Niezawodność (broń palna): każda jedynka po forsowaniu ataku zabiera 1 punkt; przy 0 broń nie działa, dopóki ktoś jej nie naprawi (Umysł + Technika, każdy sukces oddaje punkt). Zacięcie usuwa wolna akcja z rzutem Refleks + Strzelanie.</li>
+  <li>Trafienie z broni palnej lub szóstka amunicji przy pudle → test CUF.</li>
+  <li>Niezawodność (broń palna): fumble przy forsowanym ataku obniżają ją o tyle, ile ich jest; przy 0 broń jest zniszczona. Naprawa uszkodzonej (Umysł + Technika) – każdy sukces oddaje punkt, do maksimum.</li>
   <li>Wszczepy bojowe (celowniki, sprzęgi smart, oczy noktowizyjne, podniesione cechy) liczą się automatycznie; premie tego samego rodzaju się nie sumują. Wyłączony wszczep odznaczasz w karcie.</li>
   <li>Bilans walki: każdy „Zastosuj” dopisuje trafienia, zadane i przyjęte obrażenia oraz zużytą amunicję; „Zakończ walkę” zapisuje podsumowanie w dzienniku.</li></ul>
   <h3>Mapy i handouty (MG)</h3>

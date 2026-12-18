@@ -46,9 +46,9 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
   // katalog
   await step('katalog', async () => {
     await G.click('#tabs [data-t=cat]'); await sl(300); await G.click('#kStart'); await sl(800); if (await G.$('#dlg[open]')) await ok();
-    for (const v of ['dragi-i-leki.katalog.json', 'nowe-wszczepy.katalog.json']) { await G.click('#kPack'); await sl(300); await G.selectOption('#dlgB select[name=p]', v); await ok(); await sl(900); }
+    for (const v of ['medyczne-cpyze.katalog.json', 'nowe-wszczepy.katalog.json']) { await G.click('#kPack'); await sl(300); await G.selectOption('#dlgB select[name=p]', v); await ok(); await sl(900); }
     await P.click('#tabs [data-t=cat]'); await sl(300);
-    for (const q of ['Nitro', 'pistolet']) { await P.fill('#kQ', q); await sl(300); await P.click('#kL [data-kb]'); await sl(500); if (await P.$('#dlg[open]')) await ok(P); }
+    for (const q of ['Grzmot', 'pistolet']) { await P.fill('#kQ', q); await sl(300); await P.click('#kL [data-kb]'); await sl(500); if (await P.$('#dlg[open]')) await ok(P); }
     await P.fill('#kQ', ''); await sl(200); await G.fill('#kQ', 'cyber'); await sl(400);
     await G.locator('#t-cat').screenshot({ path: O + 'katalog.png' }); await G.fill('#kQ', ''); });
   // przygoda: akt, sceny, NPC (formularze jak w testach)
@@ -132,7 +132,7 @@ const step = async (n, f) => { try { await f(); console.log('✓', n); } catch (
     await card(P, '#log').screenshot({ path: O + 'dziennik.png' }); });
   // karta postaci z dragiem
   await step('karta', async () => {
-    const i = await P.$$eval('#sheet [data-it$="|n"]', l => l.findIndex(x => x.value === 'Nitro'));
+    const i = await P.$$eval('#sheet [data-it$="|n"]', l => l.findIndex(x => x.value === 'Grzmot'));
     if (i >= 0) { await P.click(`#sheet [data-take="${i}"]`); await sl(1300); if (await P.$('#dlg[open]')) await ok(P); }
     await sl(5000); await P.locator('#t-sheet').screenshot({ path: O + 'karta.png' }); });
   // testy specjalne

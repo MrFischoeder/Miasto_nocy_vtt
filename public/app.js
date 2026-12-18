@@ -107,7 +107,8 @@ function pool(attr,skill,mod){const an=lvNorm(attr)||'C';let a=an[0],s=skill||''
  return{dice:[a,...ex,s].filter(Boolean),x}}
 function parsePool(t){t=(t||'').toUpperCase().replace(/\s/g,'');const m=t.match(/^([ABCD]*)([+-]\d+)?$/);if(!m)return null;return{dice:[...m[1]],x:+(m[2]||0)}}
 const d=n=>1+Math.floor(Math.random()*n);
-function score(vals,x){let s=x,f=0;vals.forEach(v=>{s+=v.v>=10?2:v.v>=6?1:0;if(v.v===1)f++});return{s:Math.max(0,s),f}}
+// zasady grupy: każdy fumbl (jedynka) redukuje sukces; gdy fumble zostają (jest ich więcej niż sukcesów) – krytyczna porażka (kp)
+function score(vals,x){let s=x,f=0;vals.forEach(v=>{s+=v.v>=10?2:v.v>=6?1:0;if(v.v===1)f++});return{s:Math.max(0,s-f),f,kp:f>Math.max(0,s)?1:0}}
 async function rollPool(p){const r=await R(p.dice);return{vals:r.vals,x:p.x,rt:[r.token],...score(r.vals,p.x)}}
 function cufPool(c,extra=0){const sw=c.skills?.['Siła Woli']||'',op=c.skills?.['Opanowanie']||'';
  const best=LV.indexOf(sw)>=LV.indexOf(op)?'Siła Woli':'Opanowanie';return fxPool(c,'Psyche',best,extra-(c.cufPen||0)+(fxMods(c).CUF||0))}
@@ -127,30 +128,37 @@ function talentHint(){const c=byId($('#who').value),s=$('#rS').value;
  $('#rT').innerHTML=(t.length?'Talenty: '+t.map(t=>`<label style="display:inline-flex;gap:4px;margin-right:10px;color:var(--ink)"><input type="checkbox" class="tal" value="${+t.lvl||0}" style="width:auto;min-height:0"> ${esc(t.name)} +${esc(t.lvl)}</label>`).join(''):'')+(fl.length?`<div class="fxnow">Dragi/leki doliczą się same: ${esc(modTxt(Object.fromEntries(fl)))}</div>`:'')+(cya?`<div class="fxnow">Wszczepy doliczą się same: ${esc(ATTR[a])} ${cya>0?'+':''}${cya} poziom</div>`:'')}
 $('#rA').onchange=fillSkills;$('#rS').onchange=talentHint;
 const noTeam=()=>{if(TEAM)return false;info('Brak drużyny',GM?'Dodaj drużynę w zakładce „Kampania”.':'MG nie przydzielił jeszcze twojej postaci do drużyny w tej grze.');return true};
-async function doRoll(label,p,extra){if(noTeam())return null;try{const r=await rollPool(p);
+async function doRoll(label,p,extra,meta){if(noTeam())return null;try{const r=await rollPool(p);
  if(extra){const e=await rollPool(extra);r.vals.push(...e.vals);r.x+=e.x;r.rt.push(...e.rt);Object.assign(r,score(r.vals,r.x))}
- const e=await log({label,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt});lastRoll=e;$('#push').disabled=false;showLast(e);return e}catch(err){toast('Rzut się nie udał – brak połączenia z serwerem.');return null}}
-function showLast(e){$('#last').innerHTML=`<div class="dice">${diceHtml(e.vals,true)}${e.x?`<span class="d s1">${e.x>0?'+':''}${esc(e.x)}</span>`:''}</div><div class="res">${e.s?`<span class="x">${e.s}</span> sukces${e.s===1?'':'y'}`:'Porażka'}${e.f?` · ${e.f} pech`:''}</div>${e.note?`<div class="mut">${esc(e.note)}</div>`:''}`}
+ const e=await log({label,vals:r.vals,x:r.x,s:r.s,f:r.f,kp:r.kp,rt:r.rt,...(meta||{})});lastRoll=e;$('#push').disabled=false;showLast(e);return e}catch(err){toast('Rzut się nie udał – brak połączenia z serwerem.');return null}}
+function showLast(e){$('#last').innerHTML=`<div class="dice">${diceHtml(e.vals,true)}${e.x?`<span class="d s1">${e.x>0?'+':''}${esc(e.x)}</span>`:''}</div><div class="res">${e.s?`<span class="x">${e.s}</span> sukces${e.s===1?'':'y'}`:e.kp?'<b class="bad">KRYTYCZNA PORAŻKA</b>':'Porażka'}${e.f?` · ${e.f} fumbl${e.f===1?'':'e'}`:''}</div>${e.note?`<div class="mut">${esc(e.note)}</div>`:''}`}
 function trayPool(){const c=byId($('#who').value),a=$('#rA').value,s=$('#rS').value;
  const tal=$$('.tal:checked').reduce((n,i)=>n+ +i.value,0);
  return fxPool(c,a,s,+$('#rM').value+tal)}
 $('#roll').onclick=()=>{const a=$('#rA').value,s=$('#rS').value;const ex=$('#rX').value.trim()?parsePool($('#rX').value):null;
  if($('#rX').value.trim()&&!ex)return info('Zła pula','Wpisz np. „B+1”, „CC” albo „AA+2”.');
- doRoll(($('#rL').value||ATTR[a]+(s?' + '+s:'')),trayPool(),ex)};
+ doRoll(($('#rL').value||ATTR[a]+(s?' + '+s:'')),trayPool(),ex,{a,cid:byId($('#who').value)?.id||''})};
 $('#push').onclick=async()=>{if(!lastRoll)return;const keep=v=>v.v>=6||v.v===1;const re=lastRoll.vals.filter(v=>!keep(v));
  try{const r=re.length?await R(re.map(v=>v.l)):{vals:[],token:null};let k=0;const vals=lastRoll.vals.map(v=>keep(v)?v:r.vals[k++]);
- const sc=score(vals,lastRoll.x);const e=await log({label:'Forsowane: '+lastRoll.label,vals,x:lastRoll.x,...sc,rt:[...lastRoll.rt,r.token].filter(Boolean),note:'Forsowanie – skutki pechów rozstrzyga MG.'});lastRoll=null;$('#push').disabled=true;showLast(e)}catch(err){toast('Brak połączenia z serwerem.')}};
+ const sc=score(vals,lastRoll.x);const note=await pushHarm(lastRoll.cid,lastRoll.a,sc.f);
+ const e=await log({label:'Forsowane: '+lastRoll.label,vals,x:lastRoll.x,...sc,rt:[...lastRoll.rt,r.token].filter(Boolean),note});lastRoll=null;$('#push').disabled=true;showLast(e)}catch(err){toast('Brak połączenia z serwerem.')}};
+// skutki forsowania (zasady grupy): fumbl przed forsowaniem albo po nim – tyle ran (test Ciała albo Refleksu) lub stresu (Umysłu albo Psyche), ile fumbli
+async function pushHarm(cid,a,f,who){if(!f)return'Forsowanie bez fumbli – bez skutków.';const stress=a==='Umysl'||a==='Psyche',kind=stress?'stres':'rany',c0=cid?byId(cid):null;
+ if(!a||!c0)return`Forsowanie: ${f} fumbl${f===1?'':'e'} – ${f} ${stress?'stresu':'ran'} (test ${a?ATTR[a]:'cechy'}${c0?'':'; postać zapisze MG'}).`;
+ if(!editable(c0))return`Forsowanie: ${f} fumbl${f===1?'':'e'} – ${c0.name}: +${f} ${kind} (zapisze właściciel albo MG).`;
+ const c=clone(c0);if(stress)c.stress=Math.min(maxS(c),(+c.stress||0)+f);else c.dmg=Math.min(maxH(c),(+c.dmg||0)+f);save(c);
+ return`Forsowanie: ${f} fumbl${f===1?'':'e'} – ${c.name}: +${f} ${kind} (${ATTR[a]}).`}
 $('#ammoR').onclick=async()=>{const n=Math.min(20,+$('#ammo').value);if(n<1||noTeam())return;let r;try{r=await R(Array(n).fill('D'))}catch(e){return toast('Brak połączenia z serwerem.')}const vals=r.vals;
  const six=vals.filter(v=>v.v===6).length;const e=await log({kind:'ammo',rt:[r.token],label:'Kości amunicji ×'+n,vals,x:0,s:six,f:0,note:six?`${six}× szóstka: dodatkowe trafienia przy udanym strzale; cel testuje CUF (przygwożdżenie).`:'Brak szóstek.'});showLast(e)};
 const PRE={cuf:['Psyche','Opanowanie'],shot:['Refleks','Strzelanie'],melee:['Refleks','Walka Wręcz'],diag:['Psyche','Empatia'],surg:['Umysl','Technika'],trade:['Umysl','Wiedza']};
 $$('[data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p,c=byId($('#who').value);
- if(k==='cuf'){if(!c)return info('Brak postaci','Wybierz postać w „Gram jako”.');return doRoll('Test CUF',cufPool(c))}
+ if(k==='cuf'){if(!c)return info('Brak postaci','Wybierz postać w „Gram jako”.');return doRoll('Test CUF',cufPool(c),null,{a:'Psyche',cid:c.id})}
  $('#rA').value=PRE[k][0];fillSkills();$('#rS').value=PRE[k][1];talentHint();$('#rL').value=b.textContent});
 
 /* ---------- dziennik ---------- */
 function renderLog(){$('#log').innerHTML=logs.length?logs.map(e=>`<div class="le ${e.s?'ok':''}"><b>${esc(e.who)}</b> · ${esc(e.label)} ${(e.vals||[]).length?(e.ok?'<span class="chip ok" title="Wynik wylosowany przez serwer">✓</span>':'<span class="chip bad" title="Wynik nie pochodzi z serwera">?</span>'):''} <span class="mut">${new Date(e.t).toLocaleTimeString('pl',{hour:'2-digit',minute:'2-digit'})}</span>
  <div class="dice">${diceHtml(e.vals||[])}${e.x?`<span class="d s1">${e.x>0?'+':''}${esc(e.x)}</span>`:''}</div>
- <div>${e.kind==='hit'||e.kind==='info'?'':`<b>${esc(e.s)}</b> ${e.kind==='ammo'?'× szóstka':'sukc.'}${e.f?` · ${esc(e.f)} pech`:''}`}${e.note?`${e.kind==='hit'||e.kind==='info'?'':' — '}<span class="${e.kind==='hit'||e.kind==='info'?'':'mut'}">${esc(e.note)}</span>`:''}</div></div>`).join(''):'<p class="mut">Jeszcze nikt nie rzucał.</p>'}
+ <div>${e.kind==='hit'||e.kind==='info'?'':`<b>${esc(e.s)}</b> ${e.kind==='ammo'?'× szóstka':'sukc.'}${e.f?` · ${esc(e.f)} fumbl${e.f===1?'':'e'}`:''}${e.kp?' · <b class="bad">krytyczna porażka</b>':''}`}${e.note?`${e.kind==='hit'||e.kind==='info'?'':' — '}<span class="${e.kind==='hit'||e.kind==='info'?'':'mut'}">${esc(e.note)}</span>`:''}</div></div>`).join(''):'<p class="mut">Jeszcze nikt nie rzucał.</p>'}
 $('#clrLog').onclick=async()=>{if(await ask('Wyczyścić dziennik?','Usunie ostatnie wpisy dla wszystkich.'))for(const e of logs)await S.del(tp('log/')+e.id)};
 
 /* ---------- karta postaci ---------- */
@@ -226,12 +234,12 @@ function wCard(c){const cb=c.cb||{w:[],sel:0,ar:{}},ws=cb.w||[],sel=+cb.sel||0,c
    <span data-l="obr.">${esc(w.d)}</span><span data-l="kryt.">${esc(w.c)}</span><span data-l="zasięg">${w.k==='melee'?'wręcz':esc(w.r)+' pól'}</span><span data-l="szybkostrz.">${g?esc(w.rof):'–'}</span>
    <span data-l="amunicja">${g||w.k==='throw'?`<b class="${+w.a?'':'bad'}">${esc(+w.a||0)}</b>/${esc(w.mag||0)}${g?` <small class="mut">+${esc(w.mags||0)} mag.</small>`:''}`:'–'}</span>
    <span data-l="niezawodność">${g?pips(w):'–'}</span><span data-l="waga">${wtOf(w)?esc(kg(wtOf(w))):'–'}</span>
-   <span class="wst">${w.jam?'<span class="chip bad">zacięta</span>':''}${g&&rel===0?'<span class="chip bad">uszkodzona</span>':''}<button type="button" class="sm pri wgo" data-wa="atk|${i}" title="${g?'Strzelaj – wybierzesz cel i rodzaj strzału':'Atakuj – wybierzesz cel'}">⚔</button></span></summary>
+   <span class="wst">${w.jam?'<span class="chip bad">zacięta</span>':''}${g&&rel===0?'<span class="chip bad">zniszczona</span>':''}<button type="button" class="sm pri wgo" data-wa="atk|${i}" title="${g?'Strzelaj – wybierzesz cel i rodzaj strzału':'Atakuj – wybierzesz cel'}">⚔</button></span></summary>
    <div class="wbody"><p>Pula ataku: <b>${esc(pl(w))}</b> <span class="mut">(Refleks + ${esc(WSK[w.k])}${bon(w).length?'; wszczepy: '+esc(bon(w).join(', ')):''}; bez modyfikatorów sytuacji)</span></p>
-   ${g?`<p class="mut">Niezawodność ${rel}/${relM(w)}: każda jedynka po forsowaniu strzału zabiera punkt, przy 0 broń nie strzela. Dwie jedynki po forsowaniu – zacięcie.</p>`:''}
+   ${g?`<p class="mut">Niezawodność ${rel}/${relM(w)}: każdy fumbl przy forsowanym strzale zabiera punkt, przy 0 broń jest zniszczona. Naprawa (test kumulatywny): każdy sukces +1, do maksimum.</p>`:''}
    ${e?.eff?`<p>${esc(e.eff)}</p>`:''}${e?.desc?`<p class="mut">${esc(e.desc)}</p>`:''}
    <div class="tools">${sel!==i?`<button class="sm" data-wa="sel|${i}">✋ weź do ręki</button>`:''}<button class="sm pri" data-wa="atk|${i}">⚔ atakuj</button>
-   ${g||w.k==='throw'?`<button class="sm" data-wa="reload|${i}">↻ przeładuj</button>`:''}${w.jam?`<button class="sm" data-wa="jam|${i}">🔧 usuń zacięcie</button>`:''}${g&&rel<relM(w)?`<button class="sm" data-wa="fix|${i}" title="Umysł + Technika, każdy sukces = 1 punkt">🔧 napraw</button>`:''}
+   ${g||w.k==='throw'?`<button class="sm" data-wa="reload|${i}">↻ przeładuj</button>`:''}${w.jam?`<button class="sm" data-wa="jam|${i}">🔧 usuń zacięcie</button>`:''}${g&&rel>0&&rel<relM(w)?`<button class="sm" data-wa="fix|${i}" title="Umysł + Technika, każdy sukces = 1 punkt">🔧 napraw</button>`:''}
    <button class="sm" data-wa="ed|${i}">✏ zmień</button></div></div></details>`};
  return`<div class="card wcard" style="grid-column:1/-1" ${ws.length?'':'data-empty'}><h3>Broń <span class="mut">· dźwigasz ${esc(kg(tot))}</span></h3>
  ${ws.length?`<div class="whead"><span>broń</span><span>obr.</span><span>kryt.</span><span>zasięg</span><span>szybkostrz.</span><span>amunicja</span><span>niezawodność</span><span>waga</span><span></span></div>${ws.map(row).join('')}`:'<p class="mut">Brak broni. Kup ją w katalogu albo dodaj wzorzec.</p>'}
@@ -550,8 +558,8 @@ const WPRE={
  'Nóż do rzucania':{k:'throw',d:1,c:2,r:2,mag:3,wt:0.3}};
 const APRE={'brak':{h:0,t:0,a:0,l:0},'Kurtka kevlarowa':{h:0,t:1,a:1,l:0},'Kamizelka kuloodporna':{h:0,t:2,a:0,l:0},'Hełm':{h:1},'Ciężki pancerz':{h:2,t:3,a:2,l:2},'Pancerz podskórny (wszczep)':{h:2,t:2,a:2,l:2}};
 const mkW=n=>{const p=WPRE[n];return{n,k:p.k,d:p.d,c:p.c,r:p.r||0,rof:p.rof||0,mag:p.mag||0,a:p.mag||0,mags:p.k==='gun'?2:0,am:0,light:p.light||0,sg:p.sg||0,...(p.k==='gun'?{rel:p.rel||4,relM:p.rel||4}:{}),wt:p.wt||0}};
-/* Niezawodność (jak w Twilight 2000): każda jedynka po forsowaniu strzału zabiera broni palnej 1 punkt; przy 0 broń nie strzela, dopóki
-   ktoś jej nie naprawi (Umysł + Technika, każdy sukces oddaje 1 punkt). Broń bez zapisanej niezawodności bierze ją z katalogu albo wzorca. */
+/* Niezawodność (zasady grupy): fumble przy forsowanym strzale obniżają ją o tyle, ile ich było; przy 0 broń jest zniszczona.
+   Naprawa uszkodzonej broni to test kumulatywny (Umysł + Technika, każdy sukces oddaje 1 punkt, do maksimum). Broń bez zapisanej niezawodności bierze ją z katalogu albo wzorca. */
 const wCat=w=>(w.ref&&catl.find(e=>e.id===w.ref))||catl.find(e=>e.w&&e.n===w.n)||null;
 const relM=w=>w.k!=='gun'?0:+w.relM||+wCat(w)?.w?.rel||WPRE[w.n]?.rel||4;
 const relOf=w=>w.k!=='gun'?null:(w.rel===undefined||w.rel===null||w.rel==='')?relM(w):Math.max(0,Math.min(relM(w),+w.rel||0));
@@ -621,7 +629,7 @@ function calc(){const at=T(FS.a),tt=T(FS.t);if(!at)return{why:'Wybierz atakując
  if(at.id===tt.id)return{A,w,B,why:'Nie można zaatakować samego siebie.'};
  const r={A,B,w,k:w.k,d:dist(at,tt),mods:[],cov:[],why:''},M=(l,v)=>v&&r.mods.push([l,v]);
  if(A.incap)r.why='Atakujący jest obezwładniony.';else if(at.sup)r.why='Atakujący jest przygwożdżony – traci akcje w tej turze.';
- else if(w.k==='gun'&&relOf(w)===0)r.why='Broń uszkodzona (niezawodność 0) – wymaga naprawy (przycisk obok broni albo w karcie postaci).';
+ else if(w.k==='gun'&&relOf(w)===0)r.why='Broń zniszczona (niezawodność 0).';
  else if(w.jam)r.why='Broń się zacięła – usuń zacięcie (wolna akcja, rzut Refleks + Strzelanie).';
  const cy=A.c?cyberCM(A.c):null;r.cy=cy;
  const close=r.d<=1,defl=B.incap||$('#fDef').checked;
@@ -658,7 +666,7 @@ function renderFight(){if(!$('#t-fight'))return;const ae=document.activeElement;
   r.why?`<div class="bad">${esc(r.why)}</div>`:`<div class="ok">Pula: <b>${atkPool(r.A,r.k,r.mod).dice.join('+')}${atkPool(r.A,r.k,r.mod).x?'+'+atkPool(r.A,r.k,r.mod).x:''}</b> (${esc(WSK[r.k])}; ${esc(modsTxt(r))})${r.k==='gun'?` · kości amunicji: maks. ${r.maxAmmo}`:''}</div>`].join('');
  $('#fAmmoR').hidden=w?.k!=='gun';
  $('#fGo').disabled=!!r.why||!!FS.res||!canAct(T(FS.a));$('#fReload').disabled=!w||w.k==='melee'||!canAct(T(FS.a));
- {const op=w?wOp(w):'reload';$('#fReload').textContent=op==='jam'?'🔧 zacięcie':op==='fix'?'🔧 napraw':'↻';$('#fReload').title=op==='jam'?'Usuń zacięcie (wolna akcja, Refleks + Strzelanie)':op==='fix'?'Napraw broń (Umysł + Technika)':'Przeładuj'}
+ {const op=w?wOp(w):'reload';$('#fReload').textContent=op==='jam'?'🔧 zacięcie':op==='dead'?'✖ zniszczona':'↻';$('#fReload').title=op==='jam'?'Usuń zacięcie (wolna akcja, Refleks + Strzelanie)':op==='dead'?'Broń zniszczona (niezawodność 0)':'Przeładuj'}
  renderRes();renderFList();renderCuf();renderTally()}
 const coverAr=()=>+map.cov||2;
 function renderFList(){$('#fList').innerHTML=toks.map(t=>{const i=ti(t);return`<tr class="${i.incap?'mut':''}"><td><span class="dot" style="background:${esc(i.c?.color||t.color||'#555')}"></span> ${esc(i.name)}</td>
@@ -670,8 +678,8 @@ function renderCuf(){const l=toks.filter(t=>t.cuf);$('#fCuf').innerHTML=l.length
  <button class="sm pri" data-fc="${esc(t.id)}" ${canAct(t)?'':'disabled'}>Testuj CUF</button>${GM?`<button class="sm" data-fcf="${esc(t.id)}">przygwożdżony bez rzutu</button>`:''}<button class="sm" data-fcx="${esc(t.id)}" ${canAct(t)?'':'disabled'}>pomiń</button></div>`).join(''):''}
 function renderRes(){const x=FS.res;if(!x){$('#fRes').innerHTML='';return}const s=Math.max(0,x.base.s-x.block),six=x.ammo.filter(v=>v.v===6).length;
  $('#fRes').innerHTML=`<div class="dice">${diceHtml(x.base.vals,true)}${x.base.x?`<span class="d s1">${x.base.x>0?'+':''}${x.base.x}</span>`:''}${x.ammo.length?' <span class="mut">amunicja:</span> '+x.ammo.map(v=>`<span class="d ${v.v===6?'s1':v.v===1?'f':''}"><small>k6</small>${v.v}</span>`).join(''):''}</div>
- <div class="res">${s?`<span class="x">${s}</span> sukc. – TRAFIENIE`:'PUDŁO'}${x.block?` (blok zdjął ${x.block})`:''}${six?` · ${six}× szóstka amunicji`:''}${x.base.f?` · ${x.base.f} pech`:''}</div>
- <p class="mut">${s?`Obrażenia przed pancerzem: ${x.w.d}+${s-1}${six&&x.six==='dmg'?'+'+six:''}.`:six&&x.k==='gun'?'Szóstka przy pudle – cel i tak testuje CUF.':''}${x.relLoss?` Po forsowaniu: ${x.relLoss}× jedynka – niezawodność broni −${x.relLoss}${x.jam?', broń się zacięła':''}.`:x.jam?' Po forsowaniu: broń się zacięła.':''}</p>
+ <div class="res">${s?`<span class="x">${s}</span> sukc. – TRAFIENIE`:'PUDŁO'}${x.block?` (blok zdjął ${x.block})`:''}${six?` · ${six}× szóstka amunicji`:''}${x.base.f?` · ${x.base.f} fumbl${x.base.f===1?'':'e'}`:''}${!s&&x.base.kp?' · KRYTYCZNA PORAŻKA':''}</div>
+ <p class="mut">${s?`Obrażenia przed pancerzem: ${x.w.d}+${s-1}${six&&x.six==='dmg'?'+'+six:''}.`:six&&x.k==='gun'?'Szóstka przy pudle – cel i tak testuje CUF.':''}${x.pushed&&x.base.f?` Po forsowaniu: ${x.base.f} fumbl${x.base.f===1?'':'e'}${x.relLoss?` – niezawodność broni −${x.relLoss}`:''}${x.harm?'; '+esc(x.harm):''}.`:''}</p>
  <div class="tools"><button class="pri" id="fApply">Zastosuj</button>${x.pushed?'':'<button id="fPush">Forsuj</button>'}${x.k==='melee'&&!x.blocked&&!x.B.incap?'<button id="fBlock">Cel blokuje</button>':''}<button id="fCancel">Odrzuć</button></div>`}
 
 async function fightRoll(){const r=calc();if(r.why)return toast(r.why);if(noTeam())return;
@@ -685,10 +693,11 @@ async function fightRoll(){const r=calc();if(r.why)return toast(r.why);if(noTeam
 async function fightPush(){const x=FS.res;if(!x||x.pushed)return;const keep=v=>v.v>=6||v.v===1,keepA=v=>v.v===6||v.v===1;
  try{const rb=x.base.vals.filter(v=>!keep(v)),ra=x.ammo.filter(v=>!keepA(v));const r1=rb.length?await R(rb.map(v=>v.l)):{vals:[],token:null},r2=ra.length?await R(ra.map(()=>'D')):{vals:[],token:null};
   let i=0,j=0;const vals=x.base.vals.map(v=>keep(v)?v:r1.vals[i++]),ammo=x.ammo.map(v=>keepA(v)?v:r2.vals[j++]);const sc=score(vals,x.base.x);
-  await log({who:x.A.name,label:'Forsowane: '+x.lab,vals,x:x.base.x,...sc,rt:[...x.base.rt,r1.token].filter(Boolean)});
+  const harm=await pushHarm(x.A.c?.id,'Refleks',sc.f);
+  await log({who:x.A.name,label:'Forsowane: '+x.lab,vals,x:x.base.x,...sc,rt:[...x.base.rt,r1.token].filter(Boolean),note:harm+(x.k==='gun'&&sc.f?` Niezawodność broni −${sc.f}.`:'')});
   if(ammo.length)await log({who:x.A.name,kind:'ammo',label:'Forsowane kości amunicji',vals:ammo,x:0,s:0,f:0,rt:[...x.art,r2.token].filter(Boolean)});
-  const banes=vals.filter(v=>v.v===1).length+ammo.filter(v=>v.v===1).length;
-  FS.res={...x,base:{...x.base,vals,...sc,rt:[...x.base.rt,r1.token].filter(Boolean)},ammo,art:[...x.art,r2.token].filter(Boolean),pushed:true,bane:banes>0,jam:x.k!=='melee'&&banes>=2,relLoss:x.k==='gun'?banes:0};renderRes()}catch(e){toast('Brak połączenia z serwerem.')}}
+  // zasady grupy: fumble przy używaniu broni (po forsowaniu) – o tyle spada niezawodność; przy 0 broń jest zniszczona
+  FS.res={...x,base:{...x.base,vals,...sc,rt:[...x.base.rt,r1.token].filter(Boolean)},ammo,art:[...x.art,r2.token].filter(Boolean),pushed:true,bane:sc.f>0,harm:sc.f?harm:'',relLoss:x.k==='gun'?sc.f:0};renderRes()}catch(e){toast('Brak połączenia z serwerem.')}}
 async function fightBlock(){const x=FS.res;if(!x||x.blocked)return;const B=ti(T(x.B.t.id)||x.B.t);
  try{const b=await rollPool(atkPool(B,'melee',0));await log({who:B.name,label:'Blok (Walka Wręcz)',vals:b.vals,x:b.x,s:b.s,f:b.f,rt:b.rt,note:'Każdy sukces zdejmuje jeden sukces atakującego.'});
   FS.res={...x,block:b.s,blocked:true};renderRes()}catch(e){toast('Brak połączenia z serwerem.')}}
@@ -721,8 +730,7 @@ async function fightApply(){const x=FS.res;if(!x)return;FS.res=null;const s=Math
  const at=T(x.A.t.id);if(at&&w.k!=='melee'){const A=ti(at),ws=clone(A.cb.w||[]),cw=ws[x.wi];
   if(cw){const spent=w.k==='gun'?(x.ammo.length?x.ammo.reduce((n,v)=>n+v.v,0)+1:1):1;const left=Math.max(0,(+cw.a||0)-spent);
    out.push(w.k==='gun'?`Zużyta amunicja: ${spent}${spent>=(+cw.a||0)?' – magazynek pusty':` (zostało ${left})`}`:`Rzucono 1 (zostało ${left})`);cw.a=left;spentT=Math.min(spent,+w.a||0);
-   if(x.relLoss&&cw.k==='gun'){const m=relM(cw),nr=Math.max(0,relOf(cw)-x.relLoss);cw.rel=nr;cw.relM=m;out.push(`Niezawodność ${cw.n}: ${nr}/${m}${nr===0?' – BROŃ USZKODZONA, nie strzela do naprawy':''}`)}
-   if(x.jam){cw.jam=1;out.push('Broń się zacięła')}saveCb(at,{...A.cb,w:ws})}}
+   if(x.relLoss&&cw.k==='gun'){const m=relM(cw),nr=Math.max(0,relOf(cw)-x.relLoss);cw.rel=nr;cw.relM=m;out.push(`Niezawodność ${cw.n}: ${nr}/${m}${nr===0?' – BROŃ ZNISZCZONA':''}`)}saveCb(at,{...A.cb,w:ws})}}
  if(s>0){let main=+w.d+(s-1);const sec=x.six==='spread'&&w.k==='gun'?toks.filter(t=>t.id!==x.B.t.id&&t.id!==x.A.t.id&&t.x===x.B.t.x&&t.y===x.B.t.y&&!ti(t).incap):[];
   const extra={};if(sec.length){for(let i=0;i<six;i++){const t=sec[i%sec.length];extra[t.id]=extra[t.id]===undefined?+w.d:extra[t.id]+1}}else main+=six;
   const h=await hitOne(x,x.B.t.id,main);out.push(h.note);vals.push(...h.vals);rt.push(...h.rt);hits.push(h);
@@ -739,8 +747,8 @@ async function fightCuf(id){const t=T(id);if(!t)return;const i=ti(t);let ex=null
   const fail=!r.s;const e=await log({who:i.name,label:'CUF po ostrzale'+(ex?' (+kość sojusznika)':''),vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:fail?'Przygwożdżony: pada, +1 stres, traci akcje w następnej turze, CUF −1 poziom.':'Trzyma nerwy na wodzy.'});showLast(e);
   if(fail){putTok(id,{cuf:false,sup:seqNow()||1,pr:true});if(i.c&&editable(i.c)){const c=clone(byId(i.c.id));c.stress=Math.min(maxS(c),(+c.stress||0)+1);c.cufPen=(+c.cufPen||0)+1;save(c)}}
   else putTok(id,{cuf:false})}catch(e){toast('Brak połączenia z serwerem.')}}
-function wOp(w){return w.k==='gun'&&relOf(w)===0?'fix':w.jam?'jam':'reload'}
-async function fightReload(){const at=T(FS.a);if(!at)return;const A=ti(at),wi=+$('#fW').value||0,w=(A.cb.w||[])[wi];if(!w||w.k==='melee')return;wAct(wOp(w),A.c,at,wi)}
+function wOp(w){return w.k==='gun'&&relOf(w)===0?'dead':w.jam?'jam':'reload'}
+async function fightReload(){const at=T(FS.a);if(!at)return;const A=ti(at),wi=+$('#fW').value||0,w=(A.cb.w||[])[wi];if(!w||w.k==='melee')return;if(wOp(w)==='dead')return toast('Broń zniszczona (niezawodność 0).');wAct(wOp(w),A.c,at,wi)}
 // przeładuj / usuń zacięcie / napraw – dla postaci (c) albo tokenu NPC (t)
 async function wAct(op,c,t,wi){c=c?byId(c.id):null;const cb=clone((c?c.cb:t?.cb)||{w:[],sel:0,ar:{}});cb.w=cb.w||[];const w=cb.w[wi];if(!w)return;const who=c?.name||t?.name||'?';
  if(c?!editable(c):!canAct(t))return toast('Tylko właściciel albo MG.');if(noTeam())return;
@@ -748,7 +756,7 @@ async function wAct(op,c,t,wi){c=c?byId(c.id):null;const cb=clone((c?c.cb:t?.cb)
  try{let e;
  if(op==='jam'){if(!w.jam)return;const r=await rollPool(P('Refleks','Strzelanie','gun'));if(r.s)delete w.jam;put();
   e=await log({who,kind:'hit',label:'Usuwanie zacięcia: '+w.n,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:r.s?'Zacięcie usunięte (wolna akcja).':'Nie wyszło – broń dalej zacięta (wolna akcja zużyta).'})}
- else if(op==='fix'){const m=relM(w),cu=relOf(w);if(cu>=m)return toast('Ta broń jest w pełni sprawna.');const r=await rollPool(c?fxPool(c,'Umysl','Technika',0):pool('C','',0));
+ else if(op==='fix'){const m=relM(w),cu=relOf(w);if(cu>=m)return toast('Ta broń jest w pełni sprawna.');if(cu===0&&w.k==='gun')return toast('Broń zniszczona (niezawodność 0) – nie da się jej naprawić.');const r=await rollPool(c?fxPool(c,'Umysl','Technika',0):pool('C','',0));
   const nr=Math.min(m,cu+r.s);w.rel=nr;w.relM=m;put();
   e=await log({who,kind:'hit',label:'Naprawa broni: '+w.n,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:r.s?`Niezawodność ${cu} → ${nr}/${m}.`:'Bez postępu – potrzeba więcej czasu albo części.'})}
  else{if(w.k==='gun'&&w.mags!==undefined&&+w.mags<=0)return info('Brak magazynków','Nie ma zapasowych magazynków – dopisz je w „Broń i pancerz”.');
@@ -776,7 +784,7 @@ function gearDlg(id,cid){const t=id?T(id):null;const c0=cid?byId(cid):null;if(!t
  $('#dlgT').textContent='Broń i pancerz: '+i.name;
  $('#dlgB').innerHTML=`<div class="wiz gearw"><div style="overflow:auto"><table id="gW" class="gtab"></table></div>
   <div class="tools"><select id="gP"><optgroup label="wzorce">${Object.keys(WPRE).map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>${catl.some(e=>e.w)?`<optgroup label="z katalogu">${catl.filter(e=>e.w).map(e=>`<option value="k:${esc(e.id)}">${esc(e.n)}</option>`).join('')}</optgroup>`:''}</select><button type="button" class="sm" id="gAdd">+ dodaj broń</button></div>
-  <p class="mut">Obr. – obrażenia bazowe, kryt. – próg rany krytycznej, zasięg – bliski zasięg w polach mapy (średni ×2, daleki ×4, ekstremalny ×8), szybkostr. – maks. kości amunicji, zapas – pełne magazynki. Niezaw. – niezawodność broni palnej (jedynki po forsowaniu ją obniżają, przy 0 broń trzeba naprawić), maks. – stan po pełnej naprawie. „Lekka” – pistolet / PM (mniejsze kary), „śrut” – zasięg nie daje kar, „smart” – działa z nią sprzęg broni smart.</p>
+  <p class="mut">Obr. – obrażenia bazowe, kryt. – próg rany krytycznej, zasięg – bliski zasięg w polach mapy (średni ×2, daleki ×4, ekstremalny ×8), szybkostr. – maks. kości amunicji, zapas – pełne magazynki. Niezaw. – niezawodność broni palnej (fumble po forsowaniu ją obniżają, przy 0 broń jest zniszczona), maks. – stan po pełnej naprawie. „Lekka” – pistolet / PM (mniejsze kary), „śrut” – zasięg nie daje kar, „smart” – działa z nią sprzęg broni smart.</p>
   <h4>Pancerz (punkty na lokację)</h4><div class="wattr">${Object.entries(LOC).map(([k,n])=>`<label>${n}<input type="number" min="0" data-ar="${k}" value="${+cb.ar[k]||0}"></label>`).join('')}</div>
   <div class="tools"><select id="gA"><optgroup label="wzorce">${Object.keys(APRE).map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>${catl.some(e=>e.ar)?`<optgroup label="z katalogu">${catl.filter(e=>e.ar).map(e=>`<option value="k:${esc(e.id)}">${esc(e.n)}</option>`).join('')}</optgroup>`:''}</select><button type="button" class="sm" id="gAA">wstaw pancerz</button></div>
   ${i.c?'':`<h4>Walka NPC</h4><div class="wattr"><label>Refleks${lv('R',sk.R)}</label><label>Strzelanie${lv('gun',sk.gun,1)}</label><label>Walka Wręcz${lv('melee',sk.melee,1)}</label><label>Sprawność${lv('throw',sk.throw,1)}</label><label>Pula CUF<input data-sk="cuf" value="${esc(sk.cuf||'C')}"></label></div>
@@ -888,7 +896,7 @@ async function addToChar(c,e,buy){if(!c)return info('Wybierz postać','U góry k
  save(n);toast(`${c.name}: ${e.n} → ${[...done].join(', ')}${cy?'. Zrób test cyberpsychozy przy wszczepie (karta postaci).':''}`);
  if(TEAM&&inTeam(c))log({who:c.name,kind:'info',label:(buy?'Zakup: ':'Dodano: ')+e.n,vals:[],x:0,s:0,f:0,note:buy?`−${pr.toLocaleString('pl')} e$ (zostało ${(+n.cash).toLocaleString('pl')} e$)`:'bez płacenia'})}
 async function catAvail(c,e){if(!c||noTeam())return;const i=tradeIdx(e.price),needS=TRADE[i][1];
- let r;try{r=await rollPool(pool(c.attr.Umysl,c.skills?.Wiedza||'',0))}catch(err){return toast('Brak połączenia z serwerem.')}const net=r.s-r.f,late=Math.max(0,needS-net);
+ let r;try{r=await rollPool(pool(c.attr.Umysl,c.skills?.Wiedza||'',0))}catch(err){return toast('Brak połączenia z serwerem.')}const net=r.s,late=Math.max(0,needS-net);
  const ev=await log({who:c.name,label:'Szukam: '+e.n,vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:`${TRADE[i][0]} – netto ${net} z ${needS}: dostępne ${AVAIL[Math.min(late,AVAIL.length-1)]}.`});showLast(ev);toast(ev.note)}
 function editCat(e,copy){if(e?.kind==='kit'){const o=clone(e);if(copy)o.n+=' (kopia)';return kitEdit(o,copy)}
  const o=e?clone(e):{n:'',cat:$('#kC').value||'Sprzęt',kind:'item',price:0};if(copy){o.n+=' (kopia)'}
@@ -1085,14 +1093,14 @@ const fxKey=f=>f.k||f.n;
 function fxMods(c){const o={};const add=(m,k=1)=>{for(const[a,v]of Object.entries(m||{}))o[a]=(o[a]||0)+v*k};const fx=c?.fx||[];
  for(const f of fx)add(f.ph==='down'?f.dm:f.m);
  const calm=fx.some(f=>f.ph==='main'&&f.nw);
- for(const a of c?.addict||[]){if(!(+a.lvl>0)||fx.some(f=>f.ph==='main'&&fxKey(f)===a.k)||calm&&!a.dep)continue;add(a.wm,a.dep?1:+a.lvl)}
+ for(const a of c?.addict||[]){if(!(+a.lvl>0)||fx.some(f=>f.ph==='main'&&fxKey(f)===a.k)||calm&&!a.dep)continue;add(a.wm,a.dep||a.wf?1:+a.lvl)}
  for(const k of Object.keys(o))if(!o[k])delete o[k];return o}
 const shiftLv=(l,n)=>{const ln=lvNorm(l)||'C',j=ALAD.indexOf(ln);let r=0;
  if(j>=0){let i=j+(n||0);if(i>7){r=i-7;i=7}if(i<0){r=i;i=0}return[ALAD[i],r]}
  let i=LV.indexOf(ln[0])+(n||0);if(i>3){r=i-3;i=3}if(i<0){r=i;i=0}return[LV[i]+ln.slice(1),r]};
 function fxPool(c,a,s,mod=0){const m=fxMods(c);const[al,r]=shiftLv(c?.attr?.[a]||'C',(m[a]||0)+(cyberCM(c).attr[a]||0));return pool(al,s?(c?.skills?.[s]||''):'',mod+r+(s?m[s]||0:0))}
 const fxSum=F=>F?[F.t?`działa ${fmtDur(F.t)}${modTxt(F.m)?': '+modTxt(F.m):''}`:'',F.heal?`leczy ${F.heal} obr.`:'',F.hs?`−${F.hs} stres`:'',F.purge?'przerywa działanie dragów i zjazdy, +1 stres':'',
- F.dt?`zjazd ${fmtDur(F.dt)}${modTxt(F.dm)?': '+modTxt(F.dm):''}${F.ds?`, +${F.ds} stres`:''}`:'',F.ad?`uzależnia (CUF, potrzeba ${F.ad} sukc.)${modTxt(F.wm)?' – głód: '+modTxt(F.wm)+' na poziom':''}`:'',
+ F.dt?`zjazd ${fmtDur(F.dt)}${modTxt(F.dm)?': '+modTxt(F.dm):''}${F.ds?`, +${F.ds} stres`:''}`:'',F.ad?`uzależnia (CUF${F.adm?` +${F.adm}`:''}, potrzeba ${F.ad} sukc.)${modTxt(F.wm)?' – głód: '+modTxt(F.wm)+(F.wf?'':' na poziom'):''}`:'',
  F.dep&&modTxt(F.wm)?`po odstawieniu: ${modTxt(F.wm)}`:'',F.nw?'znosi głód':'',F.ther?'kuracja: test CUF raz dziennie':''].filter(Boolean).join(' · '):'';
 const advClock=ds=>GM&&GAME&&S.put(tp('table/clock'),{s:Math.max(0,(clock.s||0)+ds)});
 function renderClock(){if(!$('#clk'))return;$('#clk').textContent='⏱ '+fmtClock(clock.s||0);tickFx();if($('#t-sheet')?.classList.contains('on'))renderSheet()}
@@ -1115,11 +1123,11 @@ async function takeDrug(cid,e,ix){const c0=byId(cid);if(!c0||!e)return;if(!edita
  if(F.ad&&noTeam())return;const key=F.g||e.n,now=clock.s||0;
  const inBody=(c0.fx||[]).filter(f=>fxKey(f)===key).length,L=+(c0.addict||[]).find(a=>a.k===key&&!a.dep)?.lvl||0;const notes=[];let fail=false;
  if(inBody&&!await ask('Kolejna dawka?',`${esc(c0.name)} ma jeszcze ${esc(e.n)} w organizmie. Kolejna dawka tylko przedłuża działanie, wydłuża zjazd i grozi przedawkowaniem (test CUF z karą −${inBody}).`))return;
- if(F.ad){const r=await doRoll(`CUF – ${e.n}${L?` (uzależnienie ${L})`:''}${inBody?' – kolejna dawka':''}`,cufPool(c0,-L-inBody));if(!r)return;fail=r.s<F.ad;
+ if(F.ad){const r=await doRoll(`CUF – ${e.n}${L?` (uzależnienie ${L})`:''}${inBody?' – kolejna dawka':''}`,cufPool(c0,-L-inBody+(F.adm||0)));if(!r)return;fail=r.s<F.ad;
   notes.push(fail?`za mało sukcesów (${r.s}/${F.ad})`:`bez uzależnienia (${r.s}/${F.ad})`)}
  const c=clone(byId(cid));c.fx=c.fx||[];c.addict=c.addict||[];
  if(ix!=null&&c.items?.[ix]&&c.items[ix].ref===e.id){c.items[ix].q=(+c.items[ix].q||1)-1;if(c.items[ix].q<=0)c.items.splice(ix,1)}
- if(fail){let a=c.addict.find(a=>a.k===key&&!a.dep);if(!a)c.addict.push(a={k:key,n:e.n,lvl:0,wm:F.wm||{},wn:F.wn||''});a.lvl++;notes.push(`uzależnienie: poziom ${a.lvl}`);
+ if(fail){let a=c.addict.find(a=>a.k===key&&!a.dep);if(!a)c.addict.push(a={k:key,n:e.n,lvl:0,wm:F.wm||{},wn:F.wn||'',...(F.wf?{wf:1}:{})});a.lvl++;notes.push(`uzależnienie: poziom ${a.lvl}`);
   if(inBody){const w=F.ad+inBody;c.dmg=Math.min(maxH(c),(+c.dmg||0)+w);notes.push(`PRZEDAWKOWANIE: ${w} obr.`)}}
  if(F.purge){const n=c.fx.length;c.fx=[];c.stress=Math.min(maxS(c),(+c.stress||0)+1);notes.push(n?`przerywa ${n} efekt(y), +1 stres`:'+1 stres')}
  if(F.heal){const h=Math.min(+c.dmg||0,F.heal);c.dmg=(+c.dmg||0)-h;notes.push(`leczy ${h} obr.`)}
@@ -1145,7 +1153,7 @@ function fxCard(c){const now=clock.s||0,m=fxMods(c),fx=c.fx||[],ad=c.addict||[];
   <div class="mut">${esc(modTxt(f.ph==='down'?f.dm:f.m)||'bez modyfikatorów')}${(f.ph==='down'?f.dn:f.note)?' · '+esc(f.ph==='down'?f.dn:f.note):''}${f.ph==='main'&&f.dt?` · potem zjazd ${esc(fmtDur(f.dt))}`:''}</div></td>
   <td style="width:150px;text-align:right">${f.ther&&f.ph==='main'?`<button class="sm" data-fth="${esc(f.id)}" title="Test CUF z premią kuracji">test dnia</button>`:''}<button class="sm" data-fxx="${esc(f.id)}" title="Usuń efekt">×</button></td></tr>`).join('')}</table>`:'<p class="mut">Nic nie działa.</p>'}
  ${ad.length?`<h3 style="margin-top:10px">Uzależnienia i zależności</h3><table>${ad.map((a,i)=>{const on=fx.some(f=>f.ph==='main'&&fxKey(f)===a.k);return`<tr><td><b>${esc(a.n)}</b> ${a.dep?'<span class="chip">zależność</span>':`<span class="chip warn">poziom ${esc(a.lvl)}</span>`}
-  <div class="mut">${on?'pod wpływem – głód nie działa':calm&&!a.dep?'kuracja odwykowa – głód nie działa':`bez dawki: ${esc(modTxt(Object.fromEntries(Object.entries(a.wm||{}).map(([k,v])=>[k,v*(a.dep?1:+a.lvl||1)])))||'—')}`}${a.wn?' · '+esc(a.wn):''}${a.dep?'':' · CUF przy tym dragu −'+esc(a.lvl)}</div></td>
+  <div class="mut">${on?'pod wpływem – głód nie działa':calm&&!a.dep?'kuracja odwykowa – głód nie działa':`bez dawki: ${esc(modTxt(Object.fromEntries(Object.entries(a.wm||{}).map(([k,v])=>[k,v*(a.dep||a.wf?1:+a.lvl||1)])))||'—')}`}${a.wn?' · '+esc(a.wn):''}${a.dep?'':' · CUF przy tym dragu −'+esc(a.lvl)}</div></td>
   <td style="width:150px;text-align:right">${a.dep?'':`<button class="sm" data-adl="${i}|1">+</button><button class="sm" data-adl="${i}|-1">−</button>`}<button class="sm" data-adx="${i}">×</button></td></tr>`}).join('')}</table>`:''}
  ${ed?`<div class="tools"><button class="sm" data-cat="drug">+ z katalogu</button></div><p class="mut">Zażywasz przyciskiem „zażyj” w Ekwipunku. Czas przesuwa MG (zegar przy scenie, runda walki to 3 s).</p>`:''}</div>`}
 function fxClick(t,c){if(t.dataset.fth)return therapyTest(c.id,t.dataset.fth),true;
@@ -1304,7 +1312,7 @@ $('#supF').onclick=()=>{const c=need();if(!c||noTeam())return;const n=clone(c);n
  log({label:'Przygwożdżony ogniem',vals:[],x:0,s:0,f:0,note:'Pada na ziemię, +1 stres, traci akcje w następnej turze, CUF −1 poziom.'})};
 async function cyberTest(name){const c=need();if(!c)return;const p=+$('#cpP').value,m=+$('#cpM').value;
  const e=await doRoll('Cyberpsychoza'+(name?': '+name:''),cufPool(c,m+(fxMods(c).CYB||0)));if(!e)return;const miss=Math.max(0,p-e.s);
- const note=(miss?`Brakuje ${miss}: za każdy punkt −1 do cechy, −1 do stresu albo fobia.`:'Bez negatywnych skutków.')+(e.f>e.s?' Pechów więcej niż sukcesów: fobia/uzależnienie +1.':'');
+ const note=(miss?`Brakuje ${miss}: za każdy punkt −1 do cechy, −1 do stresu albo fobia.`:'Bez negatywnych skutków.')+(e.kp?' Fumbli więcej niż sukcesów: fobia/uzależnienie +1.':'');
  $('#cpOut').textContent=note;S.put(tp('log/')+e.id,{...e,note})}
 $('#cpR').onclick=()=>cyberTest('');
 $('#nR').onclick=async()=>{const c=need();if(!c||noTeam())return;const dp=parsePool($('#nD').value);if(!dp)return info('Zła pula obrony','Np. „B+1”.');
@@ -1312,7 +1320,7 @@ $('#nR').onclick=async()=>{const c=need();if(!c||noTeam())return;const dp=parseP
  await log({who:'Sprzęg celu',label:'Obrona sprzęgu ('+$('#nD').value.toUpperCase()+')',vals:dfn.vals,x:dfn.x,s:dfn.s,f:dfn.f,rt:dfn.rt});
  const e=await log({label:'Netrunning: przejęcie wszczepu',vals:a.vals,x:a.x,s:a.s,f:a.f,rt:a.rt,note:`Atak ${a.s} vs obrona ${dfn.s} – ${win?'wszczep przejęty (jeden zespół wyłączony)':'obrona wytrzymała'}.`});showLast(e)}catch(err){toast('Brak połączenia z serwerem.')}};
 $('#tR').onclick=async()=>{const c=need();if(!c||noTeam())return;const i=+$('#tC').value,needS=TRADE[i][1];
- let r;try{r=await rollPool(pool(c.attr.Umysl,c.skills?.Wiedza||'',+$('#tB').value))}catch(err){return toast('Brak połączenia z serwerem.')}const net=r.s-r.f;const late=Math.max(0,needS-net);
+ let r;try{r=await rollPool(pool(c.attr.Umysl,c.skills?.Wiedza||'',+$('#tB').value))}catch(err){return toast('Brak połączenia z serwerem.')}const net=r.s;const late=Math.max(0,needS-net);
  const e=await log({label:'Handel: '+TRADE[i][0],vals:r.vals,x:r.x,s:r.s,f:r.f,rt:r.rt,note:`Netto ${net} z ${needS} – dostępność: ${AVAIL[Math.min(late,AVAIL.length-1)]}.`});showLast(e)};
 $('#oR').onclick=async()=>{const c=need();if(!c||noTeam())return;const op=parsePool($('#oP').value);if(!op)return info('Zła pula','Np. „CCC” albo „BBB+1”.');
  let me,th;try{me=await rollPool(trayPool());th=await rollPool(op)}catch(err){return toast('Brak połączenia z serwerem.')}const nm=$('#oN').value||'Przeciwnik';
@@ -2052,7 +2060,7 @@ async function npcRoll(n,a,sk,cuf){if(noTeam())return;const s=sheetOf(n),c={attr
  const r={mod:+$('#nMod').value||0,note:$('#nNote').value.trim()};
  const p=cuf?cufPool(c,+r.mod||0):pool(s.attr[a],sk?s.skills[sk]:'',+r.mod||0);
  try{const x=await rollPool(p);const e=await log({label:`${cuf?'CUF':ATTR[a]+(sk?' + '+sk:'')}${r.note?' – '+r.note:''}`,who:n.name,vals:x.vals,x:x.x,s:x.s,f:x.f,rt:x.rt});
-  lastRoll=e;$('#push').disabled=false;showLast(e);toast(`${n.name}: ${e.s?e.s+' sukc.':'porażka'}${e.f?' · '+e.f+' pech':''} (wynik w dzienniku drużyny)`)}catch(err){toast('Rzut się nie udał – brak połączenia z serwerem.')}}
+  lastRoll=e;$('#push').disabled=false;showLast(e);toast(`${n.name}: ${e.s?e.s+' sukc.':'porażka'}${e.f?' · '+e.f+' fumbl'+(e.f===1?'':'e'):''} (wynik w dzienniku drużyny)`)}catch(err){toast('Rzut się nie udał – brak połączenia z serwerem.')}}
 async function npcTokens(n){if(noTeam())return;const s=sheetOf(n),mh=maxH({attr:s.attr,hitsMod:s.hitsMod});
  const r=await form(`Token na mapę: ${n.name}`,[['count','Ile tokenów (np. grupa statystów)','1'],['name','Nazwa',n.name.replace(/\s*„.*”.*/,'')||n.name]]);if(!r||r==='del')return;
  const k=Math.max(1,Math.min(12,+r.count||1));
@@ -2271,18 +2279,22 @@ function stCard(s,c){const v=s.veh,own=stOwn(s),wt=b=>b.items.reduce((n,i)=>n+(i
    (jeden Montaż = jeden sukces w teście budowania i 1/2 h pracy). Test budowania może rzucać każdy z dostępem do miejsca. */
 const zE=n=>(+n||0).toLocaleString('pl')+' e$';
 const zLev=(hw,sw)=>[hw?`sprz. +${hw}`:'',sw?`sys. +${sw}`:''].filter(Boolean).join(' · ')||'—';
-const zElN=e=>e.k==='own'?e.nm:(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t].n;
-const zIco=e=>e.k==='cam'?'📷':e.k==='sen'?'📡':'🔧';
+const zElN=e=>e.k==='own'?e.nm:e.k==='tur'?ZAB.TUR[e.t].n:(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t].n;
+const zIco=e=>e.k==='cam'?'📷':e.k==='sen'?'📡':e.k==='tur'?'🎯':'🔧';
+const zFeat=f=>`${ZAB.FEAT[f]} (${ZAB.FEAT_P[f]} e$)`;
+// wieżyczka: niezawodność i trafione elementy (dwa trafienia w ten sam element niszczą go)
+const zTur=e=>{const cnt={};e.hit.forEach(h=>cnt[h]=(cnt[h]||0)+1);return`<div class="mut">${esc(ZAB.TUR[e.t].par)}${e.bg?` · BG ${esc(e.bg)}`:''} · niezawodność <b class="${e.rel?'':'warn'}">${e.rel}/${ZAB.DRON_REL}</b>${e.rel?'':' – <b>dron zniszczony</b>'}${e.hit.length?`<br>trafienia: ${Object.entries(cnt).map(([k,n])=>`${esc(k)}${n>1?' ×'+n+' (zniszczone)':''}`).join(', ')}`:''}</div>`};
 const zHand=' <span class="chip" title="Wartość wpisana ręcznie">✍ ręcznie</span>';
 function secHtml(s){const sec=s.sec,own=stOwn(s),id=esc(s.id);
  if(!sec||(!sec.cen&&!(sec.els||[]).length))return`<div class="stsec"><b>🛡️ System zabezpieczeń</b> <span class="mut">brak${own?' – kamery, czujniki i centralka utrudnią włamanie':''}</span>${own?` <button class="sm" data-sa="sec|${id}">🛡️ zaprojektuj system</button>`:''}</div>`;
  const z=ZAB.calc(sec),st=z.built?['ok','✅ zbudowany']:['warn',`🚧 w trakcie budowy – Montaż ${Math.min(sec.done,z.montaz)}/${z.montaz}`],c=ZAB.CEN[sec.cen],H=k=>z.hand.includes(k)?zHand:'';
  return`<div class="stsec"><div class="stbh"><b>🛡️ System zabezpieczeń</b> <span class="chip ${st[0]}">${st[1]}</span>${sec.off?' <span class="chip bad">⏻ wyłączony</span>':''}<span class="f1"></span></div>
   <div class="stveh"><div><label>Centralka</label><b>${c?esc(c.n):'brak'}</b></div><div><label>Zabezpieczenie centralki</label><b>${zLev(z.cenHw,z.cenSw)}</b>${H('hw')||H('sw')}</div>
-   <div><label>System sterujący</label><b>${esc(ZAB.CTL[sec.ctl].n)}</b></div><div><label>Punkty</label><b>${z.camN} kamer · ${z.senN} czujników${z.ownN?` · ${z.ownN} własnych`:''}</b></div>
+   <div><label>System sterujący</label><b>${esc(ZAB.CTL[sec.ctl].n)}</b></div><div><label>Punkty</label><b>${z.camN} kamer · ${z.senN} czujników${z.turN?` · ${z.turN} wieżyczek`:''}${z.ownN?` · ${z.ownN} własnych`:''}</b></div>
    <div><label>Pamięć</label><b>${z.memU} MEM</b></div><div><label>Montaż</label><b>${z.montaz} (${String(z.hours).replace('.',',')} h pracy)</b>${H('montaz')}</div>
    <div><label>Koszt</label><b>${zE(z.price)}</b>${H('price')}${z.price?` <span class="mut">zapłacono ${zE(sec.paid)}</span>`:''}</div></div>
-  ${sec.els.length?`<table class="sttab">${sec.els.map(e=>`<tr><td>${zIco(e)} <b>${esc(zElN(e))}</b> <span class="mut">Mod${e.m} ${ZAB.MOD_TXT[e.m]}${e.k==='own'&&!e.pt?', nie jest punktem':''}</span>${e.n?` – ${esc(e.n)}`:''}${e.p!==null||e.mm!==null?zHand:''}${e.f.length?`<div class="mut">${e.f.map(f=>esc(ZAB.FEAT[f])).join(', ')}</div>`:''}</td><td>${zLev(e.hw,e.sw)}</td></tr>`).join('')}</table>`:''}
+  ${sec.ctl||sec.dsz?`<p class="mut">${sec.ctl?`System sterujący rozpoznaje: ${Object.entries(ZAB.CTL[sec.ctl].roz).map(([k,v])=>`${esc(ZAB.ROZ[k])} <b>${v}</b>`).join(', ')}.`:''}${sec.dsz?' Centralka ma deszyfrator.':''}</p>`:''}
+  ${sec.els.length?`<table class="sttab">${sec.els.map(e=>`<tr><td>${zIco(e)} <b>${esc(zElN(e))}</b> <span class="mut">Mod${e.m} ${ZAB.MOD_TXT[e.m]}${e.k==='own'&&!e.pt?', nie jest punktem':''}</span>${e.n?` – ${esc(e.n)}`:''}${e.p!==null||e.mm!==null?zHand:''}${e.f.length?`<div class="mut">${e.f.map(f=>esc(ZAB.FEAT[f])).join(', ')}</div>`:''}${e.k==='tur'?zTur(e):''}</td><td>${e.k==='tur'?(own||GM)&&e.rel?`<button class="sm" data-sa="sech|${id}|${esc(e.id)}" title="Trafienie w drona: k10 w tabeli uszkodzeń">💥 trafienie</button>`:'':zLev(e.hw,e.sw)}</td></tr>`).join('')}</table>`:''}
   ${z.warn.length?`<p class="warn">⚠ ${z.warn.map(esc).join('<br>⚠ ')}</p>`:''}
   <div class="tools">${!z.built&&!sec.off&&!z.ready?`<button class="sm" data-sa="secb|${id}" title="Test budowania: każdy sukces to jeden Montaż i 1/2 h pracy">🔨 test budowania</button>`:''}
    ${own?`<button class="sm" data-sa="secst|${id}" title="Tryb systemu: w trakcie budowy albo zbudowany">${z.built?'🚧 przełącz na „w trakcie budowy”':'✅ oznacz jako zbudowany'}</button><button class="sm" data-sa="sec|${id}">✏ projekt systemu</button><button class="sm" data-sa="secr|${id}" title="Ręczna edycja wszystkiego: tryb, Montaż, cena, poziomy zabezpieczeń każdego elementu">✍ edycja ręczna</button>${sec.paid<z.price?`<button class="sm" data-sa="secp|${id}">💰 zapłać ${zE(z.price-sec.paid)}</button>`:''}<button class="sm" data-sa="seco|${id}">${sec.off?'⏻ włącz':'⏻ wyłącz'}</button>`:''}</div></div>`}
@@ -2291,12 +2303,16 @@ function secForm(w){const o=(v,l,cur)=>`<option value="${v}" ${String(v)===Strin
  const typ=[...Object.entries(ZAB.CAM).map(([k,v])=>['cam:'+k,'📷 '+v.n]),...Object.entries(ZAB.SEN).map(([k,v])=>['sen:'+k,'📡 '+v.n])];
  return`<p class="mut">Budowa systemu: dobierz peryferia (kamery i czujniki), centralkę i pamięć. Każda kamera i każdy czujnik to jeden <b>punkt</b>. Jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy.</p>
  <h4>Centralka</h4><div class="zrow"><label>Model<select data-z="cen">${o(0,'brak',w.cen)}${Object.entries(ZAB.CEN).map(([k,c])=>o(k,`${c.n} – ${c.z&&c.p?`${c.z}/${c.p} e$ za punkt zdalny/przewodowy`:`${c.z||c.p} e$ za punkt`} · Montaż ${c.m} · ${c.p2}`,w.cen)).join('')}</select></label>
-  <label>Zabezpieczenie sprzętowe<select data-z="hw">${ZAB.CEN_HW.map((p,i)=>o(i,i?`+${i} (+${p}% ceny centralki)`:'brak',w.hw)).join('')}</select></label>
   <label>Zabezpieczenie systemowe<select data-z="sw">${ZAB.CEN_SW.map((p,i)=>o(i,i?`+${i} (+${p}% ceny centralki)`:'brak',w.sw)).join('')}</select></label>
-  <label>System sterujący / dozorujący<select data-z="ctl">${ZAB.CTL.map((c,i)=>o(i,`${c.n}${c.hw?` (+${c.hw} zab. sprz. +${c.sw} zab. sys.)`:''}${c.m?` · Montaż ${c.m}`:''} · +${c.pct}%`,w.ctl)).join('')}</select></label>
+  <label>System sterujący / dozorujący<select data-z="ctl">${ZAB.CTL.map((c,i)=>o(i,`${c.n}${c.hw?` (+${c.hw} zab. sprz.)`:''}${c.m?` · Montaż ${c.m}`:''} · +${c.pct}%`,w.ctl)).join('')}</select></label>
+  <label class="zf" style="align-self:end"><input type="checkbox" data-zc="dsz" ${w.dsz?'checked':''}> Deszyfrator (100 e$ za punkt)</label>
   <label>Moduły pamięci (po 10 MEM, 200 e$, Montaż 2)${num('mem',w.mem,100)}</label></div>
+ ${w.ctl?`<p class="mut">${esc(ZAB.CTL[w.ctl].n)} – ${Object.entries(ZAB.CTL[w.ctl].roz).map(([k,v])=>`${esc(ZAB.ROZ[k])} ${v}`).join(', ')}. Zabezpieczenie sprzętowe centralki daje tylko system sterujący (Konstrukt +1, Szczątkowa AI +2).</p>`:''}
  <h4>Monitory</h4><div class="zrow">${Object.entries(ZAB.MON).map(([k,m])=>`<label>${esc(m.n)} – ${m.price} e$, Montaż ${m.m}${num('mon.'+k,w.mon[k],20)}</label>`).join('')}</div>
- <h4>Kamery, czujniki i własne elementy</h4><table class="sttab ztab">${w.els.map((e,i)=>e.k==='own'?`<tr><td>🔧 <input data-ze="${i}|nm" value="${esc(e.nm)}" placeholder="nazwa elementu" maxlength="60" style="width:150px"></td>
+ <h4>Kamery, czujniki, wieżyczki i własne elementy</h4><table class="sttab ztab">${w.els.map((e,i)=>e.k==='tur'?`<tr><td>🎯 <select data-ze="${i}|tt">${Object.entries(ZAB.TUR).map(([k,t])=>o(k,`${t.n} – ${t.price} e$`,e.t)).join('')}</select></td>
+  <td>${ZAB.MOD_TXT[e.m]} · ARM ${ZAB.TUR[e.t].arm}</td><td colspan="2"><select data-ze="${i}|bg" title="Broń główna">${o('','broń główna: wybierz',e.bg)}${Object.entries(ZAB.BG).map(([k,b])=>o(k,`BG ${b.n} – ${b.price} e$`,e.bg)).join('')}</select></td>
+  <td><input data-ze="${i}|n" value="${esc(e.n)}" placeholder="gdzie (np. dach)" maxlength="60"></td><td><button type="button" class="sm" data-zdel="${i}" title="Usuń">×</button></td></tr>
+  <tr><td colspan="6" class="mut">Dron stacjonarny, jeden punkt. Niezawodność 5, każde uszkodzenie −1, przy 0 zniszczony. Dokument nie podaje Montażu wieżyczki – wpisz go w „✍ edycja ręczna”.</td></tr>`:e.k==='own'?`<tr><td>🔧 <input data-ze="${i}|nm" value="${esc(e.nm)}" placeholder="nazwa elementu" maxlength="60" style="width:150px"></td>
   <td><select data-ze="${i}|m">${o(1,'Mod1 zdalny',e.m)}${o(2,'Mod2 przewodowy',e.m)}</select> <label class="zf"><input type="checkbox" data-ze="${i}|pt" ${e.pt?'checked':''}>punkt</label></td>
   <td>cena <input type="number" min="0" data-ze="${i}|p" value="${e.p??''}" placeholder="0" style="width:80px"> Montaż <input type="number" min="0" data-ze="${i}|mm" value="${e.mm??''}" placeholder="0" style="width:60px"></td>
   <td>sprz. <input type="number" min="0" max="20" data-ze="${i}|hw" value="${e.hw}" style="width:50px"> sys. <input type="number" min="0" max="20" data-ze="${i}|sw" value="${e.sw}" style="width:50px"></td>
@@ -2305,23 +2321,23 @@ function secForm(w){const o=(v,l,cur)=>`<option value="${v}" ${String(v)===Strin
   <td><select data-ze="${i}|hw" title="Zabezpieczenie sprzętowe">${zLv(ZAB.EL_HW,e.hw,'sprz.').map(([j,l])=>o(j,l,e.hw)).join('')}</select></td>
   <td><select data-ze="${i}|sw" title="Zabezpieczenie systemowe">${zLv(ZAB.EL_SW,e.sw,'sys.').map(([j,l])=>o(j,l,e.sw)).join('')}</select></td>
   <td><input data-ze="${i}|n" value="${esc(e.n)}" placeholder="gdzie (np. wejście)" maxlength="60"></td><td><button type="button" class="sm" data-zdel="${i}" title="Usuń">×</button></td></tr>
-  ${e.k==='cam'?`<tr><td colspan="6" class="mut">${Object.entries(ZAB.FEAT).map(([k,l])=>`<label class="zf"><input type="checkbox" data-zf="${i}|${k}" ${e.f.includes(k)?'checked':''}>${esc(l)}</label>`).join('')} <i>(funkcje bez ceny w dokumencie)</i></td></tr>`:''}`).join('')}</table>
- <div class="tools"><button type="button" class="sm" data-zadd="cam">+ kamera</button><button type="button" class="sm" data-zadd="sen">+ czujnik</button><button type="button" class="sm" data-zadd="own" title="Element spoza tabel – nazwę, cenę i Montaż wpisujesz sam">+ własny element</button></div>
- <h4>Osprzęt (cena za punkt)</h4><div class="zrow">${Object.entries(ZAB.CAB).map(([k,c])=>`<label>${esc(c.n)} – ${c.price} e$ za punkt${num('cab.'+k,w.cab[k],500)}</label>`).join('')}</div>
+  ${e.k==='cam'?`<tr><td colspan="6" class="mut">${Object.entries(ZAB.FEAT).map(([k,l])=>`<label class="zf" title="${esc(ZAB.FEAT_D[k]||'')}"><input type="checkbox" data-zf="${i}|${k}" ${e.f.includes(k)?'checked':''}>${esc(zFeat(k))}</label>`).join('')}</td></tr>`:''}`).join('')}</table>
+ <div class="tools"><button type="button" class="sm" data-zadd="cam">+ kamera</button><button type="button" class="sm" data-zadd="sen">+ czujnik</button><button type="button" class="sm" data-zadd="tur">+ wieżyczka</button><button type="button" class="sm" data-zadd="own" title="Element spoza tabel – nazwę, cenę i Montaż wpisujesz sam">+ własny element</button></div>
+ <h4>Osprzęt (cena za punkt)</h4><div class="zrow">${Object.entries(ZAB.CAB).map(([k,c])=>`<label>${esc(c.n)} – ${c.price} e$ za punkt, Montaż ${c.m}${num('cab.'+k,w.cab[k],500)}</label>`).join('')}</div>
  <div id="zSum"></div>`}
 function secSum(w){const z=ZAB.calc(w),H=k=>z.hand.includes(k)?zHand:'';return`<h4>Podsumowanie</h4><table class="sttab">${z.rows.map(r=>`<tr><td>${esc(r.n)}${r.hand?zHand:''}</td><td>${zE(r.price)}</td><td class="mut">${r.m?'Montaż '+r.m:''}</td></tr>`).join('')}
  ${z.hand.includes('price')||z.hand.includes('montaz')?`<tr class="mut"><td>Wyliczone z tabel</td><td>${zE(z.priceT)}</td><td>Montaż ${z.montazT}</td></tr>`:''}
  <tr><td><b>Razem</b></td><td><b>${zE(z.price)}</b>${H('price')}</td><td><b>Montaż ${z.montaz}</b>${H('montaz')} <span class="mut">(${String(z.hours).replace('.',',')} h)</span></td></tr></table>
  <p>Punkty: ${z.ptsZ} zdalnych, ${z.ptsP} przewodowych · zabezpieczenie centralki: <b>${zLev(z.cenHw,z.cenSw)}</b>${H('hw')||H('sw')} · tryb: <b>${ZAB.ST[z.st]}</b></p>${z.warn.length?`<p class="warn">⚠ ${z.warn.map(esc).join('<br>⚠ ')}</p>`:''}`}
 async function secEdit(s){let w=ZAB.clean(clone(s.sec||{}));const B=$('#dlgB');
- const read=()=>{B.querySelectorAll('[data-z]').forEach(i=>{const[a,b]=i.dataset.z.split('.');if(b)w[a][b]=+i.value||0;else w[a]=+i.value||0});
-  B.querySelectorAll('[data-ze]').forEach(i=>{const[j,k]=i.dataset.ze.split('|'),e=w.els[+j];if(!e)return;if(k==='t'){const[kk,t]=i.value.split(':');if(e.k!==kk)e.f=[];e.k=kk;e.t=t}else if(k==='n'||k==='nm')e[k]=i.value;else if(k==='pt')e.pt=i.checked;else if(k==='p'||k==='mm')e[k]=i.value===''?null:+i.value;else e[k]=+i.value});
+ const read=()=>{B.querySelectorAll('[data-z]').forEach(i=>{const[a,b]=i.dataset.z.split('.');if(b)w[a][b]=+i.value||0;else w[a]=+i.value||0});B.querySelectorAll('[data-zc]').forEach(i=>w[i.dataset.zc]=i.checked);
+  B.querySelectorAll('[data-ze]').forEach(i=>{const[j,k]=i.dataset.ze.split('|'),e=w.els[+j];if(!e)return;if(k==='t'){const[kk,t]=i.value.split(':');if(e.k!==kk)e.f=[];e.k=kk;e.t=t}else if(k==='tt')e.t=i.value;else if(k==='n'||k==='nm'||k==='bg')e[k]=i.value;else if(k==='pt')e.pt=i.checked;else if(k==='p'||k==='mm')e[k]=i.value===''?null:+i.value;else e[k]=+i.value});
   B.querySelectorAll('[data-zf]').forEach(i=>{const[j,k]=i.dataset.zf.split('|'),e=w.els[+j];if(!e)return;e.f=e.f.filter(x=>x!==k);if(i.checked)e.f.push(k)});w=ZAB.clean(w)};
  const draw=()=>{B.innerHTML=secForm(w);$('#zSum').innerHTML=secSum(w)};
  $('#dlgT').textContent='🛡️ System zabezpieczeń: '+s.name;draw();dlg.classList.add('wide');
- B.oninput=B.onchange=e=>{read();if(e.target.dataset.ze?.endsWith('|t'))draw();else $('#zSum').innerHTML=secSum(w)};
+ B.oninput=B.onchange=e=>{read();if(/\|(t|tt)$/.test(e.target.dataset.ze||'')||e.target.dataset.z==='ctl')draw();else $('#zSum').innerHTML=secSum(w)};
  B.onclick=e=>{const a=e.target.closest('[data-zadd]'),d=e.target.closest('[data-zdel]');if(!a&&!d)return;e.preventDefault();read();
-  if(a)w.els.push({id:rid(),k:a.dataset.zadd,t:a.dataset.zadd==='cam'?'prz':'ruch',m:w.cen===2?2:1,hw:0,sw:0,n:'',f:[],nm:'',pt:true,p:null,mm:null});else w.els.splice(+d.dataset.zdel,1);draw()};
+  if(a)w.els.push({id:rid(),k:a.dataset.zadd,t:a.dataset.zadd==='cam'?'prz':a.dataset.zadd==='tur'?'P':'ruch',m:w.cen===2?2:1,hw:0,sw:0,n:'',f:[],nm:'',pt:true,p:null,mm:null});else w.els.splice(+d.dataset.zdel,1);draw()};
  dlg.returnValue='';dlg.showModal();
  const ok=await new Promise(r=>dlg.onclose=()=>r(dlg.returnValue==='ok'));B.oninput=B.onchange=B.onclick=null;dlg.classList.remove('wide');if(!ok)return;
  const ns=stGet(s.id);if(!ns)return;const old=ns.sec?ZAB.calc(ns.sec):null,prev=old?old.s:null;
@@ -2340,9 +2356,9 @@ async function secManual(s){let w=ZAB.clean(clone(s.sec||{}));const B=$('#dlgB')
   <h4>Całość</h4><div class="zrow"><label>Cena razem (e$)${nIn('o.price',w.ovr.price,z.priceT,'',110)}</label><label>Montaż razem${nIn('o.montaz',w.ovr.montaz,z.montazT,99999)}</label>
    <label>Zabezpieczenie sprzętowe centralki${nIn('o.hw',w.ovr.hw,z.hwT,20)}</label><label>Zabezpieczenie systemowe centralki${nIn('o.sw',w.ovr.sw,z.swT,20)}</label></div>
   <h4>Elementy</h4>${w.els.length?`<table class="sttab ztab"><tr class="mut"><td>Element</td><td>sprz.</td><td>sys.</td><td>cena (e$)</td><td>Montaż</td></tr>${w.els.map((e,i)=>{const r=z.rows.find(x=>x.el===e.id)||{},
-    T=e.k==='own'?null:(e.k==='cam'?ZAB.CAM:ZAB.SEN)[e.t],pT=T?T[e.m]+(ZAB.EL_HW[e.hw]??0)+(ZAB.EL_SW[e.sw]??0):0;
+    T=e.k!=='own',pT=T?ZAB.calc({els:[{...e,p:null,mm:null}]}).rows[0].price:0;
     return`<tr><td>${zIco(e)} ${esc(zElN(e))}${e.n?` <span class="mut">– ${esc(e.n)}</span>`:''}</td><td>${nIn('e'+i+'.hw',e.hw,'0',20,55)}</td><td>${nIn('e'+i+'.sw',e.sw,'0',20,55)}</td>
-     <td>${nIn('e'+i+'.p',e.p,T?pT:0,'',100)}</td><td>${nIn('e'+i+'.mm',e.mm,T?1:0,999,60)}</td></tr>`}).join('')}</table>`:'<p class="mut">Brak elementów – dodasz je w „✏ projekt systemu”.</p>'}
+     <td>${nIn('e'+i+'.p',e.p,T?pT:0,'',100)}</td><td>${nIn('e'+i+'.mm',e.mm,e.k==='tur'?'?':T?1:0,999,60)}</td></tr>`}).join('')}</table>`:'<p class="mut">Brak elementów – dodasz je w „✏ projekt systemu”.</p>'}
   <div id="zSum">${secSum(w)}</div>`};
  const read=()=>{B.querySelectorAll('[data-zr]').forEach(i=>{const a=i.dataset.zr,v=i.value===''?null:+i.value;
   if(a==='st')w.st=i.value;else if(a==='off')w.off=i.value==='1';else if(a==='done'||a==='paid')w[a]=v||0;else if(a.startsWith('o.'))w.ovr[a.slice(2)]=v;
@@ -2353,9 +2369,18 @@ async function secManual(s){let w=ZAB.clean(clone(s.sec||{}));const B=$('#dlgB')
  const ok=await new Promise(r=>dlg.onclose=()=>r(dlg.returnValue==='ok'));B.oninput=B.onchange=null;dlg.classList.remove('wide');if(!ok)return;
  const ns=stGet(s.id);if(!ns)return;ns.sec=w;stPut(ns);const z=ZAB.calc(w);
  toast(`System zapisany ręcznie: ${ZAB.ST[z.st]}, Montaż ${Math.min(w.done,z.montaz)}/${z.montaz}, ${zE(z.price)}.`)}
+// trafienie w wieżyczkę (drona): k10 z serwera w tabeli uszkodzeń z penetracją albo bez
+async function secHit(s,c,eid){const e=s.sec.els.find(x=>x.id===eid);if(!e||e.k!=='tur')return;if(noTeam())return;
+ const r=await form('Trafienie: '+ZAB.TUR[e.t].n+(e.n?' – '+e.n:''),[['html','',`<p>ARM ${ZAB.TUR[e.t].arm}. Rzut k10 w tabeli uszkodzeń drona: z penetracją pancerza albo bez.</p>`,'html'],['p','Pancerz przebity?','1','select',[['1','tak – PENETRACJA'],['0','nie – BEZ PENETRACJI']]]]);if(!r)return;
+ let k;try{k=(await R(['B'])).vals[0].v}catch(err){return toast('Brak połączenia z serwerem.')}
+ const ns=stGet(s.id),el=ZAB.clean(ns.sec).els.find(x=>x.id===eid),h=ZAB.hitTur(el,k,r.p==='1');
+ ns.sec=ZAB.clean(ns.sec);const t=ns.sec.els.find(x=>x.id===eid);t.rel=h.rel;t.hit=h.hit;stPut(ns);
+ const note=`k10 = ${k}: ${ZAB.LOC[h.loc]}.${h.loc==='RKT'?'':` Niezawodność ${h.rel}/${ZAB.DRON_REL}.`}${h.broken?' Drugie trafienie w ten sam element – element zniszczony.':''}${h.dead?' DRON ZNISZCZONY.':''}`;
+ showLast(await log({who:c?.name||(GM?'MG':ME?.login),kind:'info',label:`${s.name}: trafienie w ${ZAB.TUR[e.t].n}`,vals:[],x:0,s:0,f:0,note}))}
 async function secAct(op,s,c){const sec=s.sec;
  if(op==='sec')return secEdit(s);
  if(op==='secr')return secManual(s);
+ if(op==='sech')return secHit(s,c,arguments[3]);
  const z=ZAB.calc(sec);
  if(op==='secst'){const to=z.built?'bud':'gotowy';
   if(to==='gotowy'&&!z.ready&&!await ask('Oznaczyć jako zbudowany?',`Zebrano Montaż ${Math.min(sec.done,z.montaz)}/${z.montaz}. Oznaczyć system jako <b>zbudowany</b> mimo to? (zebrany Montaż zostanie uzupełniony do ${z.montaz})`))return;
@@ -2390,7 +2415,7 @@ async function stEdit(s0,kind){const s=s0?clone(s0):{kind,name:'',type:'',where:
  stPut(s)}
 async function stAct(op,sid,bid,i){const s=stGet(sid);if(!s&&!['nveh','nloc'].includes(op))return;const b=s?.boxes?.find(x=>x.id===bid),c=stCharNow();
  if(op==='ed')return stEdit(s);
- if(/^sec/.test(op))return secAct(op,s,c);
+ if(/^sec/.test(op))return secAct(op,s,c,bid);
  if(op==='del'){if(await ask('Usunąć?',`„${esc(s.name)}” razem z zawartością otwartych schowków zniknie na zawsze.`))S.del('stash/'+sid);return}
  if(op==='nbox'){const r=await form('Nowy schowek',[['n','Nazwa (np. Zbrojownia, Szafka Kiry, Schowek pod siedzeniem)',''],['lock','Kto może brać','0','select',[['0','każdy, kto ma dostęp do tego miejsca'],['1','tylko ja – zamknięty, prywatny']]]]);if(!r)return;
   s.boxes.push({id:rid(),n:r.n.trim()||'Schowek',lock:+r.lock,items:[]});return stPut(s)}

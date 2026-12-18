@@ -1,3 +1,4 @@
 [
- {"file":"bron-i-pancerze.katalog.json","name":"Broń i pancerze (wymyślone modele, statystyki na zasady grupy) – do dodania ręcznie","n":58}
+ {"file": "bron-i-pancerze.katalog.json", "name": "Broń i pancerze (wymyślone modele, statystyki na zasady grupy) – do dodania ręcznie", "n": 58},
+ {"file": "dragi-i-leki.katalog.json", "name": "Dragi i leki (wymyślone, działanie liczone w karcie) – do dodania ręcznie", "n": 32}
 ]

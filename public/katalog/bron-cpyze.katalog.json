@@ -1260,28 +1260,6 @@
    }
   },
   {
-   "n": "M203",
-   "cat": "Broń",
-   "fam": "Dodatki do broni palnej",
-   "kind": "weapon",
-   "price": 1500,
-   "w": {
-    "k": "gun",
-    "d": 3,
-    "c": 3,
-    "r": 4,
-    "rof": 1,
-    "mag": 1,
-    "am": 0,
-    "light": 0,
-    "sg": 0,
-    "rel": 5,
-    "wt": 0
-   },
-   "eff": "kaliber 40mm, WYB D, waga 1/2",
-   "desc": "Montowany pod lufą karabinu lub karabinku granatnik.\nParametry: 1.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1/2"
-  },
-  {
    "n": "C3A1",
    "cat": "Broń",
    "fam": "Karabiny wyborowe / snajperskie",
@@ -1436,6 +1414,72 @@
    "desc": "Ciężki karabin snajperski.\nParametry: 35.000e$ / 30mm / ROF 1 / DAM 6 / CRIT 3 / PANC 0 / ZAS 35 / MAG 5 / REL 5 / WYB - / WAGA 12"
   },
   {
+   "n": "M203",
+   "cat": "Broń",
+   "fam": "Dodatki do broni palnej",
+   "kind": "weapon",
+   "price": 1500,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 3,
+    "r": 4,
+    "rof": 1,
+    "mag": 1,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 40mm, WYB D, waga 1/2",
+   "desc": "Montowany pod lufą karabinu lub karabinku granatnik.\nParametry: 1.500e$ / 40mm / ROF 1 / DAM 3 / CRIT 3 / PANC 0 / ZAS 4 / MAG 1 / REL 5 / WYB D / WAGA 1/2"
+  },
+  {
+   "n": "M249",
+   "cat": "Broń",
+   "fam": "Broń ciężka – karabiny maszynowe",
+   "kind": "weapon",
+   "price": 3000,
+   "w": {
+    "k": "gun",
+    "d": 2,
+    "c": 3,
+    "r": 6,
+    "rof": 6,
+    "mag": 200,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 5,
+    "wt": 0
+   },
+   "eff": "kaliber 5.56x45, waga 2",
+   "desc": "Podstawowy squad automatic weapon.\nParametry: 3.000e$ / 5.56x45 / ROF 6 / DAM 2 / CRIT 3 / PANC 0 / ZAS 6 / MAG 200 / REL 5 / WYB - / WAGA 2"
+  },
+  {
+   "n": "M60",
+   "cat": "Broń",
+   "fam": "Broń ciężka – karabiny maszynowe",
+   "kind": "weapon",
+   "price": 3750,
+   "w": {
+    "k": "gun",
+    "d": 3,
+    "c": 4,
+    "r": 8,
+    "rof": 4,
+    "mag": 100,
+    "am": 0,
+    "light": 0,
+    "sg": 0,
+    "rel": 4,
+    "wt": 0
+   },
+   "eff": "kaliber 7.62x51, waga 3",
+   "desc": "Ciężki karabin maszynowy.\nParametry: 3.750e$ / 7.62x51 / ROF 4 / DAM 3 / CRIT 4 / PANC 0 / ZAS 8 / MAG 100 / REL 4 / WYB - / WAGA 3"
+  },
+  {
    "n": "M320",
    "cat": "Broń",
    "fam": "Broń ciężka – granatniki",
@@ -1485,9 +1529,13 @@
    "fam": "Moduły podstawowe – centralka",
    "kind": "item",
    "price": 200,
-   "eff": "200e$ za punkt / Montaż 10 / Zdalna / 2+D",
+   "eff": "200e$ za punkt / Montaż 10 / Zdalna / 0+D",
    "unit": "punkt",
-   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór odpowiedniej wielkości centralki i pamięci, wyliczenie wielkości Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h czasu pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń).",
+   "old": {
+    "price": 200,
+    "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+   }
   },
   {
    "n": "Centralka – Mod2",
@@ -1495,9 +1543,13 @@
    "fam": "Moduły podstawowe – centralka",
    "kind": "item",
    "price": 150,
-   "eff": "150e$ za punkt / Montaż 10 / Przewodowa / 2+D",
+   "eff": "150e$ za punkt / Montaż 10 / Przewodowa / 0+D",
    "unit": "punkt",
-   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór odpowiedniej wielkości centralki i pamięci, wyliczenie wielkości Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h czasu pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń).",
+   "old": {
+    "price": 150,
+    "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+   }
   },
   {
    "n": "Centralka – Mod3",
@@ -1505,9 +1557,13 @@
    "fam": "Moduły podstawowe – centralka",
    "kind": "item",
    "price": 220,
-   "eff": "220e$ za punkt zdalny, 160e$ za punkt przewodowy / Montaż 10 / Hybrydowa / 2+D",
+   "eff": "220e$ za punkt zdalny, 160e$ za punkt przewodowy / Montaż 10 / Hybrydowa / 0+D",
    "unit": "punkt zdalny",
-   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+   "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór odpowiedniej wielkości centralki i pamięci, wyliczenie wielkości Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h czasu pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń).",
+   "old": {
+    "price": 220,
+    "desc": "Podstawowy zestaw sterujący systemem zabezpieczeń. Cena końcowa to iloczyn kwoty za punkt i liczby punktów.\nBudowa systemu zabezpieczeń: dobór peryferiów (kamer i czujników), dobór wielkości centralki i pamięci, wyliczenie Montażu całości – jeden Montaż to jeden sukces w teście budowania i 1/2 h pracy. System projektujesz w karcie bazy (Pojazdy i bazy → miejscówka → 🛡️ System zabezpieczeń)."
+   }
   },
   {
    "n": "Moduł pamięci",
@@ -1518,60 +1574,6 @@
    "eff": "10 MEM / Montaż 2",
    "unit": "10 MEM",
    "desc": "Pamięć masowa systemu. Wymaga jednej jednostki pamięci (MEM) za punkt, co pozwala przechowywać dane z tego punktu przez 24 h."
-  },
-  {
-   "n": "Centralka – zabezpieczenie sprzętowe +1",
-   "cat": "Systemy zabezpieczeń",
-   "fam": "Moduły podstawowe – modyfikacje centralki",
-   "kind": "item",
-   "price": 0,
-   "eff": "+1 zab. sprz. / +20% wyliczonej bazowej ceny centralki",
-   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
-  },
-  {
-   "n": "Centralka – zabezpieczenie sprzętowe +2",
-   "cat": "Systemy zabezpieczeń",
-   "fam": "Moduły podstawowe – modyfikacje centralki",
-   "kind": "item",
-   "price": 0,
-   "eff": "+2 zab. sprz. / +60% wyliczonej bazowej ceny centralki",
-   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
-  },
-  {
-   "n": "Centralka – zabezpieczenie sprzętowe +3",
-   "cat": "Systemy zabezpieczeń",
-   "fam": "Moduły podstawowe – modyfikacje centralki",
-   "kind": "item",
-   "price": 0,
-   "eff": "+3 zab. sprz. / +180% wyliczonej bazowej ceny centralki",
-   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
-  },
-  {
-   "n": "Centralka – zabezpieczenie sprzętowe +4",
-   "cat": "Systemy zabezpieczeń",
-   "fam": "Moduły podstawowe – modyfikacje centralki",
-   "kind": "item",
-   "price": 0,
-   "eff": "+4 zab. sprz. / +360% wyliczonej bazowej ceny centralki",
-   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
-  },
-  {
-   "n": "Centralka – zabezpieczenie sprzętowe +5",
-   "cat": "Systemy zabezpieczeń",
-   "fam": "Moduły podstawowe – modyfikacje centralki",
-   "kind": "item",
-   "price": 0,
-   "eff": "+5 zab. sprz. / +720% wyliczonej bazowej ceny centralki",
-   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
-  },
-  {
-   "n": "Centralka – zabezpieczenie sprzętowe +6",
-   "cat": "Systemy zabezpieczeń",
-   "fam": "Moduły podstawowe – modyfikacje centralki",
-   "kind": "item",
-   "price": 0,
-   "eff": "+6 zab. sprz. / +1440% wyliczonej bazowej ceny centralki",
-   "desc": "Zabezpieczenie sprzętowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
   },
   {
    "n": "Centralka – zabezpieczenie systemowe +1",
@@ -1664,13 +1666,27 @@
    "desc": "Zabezpieczenie systemowe centralki: procentowy wzrost wyliczonej bazowej ceny centralki."
   },
   {
+   "n": "Deszyfrator",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Moduły podstawowe – modyfikacje centralki",
+   "kind": "item",
+   "price": 100,
+   "eff": "100e$ za punkt",
+   "unit": "punkt",
+   "desc": "Modyfikacja centralki: deszyfrator – 100e$ za punkt."
+  },
+  {
    "n": "System sterujący / dozorujący – Podstawowy, programowalny",
    "cat": "Systemy zabezpieczeń",
    "fam": "Moduły podstawowe – system sterujący",
    "kind": "item",
    "price": 0,
-   "eff": "Montaż 5 / +15% ceny centralki",
-   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+   "eff": "Montaż 5 / +15% ceny centralki / rozpoznawanie twarzy CD, sylwetek DD, tablic rejestracyjnych CD, pojazdów DD, zagrożenia DD",
+   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki (koszty systemu sterującego / dozorującego wraz z dodatkowym zabezpieczeniem).",
+   "old": {
+    "price": 0,
+    "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+   }
   },
   {
    "n": "System sterujący / dozorujący – Zaawansowany, programowalny",
@@ -1678,8 +1694,12 @@
    "fam": "Moduły podstawowe – system sterujący",
    "kind": "item",
    "price": 0,
-   "eff": "+1 zab. sprz. +1 zab. sys. / Montaż 10 / +30% ceny centralki",
-   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+   "eff": "Montaż 10 / +50% ceny centralki / rozpoznawanie twarzy BC, sylwetek CC, tablic rejestracyjnych BC, pojazdów CC, zagrożenia CC",
+   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki (koszty systemu sterującego / dozorującego wraz z dodatkowym zabezpieczeniem).",
+   "old": {
+    "price": 0,
+    "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+   }
   },
   {
    "n": "System sterujący / dozorujący – Konstrukt",
@@ -1687,17 +1707,21 @@
    "fam": "Moduły podstawowe – system sterujący",
    "kind": "item",
    "price": 0,
-   "eff": "+2 zab. sprz. +2 zab. sys. / Montaż 15 / +60% ceny centralki",
-   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+   "eff": "+1 zab. sprz. / Montaż 15 / +200% ceny centralki / rozpoznawanie twarzy AB, sylwetek BB, tablic rejestracyjnych AB, pojazdów BB, zagrożenia BB; zdalna kontrola BC",
+   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki (koszty systemu sterującego / dozorującego wraz z dodatkowym zabezpieczeniem).",
+   "old": {
+    "price": 0,
+    "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+   }
   },
   {
-   "n": "System sterujący / dozorujący – Mini AI",
+   "n": "System sterujący / dozorujący – Szczątkowa AI",
    "cat": "Systemy zabezpieczeń",
    "fam": "Moduły podstawowe – system sterujący",
    "kind": "item",
    "price": 0,
-   "eff": "+3 zab. sprz. +3 zab. sys. / Montaż 25 / +120% ceny centralki",
-   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki."
+   "eff": "+2 zab. sprz. / Montaż 25 / +400% ceny centralki / rozpoznawanie twarzy AA, sylwetek AA, tablic rejestracyjnych AA, pojazdów AA, zagrożenia AA; zdalna kontrola AB",
+   "desc": "System sterujący / dozorujący centralki. Cena: procentowy wzrost wyliczonej bazowej ceny centralki (koszty systemu sterującego / dozorującego wraz z dodatkowym zabezpieczeniem)."
   },
   {
    "n": "Monitor główny",
@@ -1741,8 +1765,12 @@
    "fam": "Kamery",
    "kind": "item",
    "price": 100,
-   "eff": "Montaż 1 / Zdalna / AV / 2+D",
-   "desc": "Podstawowy, najprostszy model kamery. Bez bajerów, gwarancja niskiej ceny i kiepskiej jakości. Coś za coś."
+   "eff": "Montaż 1 / Zdalna / AV / 0+D",
+   "desc": "Podstawowy, najprostszy model kamery. Bez bajerów, gwarancja niskiej ceny i kiepskiej jakości. Coś za coś.",
+   "old": {
+    "price": 100,
+    "desc": "Podstawowy, najprostszy model kamery. Bez bajerów, gwarancja niskiej ceny i kiepskiej jakości. Coś za coś."
+   }
   },
   {
    "n": "Kamera przemysłowa – Mod2",
@@ -1750,8 +1778,12 @@
    "fam": "Kamery",
    "kind": "item",
    "price": 80,
-   "eff": "Montaż 1 / Przewodowa / AV / 2+D",
-   "desc": "Podstawowy, najprostszy model kamery. Bez bajerów, gwarancja niskiej ceny i kiepskiej jakości. Coś za coś."
+   "eff": "Montaż 1 / Przewodowa / AV / 0+D",
+   "desc": "Podstawowy, najprostszy model kamery. Bez bajerów, gwarancja niskiej ceny i kiepskiej jakości. Coś za coś.",
+   "old": {
+    "price": 80,
+    "desc": "Podstawowy, najprostszy model kamery. Bez bajerów, gwarancja niskiej ceny i kiepskiej jakości. Coś za coś."
+   }
   },
   {
    "n": "Kamera jednokanałowa – Mod1",
@@ -1759,8 +1791,12 @@
    "fam": "Kamery",
    "kind": "item",
    "price": 200,
-   "eff": "Montaż 1 / Zdalna / AV / 2+D",
-   "desc": "Prosty model kamery, najczęściej działa w spektrum podczerwieni (IR) lub noktowizji (NV), lub termowizji (TH)."
+   "eff": "Montaż 1 / Zdalna / AV / 0+D",
+   "desc": "Prosty model kamery, najczęściej działa w spektrum podczerwieni (IR) lub noktowizji (NV), lub termowizji (TH).",
+   "old": {
+    "price": 200,
+    "desc": "Prosty model kamery, najczęściej działa w spektrum podczerwieni (IR) lub noktowizji (NV), lub termowizji (TH)."
+   }
   },
   {
    "n": "Kamera jednokanałowa – Mod2",
@@ -1768,8 +1804,12 @@
    "fam": "Kamery",
    "kind": "item",
    "price": 160,
-   "eff": "Montaż 1 / Przewodowa / AV / 2+D",
-   "desc": "Prosty model kamery, najczęściej działa w spektrum podczerwieni (IR) lub noktowizji (NV), lub termowizji (TH)."
+   "eff": "Montaż 1 / Przewodowa / AV / 0+D",
+   "desc": "Prosty model kamery, najczęściej działa w spektrum podczerwieni (IR) lub noktowizji (NV), lub termowizji (TH).",
+   "old": {
+    "price": 160,
+    "desc": "Prosty model kamery, najczęściej działa w spektrum podczerwieni (IR) lub noktowizji (NV), lub termowizji (TH)."
+   }
   },
   {
    "n": "Kamera wielokanałowa – Mod1",
@@ -1777,8 +1817,12 @@
    "fam": "Kamery",
    "kind": "item",
    "price": 500,
-   "eff": "Montaż 1 / Zdalna / AV / 2+D",
-   "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH)."
+   "eff": "Montaż 1 / Zdalna / AV / 0+D",
+   "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH).",
+   "old": {
+    "price": 500,
+    "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH)."
+   }
   },
   {
    "n": "Kamera wielokanałowa – Mod2",
@@ -1786,8 +1830,12 @@
    "fam": "Kamery",
    "kind": "item",
    "price": 450,
-   "eff": "Montaż 1 / Przewodowa / AV / 2+D",
-   "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH)."
+   "eff": "Montaż 1 / Przewodowa / AV / 0+D",
+   "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH).",
+   "old": {
+    "price": 450,
+    "desc": "Zaawansowany model kamery, zwykle działa w kilku spektrach: podczerwieni (IR), noktowizji (NV), termowizji (TH)."
+   }
   },
   {
    "n": "Detektor ruchu – Mod1",
@@ -1795,7 +1843,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 200,
-   "eff": "Montaż 1 / Zdalny / 2+D"
+   "eff": "Montaż 1 / Zdalny / 0+D",
+   "desc": "Klasyczny czujnik ruchu, wykrywa poruszające się obiekty.",
+   "old": {
+    "price": 200
+   }
   },
   {
    "n": "Detektor ruchu – Mod2",
@@ -1803,7 +1855,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 160,
-   "eff": "Montaż 1 / Przewodowy / 2+D"
+   "eff": "Montaż 1 / Przewodowy / 0+D",
+   "desc": "Klasyczny czujnik ruchu, wykrywa poruszające się obiekty.",
+   "old": {
+    "price": 160
+   }
   },
   {
    "n": "Detektor dymu – Mod1",
@@ -1811,7 +1867,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 200,
-   "eff": "Montaż 1 / Zdalny / 2+D"
+   "eff": "Montaż 1 / Zdalny / 0+D",
+   "desc": "Wykrywa dym w pomieszczeniu.",
+   "old": {
+    "price": 200
+   }
   },
   {
    "n": "Detektor dymu – Mod2",
@@ -1819,7 +1879,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 160,
-   "eff": "Montaż 1 / Przewodowy / 2+D"
+   "eff": "Montaż 1 / Przewodowy / 0+D",
+   "desc": "Wykrywa dym w pomieszczeniu.",
+   "old": {
+    "price": 160
+   }
   },
   {
    "n": "Detektor temperatury – Mod1",
@@ -1827,7 +1891,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 200,
-   "eff": "Montaż 1 / Zdalny / 2+D"
+   "eff": "Montaż 1 / Zdalny / 0+D",
+   "desc": "Wykrywa zmiany temperatury w pomieszczeniu w tym zmiany temperatury znajdujących się w pomieszczeniu obiektów.",
+   "old": {
+    "price": 200
+   }
   },
   {
    "n": "Detektor temperatury – Mod2",
@@ -1835,7 +1903,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 160,
-   "eff": "Montaż 1 / Przewodowy / 2+D"
+   "eff": "Montaż 1 / Przewodowy / 0+D",
+   "desc": "Wykrywa zmiany temperatury w pomieszczeniu w tym zmiany temperatury znajdujących się w pomieszczeniu obiektów.",
+   "old": {
+    "price": 160
+   }
   },
   {
    "n": "Detektor nacisku – Mod1",
@@ -1843,7 +1915,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 200,
-   "eff": "Montaż 1 / Zdalny / 2+D"
+   "eff": "Montaż 1 / Zdalny / 0+D",
+   "desc": "Reaguje na przyłożony do niego nacisk.",
+   "old": {
+    "price": 200
+   }
   },
   {
    "n": "Detektor nacisku – Mod2",
@@ -1851,7 +1927,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 160,
-   "eff": "Montaż 1 / Przewodowy / 2+D"
+   "eff": "Montaż 1 / Przewodowy / 0+D",
+   "desc": "Reaguje na przyłożony do niego nacisk.",
+   "old": {
+    "price": 160
+   }
   },
   {
    "n": "Detektor dźwięku – Mod1",
@@ -1859,7 +1939,11 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 200,
-   "eff": "Montaż 1 / Zdalny / 2+D"
+   "eff": "Montaż 1 / Zdalny / 0+D",
+   "desc": "Reaguje na dźwięk w pomieszczeniu.",
+   "old": {
+    "price": 200
+   }
   },
   {
    "n": "Detektor dźwięku – Mod2",
@@ -1867,42 +1951,21 @@
    "fam": "Czujniki",
    "kind": "item",
    "price": 160,
-   "eff": "Montaż 1 / Przewodowy / 2+D"
+   "eff": "Montaż 1 / Przewodowy / 0+D",
+   "desc": "Reaguje na dźwięk w pomieszczeniu.",
+   "old": {
+    "price": 160
+   }
   },
   {
    "n": "Zabezpieczenie sprzętowe +1",
    "cat": "Systemy zabezpieczeń",
    "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
-   "price": 150,
-   "eff": "+1 zab. sprz. (kamera albo czujnik)",
-   "old": {
-    "price": 150,
-    "fam": "Modyfikacje"
-   }
-  },
-  {
-   "n": "Zabezpieczenie sprzętowe +2",
-   "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje kamer i czujników",
-   "kind": "item",
    "price": 300,
-   "eff": "+2 zab. sprz. (kamera albo czujnik)",
+   "eff": "+1 zab. sprz. – wspomaganie konstruktem (kamera albo czujnik)",
    "old": {
-    "price": 300,
-    "fam": "Modyfikacje"
-   }
-  },
-  {
-   "n": "Zabezpieczenie sprzętowe +3",
-   "cat": "Systemy zabezpieczeń",
-   "fam": "Modyfikacje kamer i czujników",
-   "kind": "item",
-   "price": 500,
-   "eff": "+3 zab. sprz. (kamera albo czujnik)",
-   "old": {
-    "price": 500,
-    "fam": "Modyfikacje"
+    "price": 150
    }
   },
   {
@@ -1911,11 +1974,7 @@
    "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 30,
-   "eff": "+1 zab. sys. (kamera albo czujnik)",
-   "old": {
-    "price": 30,
-    "fam": "Modyfikacje"
-   }
+   "eff": "+1 zab. sys. (kamera albo czujnik)"
   },
   {
    "n": "Zabezpieczenie systemowe +2",
@@ -1923,11 +1982,7 @@
    "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 70,
-   "eff": "+2 zab. sys. (kamera albo czujnik)",
-   "old": {
-    "price": 70,
-    "fam": "Modyfikacje"
-   }
+   "eff": "+2 zab. sys. (kamera albo czujnik)"
   },
   {
    "n": "Zabezpieczenie systemowe +3",
@@ -1935,11 +1990,7 @@
    "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 160,
-   "eff": "+3 zab. sys. (kamera albo czujnik)",
-   "old": {
-    "price": 160,
-    "fam": "Modyfikacje"
-   }
+   "eff": "+3 zab. sys. (kamera albo czujnik)"
   },
   {
    "n": "Zabezpieczenie systemowe +4",
@@ -1947,11 +1998,7 @@
    "fam": "Modyfikacje kamer i czujników",
    "kind": "item",
    "price": 350,
-   "eff": "+4 zab. sys. (kamera albo czujnik)",
-   "old": {
-    "price": 350,
-    "fam": "Modyfikacje"
-   }
+   "eff": "+4 zab. sys. (kamera albo czujnik)"
   },
   {
    "n": "Zabezpieczenie systemowe +5",
@@ -1978,14 +2025,85 @@
    "eff": "+7 zab. sys. (kamera albo czujnik)"
   },
   {
+   "n": "Szyfrator",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Funkcje kamer",
+   "kind": "item",
+   "price": 200,
+   "eff": "koduje transmisje kierowane do centralki"
+  },
+  {
+   "n": "Detekcja ruchu",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Funkcje kamer",
+   "kind": "item",
+   "price": 100,
+   "eff": "uruchamia się na ruch"
+  },
+  {
+   "n": "Wykrywanie poruszających się obiektów",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Funkcje kamer",
+   "kind": "item",
+   "price": 150,
+   "eff": "+50e$ za identyfikację każdego rodzaju: człowieka, zwierząt, pojazdów",
+   "desc": "Wykrywanie poruszających się obiektów, 150e$ + 50e$ za identyfikację każdego rodzaju: człowieka, zwierząt, pojazdów. Do namierzania i „prowadzenia celu” wymagane automatyczne śledzenie."
+  },
+  {
+   "n": "Identyfikacja rodzaju (człowiek / zwierzęta / pojazdy)",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Funkcje kamer",
+   "kind": "item",
+   "price": 50,
+   "eff": "do wykrywania poruszających się obiektów, za każdy rodzaj"
+  },
+  {
+   "n": "Wykrywanie dźwięku",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Funkcje kamer",
+   "kind": "item",
+   "price": 100,
+   "eff": "uruchamia się na dźwięk"
+  },
+  {
+   "n": "Automatyczne śledzenie",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Funkcje kamer",
+   "kind": "item",
+   "price": 200,
+   "eff": "automatycznie obraca kamerą, wymaga zasilania przewodem"
+  },
+  {
+   "n": "Wieżyczka strażnicza P",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Drony",
+   "kind": "item",
+   "price": 8000,
+   "eff": "PRZEW / ARM 5",
+   "desc": "Wieżyczka strażnicza P: PRZEW / ARM 5 / 8.000e$.\nKażda wieżyczka jest dronem stacjonarnym, może być punktem zdalnym, może być punktem przewodowym. Typowy dron ma 5p niezawodności (reliability). Każde uszkodzenie redukuje niezawodność o 1p. Gdy spadnie do zera dron jest zniszczony. Dwukrotne trafienie w ten sam element niszczy go.\nBG – M249 lub M60 (osobno, z katalogu broni).\nPENETRACJA: 1 SNS, 2 PWR, 3-4 SRV, 5-6 MCH, 7 ELE, 8 CPU, 9 SKO, 10 AM.\nBEZ PENETRACJI: 1-3 RKT, 4-5 SNS, 6 SKO, 7-8 SRV, 9 BG, 10 AM."
+  },
+  {
+   "n": "Wieżyczka strażnicza Z",
+   "cat": "Systemy zabezpieczeń",
+   "fam": "Drony",
+   "kind": "item",
+   "price": 10000,
+   "eff": "ZDAL / ARM 5 / BATT 50 / CON 0,5",
+   "desc": "Wieżyczka strażnicza Z: ZDAL / ARM 5 / BATT 50 / CON 0,5 / 10.000e$.\nKażda wieżyczka jest dronem stacjonarnym, może być punktem zdalnym, może być punktem przewodowym. Typowy dron ma 5p niezawodności (reliability). Każde uszkodzenie redukuje niezawodność o 1p. Gdy spadnie do zera dron jest zniszczony. Dwukrotne trafienie w ten sam element niszczy go.\nBG – M249 lub M60 (osobno, z katalogu broni).\nPENETRACJA: 1 SNS, 2 BAT, 3-4 SRV, 5 MCH, 6 ELE, 7 CPU, 8 SKO, 9 RD, 10 AM.\nBEZ PENETRACJI: 1-2 RKT, 3-4 SNS, 5 SKO, 6-7 SRV, 8 BG, 9 ANT, 10 AM."
+  },
+  {
    "n": "Kabel zasilający",
    "cat": "Systemy zabezpieczeń",
    "fam": "Osprzęt",
    "kind": "item",
    "price": 100,
-   "eff": "za punkt",
+   "eff": "za punkt / Montaż 1",
    "unit": "punkt",
-   "desc": "Do zasilania elementów systemu."
+   "desc": "Do zasilania elementów systemu.",
+   "old": {
+    "price": 100,
+    "desc": "Do zasilania elementów systemu."
+   }
   },
   {
    "n": "Kabel światłowodowy",
@@ -1993,9 +2111,13 @@
    "fam": "Osprzęt",
    "kind": "item",
    "price": 200,
-   "eff": "za punkt",
+   "eff": "za punkt / Montaż 1",
    "unit": "punkt",
-   "desc": "Do transmisji danych z elementów systemu."
+   "desc": "Do transmisji danych z elementów systemu.",
+   "old": {
+    "price": 200,
+    "desc": "Do transmisji danych z elementów systemu."
+   }
   },
   {
    "n": "Kabel hybrydowy",
@@ -2003,9 +2125,13 @@
    "fam": "Osprzęt",
    "kind": "item",
    "price": 400,
-   "eff": "za punkt",
+   "eff": "za punkt / Montaż 1",
    "unit": "punkt",
-   "desc": "Spełniający obie funkcje: zasilającą i transmisji danych."
+   "desc": "Spełniający obie powyższe funkcje, zasilającą i transmisji danych.",
+   "old": {
+    "price": 400,
+    "desc": "Spełniający obie funkcje: zasilającą i transmisji danych."
+   }
   }
  ]
 }

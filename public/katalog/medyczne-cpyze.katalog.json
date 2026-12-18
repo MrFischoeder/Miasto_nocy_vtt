@@ -1,0 +1,593 @@
+{
+ "format": "miasto-nocy-katalog",
+ "v": 1,
+ "name": "Dragi, leki i trucizny (cpyze)",
+ "items": [
+  {
+   "n": "Czarna Szpryca",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 50,
+   "unit": "dawka",
+   "eff": "24 h: ignorujesz efekty ran (poza śmiercią); test 2p cbrpschzy na stres, tymczasowo −1p stresu.",
+   "desc": "Efekt główny: Utrzymuje się przez 24 godziny. Po zażyciu dawki użytkownik wykonuje test 2p cbrpschzy na stres i tymczasowo traci 1p stresu, który odzyskuje, jeśli nie wpłynie na niego efekt dodatkowy tego narkotyku. Dopóki działa efekt główny tego narkotyku, użytkownik ignoruje efekty ran z wyjątkiem śmierci. Efekt dodatkowy (1p cbrpschzy): Utrata punktu stresu spowodowana efektem głównym nie cofa się. Użytkownik uzależnia się od Czarnej szprycy o jeden poziom. Jeśli osoba uzależniona od tego narkotyku nie znajduje się pod działaniem efektu głównego, obniża refleks o jeden poziom.",
+   "kind": "drug",
+   "fx": {
+    "t": 86400,
+    "note": "ignorujesz efekty ran z wyjątkiem śmierci; test 2p cbrpschzy na stres, tymczasowo −1p stresu (MG)",
+    "ad": 1,
+    "wm": {
+     "Refleks": -1
+    },
+    "wf": 1,
+    "wn": "przy uzależnieniu utrata punktu stresu z efektu głównego nie cofa się"
+   }
+  },
+  {
+   "n": "Dopalacz",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 50,
+   "unit": "dawka",
+   "eff": "24 h: Umysł +2 poziomy.",
+   "desc": "Efekt główny: Utrzymuje się przez 24 godziny. Dopóki działa efekt główny tego narkotyku, umysł użytkownika wzrasta o dwa poziomy. Efekt dodatkowy (1p cbrpschzy): Użytkownik uzależnia się od Dopalacza o jeden poziom. Umysł uzależnionej osoby spada o dwa poziomy.",
+   "kind": "drug",
+   "fx": {
+    "t": 86400,
+    "m": {
+     "Umysl": 2
+    },
+    "ad": 1,
+    "wm": {
+     "Umysl": -2
+    },
+    "wf": 1
+   }
+  },
+  {
+   "n": "Berserker",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 100,
+   "unit": "dawka",
+   "eff": "10 min: ignorujesz Obrażenia Krytyczne, kary z obrażeń i utraty przytomności o połowę; agresja.",
+   "desc": "Efekt główny: Trwa 10 minut. Przez czas trwania Efektu głównego, gdy użytkownik doznaje Obrażenia Krytycznego – ignoruje je. Przez czas trwania efektu głównego wszelkie kary dotyczące STATYSTYK lub Akcji, jakie użytkownik otrzymuje z powodu obrażeń, są zmniejszone o połowę. Przez czas trwania Efektu podstawowego wszelkie kary dotyczące Akcji, jakie użytkownik otrzymuje z powodu utraty przytomności, są zmniejszone o połowę. Użytkownicy stają się bardzo agresywni. Postaraj się odgrywać rolę odpowiednio. Efekt dodatkowy (1p cbrpschzy): Użytkownik traci jeden poziom stresu. Użytkownik uzależnia się od Berserkera o jeden poziom.",
+   "kind": "drug",
+   "fx": {
+    "t": 600,
+    "note": "ignorujesz Obrażenia Krytyczne; kary do STATYSTYK i Akcji z obrażeń oraz z utraty przytomności zmniejszone o połowę; jesteś bardzo agresywny – odgrywaj",
+    "ad": 1,
+    "wn": "przy uzależnieniu tracisz jeden poziom stresu (MG)"
+   }
+  },
+  {
+   "n": "Prime Time",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 50,
+   "unit": "dawka",
+   "eff": "4 h: Siła Woli i Opanowanie +2 poziomy (rośnie CUF), czasowo −2p stresu, emocje stłumione.",
+   "desc": "Efekt główny: Trwa 4 godziny. Użytkownik czasowo traci dwa punkty stresu po zażyciu dawki. Efekt ten nie może obniżyć punktów stresu postaci poniżej 0. Na czas trwania Efektu głównego, siła woli i opanowanie wzrastają o dwa poziomy. Ten wzrost przekłada się na wzrost CUF. Emocje użytkownika są tłumione. Postaraj się odgrywać rolę odpowiednio. Efekt dodatkowy (1p cbrpschzy): Użytkownik traci jeden punkt stresu. Użytkownik uzależnia się od Prime Time o jeden poziom. Podczas uzależnienia jego siła woli i opanowanie spadają o jeden poziom za każdy poziom uzależnienia, chyba że użytkownik aktualnie doświadcza Efektu głównego Prime Time.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "Siła Woli": 2,
+     "Opanowanie": 2
+    },
+    "note": "czasowo −2 punkty stresu (nie poniżej 0); emocje stłumione – odgrywaj",
+    "ad": 1,
+    "wm": {
+     "Siła Woli": -1,
+     "Opanowanie": -1
+    },
+    "wn": "przy uzależnieniu tracisz jeden punkt stresu (MG)"
+   }
+  },
+  {
+   "n": "Sixgun",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 100,
+   "unit": "dawka",
+   "eff": "4 h: Szybkość i Refleks −2 poziomy (min. 1), Interface +2 poziomy w netrunningu.",
+   "desc": "Efekt główny: Trwa 4 godziny. Przez czas trwania Efektu głównego, szybkość i refleks użytkownika są zmniejszone o dwa poziomy (do minimum jeden). Przez czas trwania Efektu głównego, użytkownik otrzymuje dwa poziomy do interfaceu podczas netrunningu. Przez czas trwania Efektu głównego, użytkownik może być odłączony od sieci mechanicznie bez negatywnych konsekwencji. Przez czas trwania Efektu głównego, raz na turę użytkownik może wykonać test CUF aby zyskać jedną dodatkową akcję szybką w czasie netrunningu. Efekt dodatkowy (1p cbrpschzy): Użytkownik uzależnia się od Sixgun o jeden poziom. Podczas uzależnienia użytkownik traci dwa poziomy interfaceu, chyba że doświadcza efektu głównego Sixgun.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "Szybkość": -2,
+     "Refleks": -2
+    },
+    "note": "+2 poziomy do interfaceu podczas netrunningu; odłączenie od sieci mechanicznie bez negatywnych konsekwencji; raz na turę test CUF na dodatkową akcję szybką w netrunningu",
+    "ad": 1,
+    "wn": "przy uzależnieniu −2 poziomy do interfaceu (bez efektu głównego)"
+   }
+  },
+  {
+   "n": "Timewarp",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 100,
+   "unit": "dawka",
+   "eff": "1 min: dodatkowa karta inicjatywy, wybierasz lepszą.",
+   "desc": "Efekt główny: Trwa 1 minutę. Przez czas trwania Efektu głównego użytkownik losuje dodatkową kartę inicjatywy i wybiera lepszą. Jeśli zostanie wykonany, gdy użytkownik jest już w kolejce inicjatywy może przeskoczyć do dwóch pozycji inicjatywy. Efekt dodatkowy (1p cbrpschzy): Użytkownik uzależnia się od Timewarp o jeden poziom. Będąc uzależnionym, użytkownik losuje dodatkową kartę inicjatywy i wybiera gorszą, chyba że użytkownik aktualnie doświadcza Efektu głównego TimeWarp.",
+   "kind": "drug",
+   "fx": {
+    "t": 60,
+    "m": {
+     "INI": 1
+    },
+    "note": "zażyty w trakcie walki: możesz przeskoczyć do dwóch pozycji inicjatywy",
+    "ad": 1,
+    "wm": {
+     "INI": -1
+    },
+    "wf": 1
+   }
+  },
+  {
+   "n": "NeuroDusk",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 500,
+   "unit": "dawka",
+   "eff": "1 h: Percepcja i Sprawność +2 poziomy; potem 3 h −3 poziomy do testów umysłowych.",
+   "desc": "Efekt główny: Plus dwa poziomy do percepcji i sprawności na jedną godzinę. Syntetyczny proszek o fioletowym połysku, sprzedawany w małych fiolkach. Aplikowany doustnie lub wdychany. Używany przez: Hakerów i strzelców wyborowych. Efekt dodatkowy: Po zakończeniu działania postać odczuwa wyczerpanie i otrzymuje minus trzy poziomy do testów umysłowych przez 3 godziny. (1p cbrpschzy): Użytkownik uzależnia się od NeuroDusk o jeden poziom. Będąc uzależnionym, użytkownik odczuwa wyczerpanie i otrzymuje minus trzy poziomy do testów umysłowych, chyba że użytkownik aktualnie doświadcza Efektu głównego NeuroDusk. Powoduje lekką paranoję i nadwrażliwość na dźwięki.",
+   "kind": "drug",
+   "fx": {
+    "t": 3600,
+    "m": {
+     "Percepcja": 2,
+     "Sprawność": 2
+    },
+    "dt": 10800,
+    "dm": {
+     "Umysl": -3
+    },
+    "dn": "wyczerpanie",
+    "ad": 1,
+    "wm": {
+     "Umysl": -3
+    },
+    "wf": 1,
+    "wn": "wyczerpanie; lekka paranoja i nadwrażliwość na dźwięki"
+   }
+  },
+  {
+   "n": "IronMind",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 250,
+   "unit": "dawka",
+   "eff": "30 min: Ciało +3 poziomy; potem 24 h −3 poziomy do testów Ciała.",
+   "desc": "Efekt główny: Dodaje trzy poziomy do Ciała na 30minut. Czerwonawa substancja wstrzykiwana do krwiobiegu. Wywołuje intensywny przypływ adrenaliny. Używany przez gangsterów i gladiatorów ulicznych. Efekt dodatkowy: Po zakończeniu działania ciało odczuwa silne bóle mięśni – minus trzy poziomy do testów Ciała przez 24h. (1p cbrpschzy): Długotrwałe używanie może uszkodzić serce, spadek Ciała o jeden poziom.",
+   "kind": "drug",
+   "fx": {
+    "t": 1800,
+    "m": {
+     "Cialo": 3
+    },
+    "dt": 86400,
+    "dm": {
+     "Cialo": -3
+    },
+    "dn": "silne bóle mięśni; (1p cbrpschzy) długotrwałe używanie może uszkodzić serce – spadek Ciała o jeden poziom (MG)"
+   }
+  },
+  {
+   "n": "Frostbite",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 150,
+   "unit": "dawka",
+   "eff": "1 h: niewrażliwość na ból, Wytrwałość +4 poziomy.",
+   "desc": "Efekt główny: Na jedną godzinę postać staje się niewrażliwa na ból – plus cztery poziomy do Wytrwałości. Przezroczysta, lodowata ciecz w zastrzykach, dająca użytkownikowi poczucie absolutnego spokoju. Używany przez ludzi, którzy muszą znosić tortury lub ciężki ból. Efekt dodatkowy (1p cbrpschzy): Regularne stosowanie uszkadza nerwy, powodując drżenie rąk i niezdolność do precyzyjnych działań – minus dwa poziomy do testów Refleksu.",
+   "kind": "drug",
+   "fx": {
+    "t": 3600,
+    "m": {
+     "Wytrzymałość": 4
+    },
+    "note": "niewrażliwość na ból; (1p cbrpschzy) regularne stosowanie uszkadza nerwy – −2 poziomy do testów Refleksu (MG)"
+   }
+  },
+  {
+   "n": "SynthGlow",
+   "cat": "Dragi",
+   "fam": "Stymulatory",
+   "price": 50,
+   "unit": "dawka",
+   "eff": "Perswazja i wystąpienia publiczne +2 poziomy; problemy z osądem (czas działania – MG).",
+   "desc": "Efekt główny: Plus dwa poziomy do Perswazji i wystąpień publicznych. Wywołuje chwilowy wzrost pewności siebie, ale powoduje problemy z osądem. Narkotyk w formie fluorescencyjnych żelków. Powoduje efekt świecenia skóry na różne kolory. Używany przez gwiazdy mediów i influencerów. Efekt dodatkowy (1p cbrpschzy): Przedawkowanie może prowadzić do zatrucia organizmu – wymagany rzut na wytrzymałość.",
+   "kind": "drug"
+  },
+  {
+   "n": "Grzmot",
+   "cat": "Dragi",
+   "fam": "Rozrywkowe",
+   "price": 10,
+   "unit": "dawka",
+   "eff": "4 h: euforia, +1 poziom do Tańca, Człowieka gumy, Konwersacji, Odczytywania emocji, Perswazji, Aktorstwa.",
+   "desc": "Efekt główny: Utrzymuje się przez 4 godziny. Żółty, pienisty i sprzedawany w puszkach na każdym kroku. Dopóki działa efekt główny tego narkotyku, użytkownik odczuwa euforię, jest wyluzowany, szczęśliwy i chce imprezować. W grze daje to Postaci jeden poziom w teście związanym z następującymi działaniami: Taniec, Człowiek guma, Konwersacja, Odczytywanie emocji, Perswazja, Aktorstwo. Efekt dodatkowy (1p cbrpschzy, +1 poziom CUF w teście): Użytkownik uzależnia się od Grzmota o jeden poziom. Uzależniona osoba czuje się znudzona rzeczami, które zwykle ją interesują, i traci jeden poziom w teście związanym z następującymi działaniami: Taniec, Człowiek guma, Konwersacja, Odczytywanie emocji, Perswazja, Aktorstwo. Co pewien czas MG informuje gracza, że jego Postać pragnie więcej Grzmota, i gracz powinien odpowiednio odegrać tę sytuację.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "note": "euforia; +1 poziom w testach: Taniec, Człowiek guma, Konwersacja, Odczytywanie emocji, Perswazja, Aktorstwo (MG dolicza)",
+    "ad": 1,
+    "adm": 1,
+    "wn": "znudzenie: −1 poziom w testach Taniec, Człowiek guma, Konwersacja, Odczytywanie emocji, Perswazja, Aktorstwo; pragniesz więcej Grzmota"
+   }
+  },
+  {
+   "n": "Syntkoka",
+   "cat": "Dragi",
+   "fam": "Rozrywkowe",
+   "price": 20,
+   "unit": "dawka",
+   "eff": "4 h: Refleks +1 poziom, paranoja.",
+   "desc": "Efekt główny: Utrzymuje się przez 4 godziny. Dopóki działa efekt główny tego narkotyku, refleks użytkownika wzrasta o jeden poziom. Ponadto użytkownik zaczyna zachowywać się paranoicznie. Dopóki trwa działanie efektu głównego, co pewien czas MG informuje gracza, że jego postać ma paranoję, i gracz powinien odpowiednio odegrać tę sytuację. Efekt dodatkowy (1p cbrpschzy, +1 poziom CUF w teście): Użytkownik uzależnia się od Syntkoki o jeden poziom. Jeśli osoba uzależniona od tego narkotyku nie znajduje się pod działaniem efektu głównego, obniża refleks o jeden poziom. Co pewien czas MG informuje gracza, że jego postać pragnie więcej Syntkoki, i gracz powinien odpowiednio odegrać tę sytuację.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "m": {
+     "Refleks": 1
+    },
+    "note": "paranoja – odgrywaj",
+    "ad": 1,
+    "adm": 1,
+    "wm": {
+     "Refleks": -1
+    },
+    "wf": 1,
+    "wn": "pragniesz więcej Syntkoki"
+   }
+  },
+  {
+   "n": "Błękitne Szkło",
+   "cat": "Dragi",
+   "fam": "Rozrywkowe",
+   "price": 20,
+   "unit": "dawka",
+   "eff": "4 h: halucynacje – postać co pewien czas „fleszuje” i traci Akcje w Turze.",
+   "desc": "Efekt główny: Utrzymuje się przez 4 godziny. Dopóki użytkownik znajduje się pod działaniem efektu głównego, co pewien czas MG oznajmia, że ta Postać „fleszuje”, czyli ma halucynacje i widzi wybuchające kłębowiska żywych kolorów. Gdy tak się dzieje, ta Postać traci swoje Akcje w Turze. Efekt dodatkowy (1p cbrpschzy, +1 poziom CUF w teście): Użytkownik uzależnia się od Błękitnego szkła o jeden poziom. Co pewien czas MG oznajmia uzależnionemu, że „fleszuje”, czyli ma halucynacje i widzi wybuchające kłębowiska żywych kolorów. Gdy tak się dzieje, ta Postać traci swoje Akcje w Turze. Uzależniony od Błękitnego szkła zwykle „fleszuje” raz na godzinę, ale tu bardzo dużo zależy od danej osoby. Ponadto, efekt główny tego narkotyku działa inaczej na osoby od niego uzależnione: Zamiast „fleszować”, dopóki jesteś pod działaniem efektu głównego Błękitnego szkła, jesteś odporny na halucynacje, które powoduje. I weź tu zachowaj rozum.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "note": "„fleszujesz” (MG): tracisz Akcje w Turze; uzależniony zamiast tego jest odporny na halucynacje",
+    "ad": 1,
+    "adm": 1,
+    "wn": "„fleszujesz” zwykle raz na godzinę (MG) – tracisz Akcje w Turze"
+   }
+  },
+  {
+   "n": "VibeX",
+   "cat": "Dragi",
+   "fam": "Rozrywkowe",
+   "price": 500,
+   "unit": "dawka",
+   "eff": "6 h: +2 poziomy do testów artystycznych i zmysłowych, −2 do walki wręcz i strzelectwa.",
+   "desc": "Efekt główny: Na 6 godzin zwiększa wrażliwość na muzykę i dotyk – plus dwa poziomy do testów artystycznych i zmysłowych. Malutkie tabletki w neonowych opakowaniach. Aplikowane językowo. Używany przez klubowiczów i bywalców rave'ów. Efekt dodatkowy: Redukuje zdolności bojowe – minus dwa poziomy do testów walki wręcz i strzelectwa). (1p cbrpschzy): Długotrwałe stosowanie uszkadza funkcje poznawcze – minus jeden poziom do Umysłu.",
+   "kind": "drug",
+   "fx": {
+    "t": 21600,
+    "m": {
+     "Walka Wręcz": -2,
+     "Strzelanie": -2
+    },
+    "note": "+2 poziomy do testów artystycznych i zmysłowych (MG dolicza); (1p cbrpschzy) długotrwałe stosowanie – −1 poziom do Umysłu (MG)"
+   }
+  },
+  {
+   "n": "Cyberdream",
+   "cat": "Dragi",
+   "fam": "Rozrywkowe",
+   "price": 80,
+   "unit": "dawka",
+   "eff": "4 h: odłączenie od rzeczywistości, hiperrealne sny.",
+   "desc": "Efekt główny: Na cztery godziny postać odłącza się od rzeczywistości, przeżywając realistyczne wizje. Pastylka w kształcie mikroczipu, która po połknięciu uruchamia w mózgu stan hiperrealnych snów. Używany przez niezadowolonych z życia korpoludzi i marzycieli. Efekt dodatkowy: Po przebudzeniu może pojawić się dezorientacja (rzut na Umysł, by uniknąć kar) (1p cbrpschzy): Użytkownik uzależnia się od Cyberdream o jeden poziom. Uzależnienie powoduje trwały efekt dezorientacji – każdy poziom uzależnienia to minus jeden poziom do Umysłu.",
+   "kind": "drug",
+   "fx": {
+    "t": 14400,
+    "note": "odłączasz się od rzeczywistości; po przebudzeniu rzut na Umysł, by uniknąć kar dezorientacji (MG)",
+    "ad": 1,
+    "wm": {
+     "Umysl": -1
+    },
+    "wn": "trwała dezorientacja"
+   }
+  },
+  {
+   "n": "Chromatic Bliss",
+   "cat": "Dragi",
+   "fam": "Rozrywkowe",
+   "price": 120,
+   "unit": "dawka",
+   "eff": "Uspokaja i daje euforię: redukuje stres, Umysł −3 poziomy (czas działania – MG).",
+   "desc": "Efekt główny: Działa jak środek uspokajający, dając postaci uczucie euforii i lekkości. Redukuje stres, ale obniża zdolność logicznego myślenia – minus trzy poziomy do Umysłu. Narkotyk w formie płynnych kapsułek o metalicznym połysku. Nazwa pochodzi od intensywnych halucynacji kolorów. Używany przez artystów i korposzczurów chcących \"odreagować\". Efekt dodatkowy (1p cbrpschzy): Przedawkowanie może powodować trwałe zaburzenia wzroku (efekt wizualnych zakłóceń).",
+   "kind": "drug"
+  },
+  {
+   "n": "Sedative",
+   "cat": "Dragi",
+   "fam": "Farmaceutyki",
+   "price": 200,
+   "unit": "dawka",
+   "eff": "Chętny cel traci przytomność na 4 h (+2 do testu operacji); niechętny – test COF2.",
+   "desc": "Po podaniu dawki środka uspokajającego przez technika medycznego, chętny cel traci przytomność na 4 godziny. W tym czasie technik medyczny, który próbuje poddać cel leczeniu, otrzymuje premię +2 do testu operacji. Jeśli środek zostanie podany niechętnemu celowi przez technika medycznego, cel musi zdać test COF2 lub stracić przytomność i nie będzie mógł wykonywać Akcji przez 1 minutę (20 rund walki) lub do momentu, gdy zostanie obudzony przez otrzymanie obrażeń lub przez osobę z zewnątrz, podejmującą Akcję, aby go obudzić.",
+   "kind": "drug"
+  },
+  {
+   "n": "Veritas",
+   "cat": "Dragi",
+   "fam": "Farmaceutyki",
+   "price": 300,
+   "unit": "dawka",
+   "eff": "Test COF3, inaczej 10 min zamglenia i sugestii: −5 do testów psyche i COF.",
+   "desc": "Po podaniu dawki Veritas przez technika medycznego, cel musi wykonać test COF3, w przeciwnym razie zostanie wprowadzony w stan zamglenia i sugestii na 10 minut. W tym stanie cel ma trudności z koncentracją i otrzymuje -5 do testów psyche i COF.",
+   "kind": "drug"
+  },
+  {
+   "n": "Endotoksyna",
+   "cat": "Trucizny",
+   "fam": "Biotoksyny",
+   "price": 2000,
+   "unit": "dawka",
+   "eff": "Atak BB + ROF3 przeciw Ciało + Wytrwałość; stan zapalny → choroba autoimmunologiczna → endotoksemia.",
+   "desc": "Przyjęcie jednej dawki zadaje obrażenia Atak BB + ROF3 przeciwko Ciało + Wytrwałość celu. Każdy sukces celu niweluje jedno obrażenie zadawane przez Endotoksynę. Każdy sukces Endotoksyny netto to kolejno stan zapalny, chorobę autoimmunologiczną, endotoksemię. Stan zapalny, Atak B + ROF3 przeciwko Ciało + Wytrwałość. Choroba autoimmunologiczna, Atak BB + ROF4 przeciwko Ciało + Wytrwałość, przewlekły stan zapalny i uszkodzenia narządów. Endotoksemia, Atak BBB + ROF5 przeciwko Ciało + Wytrwałość, sepsa + zaburzenia metaboliczne + niewydolność narządowa. Biotoksyny: leczenie wymaga codziennego testu. Składowe testu wynikają z poziomu zatrucia będącego wynikiem pierwszego ataku biotoksyny przeciwko Ciało + Wytrwałość + Modyfikatory celu. Każda wygrana testu przez cel obniża zatrucie o jeden poziom. Każda wygrana testu przez biotoksynę podnosi zatrucie o jeden poziom. Podniesienie powyżej trzeciego poziomu oznacza trwały Efekt toksyny. Test leczenia zatrucia: Umysł + Technika + Farmaceuta +/- Liczba sukcesów/fumbli testu diagnozy +/- Modyfikatory = pierwszy sukces to udany zabieg, każdy kolejny to modyfikator do testu Ciała celu. Modyfikatory leczenia: udany test leczenia plus jeden poziom za każdy sukces; podstawowy sprzęt diagnostyczny (medskaner itp.) plus jeden poziom lub specjalistyczny sprzęt diagnostyczny (gabinet z podstawowym wyposażeniem) plus dwa poziomy lub specjalistyczny sprzęt anestezjologiczny, toksykologiczny (gabinet z dedykowanym wyposażeniem) plus cztery poziomy; konstrukty wspomagające (dedykowane konstrukty) plus dwa poziomy lub SI wspomagająca plus cztery poziomy; warunki polowe minus dwa poziomy.",
+   "kind": "drug"
+  },
+  {
+   "n": "Cyjanotoksyna",
+   "cat": "Trucizny",
+   "fam": "Biotoksyny",
+   "price": 4000,
+   "unit": "dawka",
+   "eff": "Atak BBB + ROF5 przeciw Ciało + Wytrwałość; ostre zatrucie → drgawki → śpiączka.",
+   "desc": "Przyjęcie jednej dawki zadaje obrażenia Atak BBB + ROF5 przeciwko Ciało + Wytrwałość celu. Każdy sukces celu niweluje jedno obrażenie zadawane przez Cyjanotoksynę. Każdy sukces Cyjanotoksyny netto to kolejno ostre zatrucie, drgawki, śpiączka. Ostre zatrucie, Atak BB + ROF5 przeciwko Ciało + Wytrwałość. Drgawki, Atak BBB + ROF6 przeciwko Ciało + Wytrwałość. Śpiączka, Atak BBBB + ROF7 przeciwko Ciało + Wytrwałość. Biotoksyny: leczenie wymaga codziennego testu. Składowe testu wynikają z poziomu zatrucia będącego wynikiem pierwszego ataku biotoksyny przeciwko Ciało + Wytrwałość + Modyfikatory celu. Każda wygrana testu przez cel obniża zatrucie o jeden poziom. Każda wygrana testu przez biotoksynę podnosi zatrucie o jeden poziom. Podniesienie powyżej trzeciego poziomu oznacza trwały Efekt toksyny. Test leczenia zatrucia: Umysł + Technika + Farmaceuta +/- Liczba sukcesów/fumbli testu diagnozy +/- Modyfikatory = pierwszy sukces to udany zabieg, każdy kolejny to modyfikator do testu Ciała celu. Modyfikatory leczenia: udany test leczenia plus jeden poziom za każdy sukces; podstawowy sprzęt diagnostyczny (medskaner itp.) plus jeden poziom lub specjalistyczny sprzęt diagnostyczny (gabinet z podstawowym wyposażeniem) plus dwa poziomy lub specjalistyczny sprzęt anestezjologiczny, toksykologiczny (gabinet z dedykowanym wyposażeniem) plus cztery poziomy; konstrukty wspomagające (dedykowane konstrukty) plus dwa poziomy lub SI wspomagająca plus cztery poziomy; warunki polowe minus dwa poziomy.",
+   "kind": "drug"
+  },
+  {
+   "n": "Neurotoksyna",
+   "cat": "Trucizny",
+   "fam": "Biotoksyny",
+   "price": 6000,
+   "unit": "dawka",
+   "eff": "Atak AA + ROF5 przeciw Ciało + Wytrwałość; wymioty i biegunka → paraliż → zaburzenia neurologiczne.",
+   "desc": "Przyjęcie jednej dawki zadaje obrażenia Atak AA + ROF5 przeciwko Ciało + Wytrwałość celu. Każdy sukces celu niweluje jedno obrażenie zadawane przez Neurotoksynę. Każdy sukces Neurotoksyny netto to kolejno wymioty i biegunka, paraliż, zaburzenia neurologiczne. Wymioty i biegunka, Atak A + ROF5 przeciwko Ciało + Wytrwałość. Paraliż, Atak AA + ROF6 przeciwko Ciało + Wytrwałość. Zaburzenia neurologiczne, Atak AAA + ROF7 przeciwko Ciało + Wytrwałość, -k4 Refleks, -k4 Psyche, -k4 Umysł. Biotoksyny: leczenie wymaga codziennego testu. Składowe testu wynikają z poziomu zatrucia będącego wynikiem pierwszego ataku biotoksyny przeciwko Ciało + Wytrwałość + Modyfikatory celu. Każda wygrana testu przez cel obniża zatrucie o jeden poziom. Każda wygrana testu przez biotoksynę podnosi zatrucie o jeden poziom. Podniesienie powyżej trzeciego poziomu oznacza trwały Efekt toksyny. Test leczenia zatrucia: Umysł + Technika + Farmaceuta +/- Liczba sukcesów/fumbli testu diagnozy +/- Modyfikatory = pierwszy sukces to udany zabieg, każdy kolejny to modyfikator do testu Ciała celu. Modyfikatory leczenia: udany test leczenia plus jeden poziom za każdy sukces; podstawowy sprzęt diagnostyczny (medskaner itp.) plus jeden poziom lub specjalistyczny sprzęt diagnostyczny (gabinet z podstawowym wyposażeniem) plus dwa poziomy lub specjalistyczny sprzęt anestezjologiczny, toksykologiczny (gabinet z dedykowanym wyposażeniem) plus cztery poziomy; konstrukty wspomagające (dedykowane konstrukty) plus dwa poziomy lub SI wspomagająca plus cztery poziomy; warunki polowe minus dwa poziomy.",
+   "kind": "drug"
+  },
+  {
+   "n": "Aflakotoksyna",
+   "cat": "Trucizny",
+   "fam": "Mykotoksyny",
+   "price": 5000,
+   "unit": "dawka",
+   "eff": "Atak AAA + ROF5 przeciw Ciało + Wytrwałość. Efekt toksyny – rak.",
+   "desc": "Przyjęcie jednej dawki zadaje obrażenia Atak AAA + ROF5 przeciwko Ciało + Wytrwałość celu. Efekt toksyny - rak. Mykotoksyny: specyficzny rodzaj biotoksyn. Przyjęcie dawki oznacza konieczność testu Ataku przeciwko Ciału. Udany atak toksyny oznacza zatrucie i konieczność leczenia. Jeśli w wyniku ataku cel otrzyma obrażenia na poziomie wyższym niż ma punktów obrażeń cel otrzymuje Efekt toksyny. Ich leczenie wymaga udanej diagnozy i potem testu leczenia zatrucia. Po tym cel codziennie wykonuje test Ciała z uwzględnieniem modyfikatorów przeciwko Atakowi Mykotoksyny. Jeśli wygra redukuje obrażenia o jeden poziom za każdy sukces netto. Jeśli przegra podnosi poziom obrażeń o jeden za każdy sukces ataku. Modyfikatory leczenia: udany test leczenia plus jeden poziom za każdy sukces; podstawowy sprzęt diagnostyczny (medskaner itp.) plus jeden poziom lub specjalistyczny sprzęt diagnostyczny (gabinet z podstawowym wyposażeniem) plus dwa poziomy lub specjalistyczny sprzęt anestezjologiczny, toksykologiczny (gabinet z dedykowanym wyposażeniem) plus cztery poziomy; konstrukty wspomagające (dedykowane konstrukty) plus dwa poziomy lub SI wspomagająca plus cztery poziomy; warunki polowe minus dwa poziomy.",
+   "kind": "drug"
+  },
+  {
+   "n": "Fumonizyna",
+   "cat": "Trucizny",
+   "fam": "Mykotoksyny",
+   "price": 4000,
+   "unit": "dawka",
+   "eff": "Atak AAA + ROF5 przeciw Ciało + Wytrwałość. Efekt toksyny – wątroba (przeszczep) i układ nerwowy.",
+   "desc": "Przyjęcie jednej dawki zadaje obrażenia Atak AAA + ROF5 przeciwko Ciało + Wytrwałość celu. Efekt toksyny – uszkodzenie wątroby, wymagany przeszczep + układu nerwowego, obniżenie Refleksu i/lub Umysłu o jeden poziom za każdy sukces netto ostatniego Ataku. Mykotoksyny: specyficzny rodzaj biotoksyn. Przyjęcie dawki oznacza konieczność testu Ataku przeciwko Ciału. Udany atak toksyny oznacza zatrucie i konieczność leczenia. Jeśli w wyniku ataku cel otrzyma obrażenia na poziomie wyższym niż ma punktów obrażeń cel otrzymuje Efekt toksyny. Ich leczenie wymaga udanej diagnozy i potem testu leczenia zatrucia. Po tym cel codziennie wykonuje test Ciała z uwzględnieniem modyfikatorów przeciwko Atakowi Mykotoksyny. Jeśli wygra redukuje obrażenia o jeden poziom za każdy sukces netto. Jeśli przegra podnosi poziom obrażeń o jeden za każdy sukces ataku. Modyfikatory leczenia: udany test leczenia plus jeden poziom za każdy sukces; podstawowy sprzęt diagnostyczny (medskaner itp.) plus jeden poziom lub specjalistyczny sprzęt diagnostyczny (gabinet z podstawowym wyposażeniem) plus dwa poziomy lub specjalistyczny sprzęt anestezjologiczny, toksykologiczny (gabinet z dedykowanym wyposażeniem) plus cztery poziomy; konstrukty wspomagające (dedykowane konstrukty) plus dwa poziomy lub SI wspomagająca plus cztery poziomy; warunki polowe minus dwa poziomy.",
+   "kind": "drug"
+  },
+  {
+   "n": "Trichotecena",
+   "cat": "Trucizny",
+   "fam": "Mykotoksyny",
+   "price": 3500,
+   "unit": "dawka",
+   "eff": "Atak AAA + ROF5 przeciw Ciało + Wytrwałość. Efekt toksyny – dermato- i immunotoksyczne.",
+   "desc": "Przyjęcie jednej dawki zadaje obrażenia Atak AAA + ROF5 przeciwko Ciało + Wytrwałość celu. Efekt toksyny – dermatotoksyczne, obumieranie naskórka, + immunotoksyczne, obniżenie Ciało i/lub Wytrwałość o jeden poziom za każdy sukces netto ostatniego Ataku. Mykotoksyny: specyficzny rodzaj biotoksyn. Przyjęcie dawki oznacza konieczność testu Ataku przeciwko Ciału. Udany atak toksyny oznacza zatrucie i konieczność leczenia. Jeśli w wyniku ataku cel otrzyma obrażenia na poziomie wyższym niż ma punktów obrażeń cel otrzymuje Efekt toksyny. Ich leczenie wymaga udanej diagnozy i potem testu leczenia zatrucia. Po tym cel codziennie wykonuje test Ciała z uwzględnieniem modyfikatorów przeciwko Atakowi Mykotoksyny. Jeśli wygra redukuje obrażenia o jeden poziom za każdy sukces netto. Jeśli przegra podnosi poziom obrażeń o jeden za każdy sukces ataku. Modyfikatory leczenia: udany test leczenia plus jeden poziom za każdy sukces; podstawowy sprzęt diagnostyczny (medskaner itp.) plus jeden poziom lub specjalistyczny sprzęt diagnostyczny (gabinet z podstawowym wyposażeniem) plus dwa poziomy lub specjalistyczny sprzęt anestezjologiczny, toksykologiczny (gabinet z dedykowanym wyposażeniem) plus cztery poziomy; konstrukty wspomagające (dedykowane konstrukty) plus dwa poziomy lub SI wspomagająca plus cztery poziomy; warunki polowe minus dwa poziomy.",
+   "kind": "drug"
+  },
+  {
+   "n": "Zearalenon",
+   "cat": "Trucizny",
+   "fam": "Mykotoksyny",
+   "price": 4000,
+   "unit": "dawka",
+   "eff": "Atak AAA + ROF5 przeciw Ciało + Wytrwałość. Efekt toksyny – zaburzenia hormonalne.",
+   "desc": "Przyjęcie jednej dawki zadaje obrażenia Atak AAA + ROF5 przeciwko Ciało + Wytrwałość celu. Efekt toksyny – zaburzenia gospodarki hormonalnej, obniżenie Ciała i/lub Psyche o jeden poziom za każdy sukces netto ostatniego Ataku. Mykotoksyny: specyficzny rodzaj biotoksyn. Przyjęcie dawki oznacza konieczność testu Ataku przeciwko Ciału. Udany atak toksyny oznacza zatrucie i konieczność leczenia. Jeśli w wyniku ataku cel otrzyma obrażenia na poziomie wyższym niż ma punktów obrażeń cel otrzymuje Efekt toksyny. Ich leczenie wymaga udanej diagnozy i potem testu leczenia zatrucia. Po tym cel codziennie wykonuje test Ciała z uwzględnieniem modyfikatorów przeciwko Atakowi Mykotoksyny. Jeśli wygra redukuje obrażenia o jeden poziom za każdy sukces netto. Jeśli przegra podnosi poziom obrażeń o jeden za każdy sukces ataku. Modyfikatory leczenia: udany test leczenia plus jeden poziom za każdy sukces; podstawowy sprzęt diagnostyczny (medskaner itp.) plus jeden poziom lub specjalistyczny sprzęt diagnostyczny (gabinet z podstawowym wyposażeniem) plus dwa poziomy lub specjalistyczny sprzęt anestezjologiczny, toksykologiczny (gabinet z dedykowanym wyposażeniem) plus cztery poziomy; konstrukty wspomagające (dedykowane konstrukty) plus dwa poziomy lub SI wspomagająca plus cztery poziomy; warunki polowe minus dwa poziomy.",
+   "kind": "drug"
+  },
+  {
+   "n": "Komponent opóźniający",
+   "cat": "Trucizny",
+   "fam": "Komponenty",
+   "price": 500,
+   "unit": "dawka",
+   "eff": "Opóźnia działanie substancji o minutę lub godzinę; nie kumuluje się.",
+   "desc": "Dodatki do podstawowych substancji – trucizn, biotoksyn, medykamentów. Jeśli ten związek zostanie zmieszany z w/w, użytkownik może zdecydować się na opóźnienie działania substancji o minutę lub godzinę po tym, jak cel połknie, wchłonie lub w inny sposób przyjmie truciznę do swojego organizmu. Wielokrotne zastosowania nie kumulują się.",
+   "kind": "drug"
+  },
+  {
+   "n": "Komponent destylacyjny",
+   "cat": "Trucizny",
+   "fam": "Komponenty",
+   "price": 500,
+   "unit": "dawka",
+   "eff": "Jako Akcję zmieszany z substancją zwiększa COF o 1; nie kumuluje się.",
+   "desc": "Dodatki do podstawowych substancji – trucizn, biotoksyn, medykamentów. Jako Akcję, ten związek można zmieszać z w/w, aby zwiększyć COF postaci o 1. Wielokrotne użycie nie kumuluje się.",
+   "kind": "drug"
+  },
+  {
+   "n": "Komponent osmozy",
+   "cat": "Trucizny",
+   "fam": "Komponenty",
+   "price": 800,
+   "unit": "dawka",
+   "eff": "Substancja wnika w ciało przez skórę.",
+   "desc": "Dodatki do podstawowych substancji – trucizn, biotoksyn, medykamentów. Jeśli ten związek zostanie zmieszany z w/w, substancja zyskuje zdolność wnikania w ciało człowieka przez skórę.",
+   "kind": "drug"
+  },
+  {
+   "n": "Immunosupresanty – podróby",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Immunosupresanty i neurostymulatory",
+   "price": 200,
+   "unit": "tydzień",
+   "eff": "Nie dają modyfikatora do testów cyberpsychozy przy instalacji wszczepu; odstawienie −2.",
+   "desc": "Immunosupresanty, stale zażywane dają modyfikator przy każdorazowym testowaniu cyberpsychozy w związku z instalacją kolejnego wszczepu. Zaprzestanie zażywania immunosupresantów powoduje negatywny modyfikator do testów na cyberpsychozę w wysokości -2 tak długo, jak długo postać nie zacznie ich brać ponownie.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Immunosupresanty",
+    "dep": 1,
+    "wm": {
+     "CYB": -2
+    },
+    "wn": "zaprzestanie zażywania: −2 do testów na cyberpsychozę, dopóki nie zaczniesz brać ponownie",
+    "note": "modyfikator przy testach cyberpsychozy przy instalacji kolejnego wszczepu"
+   }
+  },
+  {
+   "n": "Immunosupresanty – profesjonalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Immunosupresanty i neurostymulatory",
+   "price": 500,
+   "unit": "tydzień",
+   "eff": "Modyfikator +1 do testów cyberpsychozy przy instalacji wszczepu; odstawienie −2.",
+   "desc": "Immunosupresanty, stale zażywane dają modyfikator przy każdorazowym testowaniu cyberpsychozy w związku z instalacją kolejnego wszczepu. Zaprzestanie zażywania immunosupresantów powoduje negatywny modyfikator do testów na cyberpsychozę w wysokości -2 tak długo, jak długo postać nie zacznie ich brać ponownie.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Immunosupresanty",
+    "dep": 1,
+    "wm": {
+     "CYB": -2
+    },
+    "wn": "zaprzestanie zażywania: −2 do testów na cyberpsychozę, dopóki nie zaczniesz brać ponownie",
+    "note": "modyfikator przy testach cyberpsychozy przy instalacji kolejnego wszczepu",
+    "m": {
+     "CYB": 1
+    }
+   }
+  },
+  {
+   "n": "Immunosupresanty – wojskowe",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Immunosupresanty i neurostymulatory",
+   "price": 2000,
+   "unit": "tydzień",
+   "eff": "Modyfikator +2 do testów cyberpsychozy przy instalacji wszczepu; odstawienie −2.",
+   "desc": "Immunosupresanty, stale zażywane dają modyfikator przy każdorazowym testowaniu cyberpsychozy w związku z instalacją kolejnego wszczepu. Zaprzestanie zażywania immunosupresantów powoduje negatywny modyfikator do testów na cyberpsychozę w wysokości -2 tak długo, jak długo postać nie zacznie ich brać ponownie.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Immunosupresanty",
+    "dep": 1,
+    "wm": {
+     "CYB": -2
+    },
+    "wn": "zaprzestanie zażywania: −2 do testów na cyberpsychozę, dopóki nie zaczniesz brać ponownie",
+    "note": "modyfikator przy testach cyberpsychozy przy instalacji kolejnego wszczepu",
+    "m": {
+     "CYB": 2
+    }
+   }
+  },
+  {
+   "n": "Immunosupresanty – eksperymentalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Immunosupresanty i neurostymulatory",
+   "price": 5000,
+   "unit": "tydzień",
+   "eff": "Modyfikator +3 do testów cyberpsychozy przy instalacji wszczepu; odstawienie −2.",
+   "desc": "Immunosupresanty, stale zażywane dają modyfikator przy każdorazowym testowaniu cyberpsychozy w związku z instalacją kolejnego wszczepu. Zaprzestanie zażywania immunosupresantów powoduje negatywny modyfikator do testów na cyberpsychozę w wysokości -2 tak długo, jak długo postać nie zacznie ich brać ponownie.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Immunosupresanty",
+    "dep": 1,
+    "wm": {
+     "CYB": -2
+    },
+    "wn": "zaprzestanie zażywania: −2 do testów na cyberpsychozę, dopóki nie zaczniesz brać ponownie",
+    "note": "modyfikator przy testach cyberpsychozy przy instalacji kolejnego wszczepu",
+    "m": {
+     "CYB": 3
+    }
+   }
+  },
+  {
+   "n": "Neurostymulatory – podróby",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Immunosupresanty i neurostymulatory",
+   "price": 1200,
+   "unit": "dawka",
+   "eff": "Brak modyfikatora do codziennego testu CUF przez 7 dni.",
+   "desc": "Wymagają codziennego testu na CUF przez 7dni, udane testy netto w sumie oznaczają udaną terapię stymulacyjną i odzyskanie poziomu cechy, punktu stresu, zniwelowania poziomu fobii lub uzależnienia. Mogą być łączone z immunosupresantami – modyfikatory sumują się.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Neurostymulatory",
+    "ther": 1,
+    "note": "codzienny test CUF przez 7 dni (+ modyfikator immunosupresantów)"
+   }
+  },
+  {
+   "n": "Neurostymulatory – profesjonalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Immunosupresanty i neurostymulatory",
+   "price": 2500,
+   "unit": "dawka",
+   "eff": "Modyfikator +1 do codziennego testu CUF przez 7 dni.",
+   "desc": "Wymagają codziennego testu na CUF przez 7dni, udane testy netto w sumie oznaczają udaną terapię stymulacyjną i odzyskanie poziomu cechy, punktu stresu, zniwelowania poziomu fobii lub uzależnienia. Mogą być łączone z immunosupresantami – modyfikatory sumują się.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Neurostymulatory",
+    "ther": 1,
+    "note": "codzienny test CUF przez 7 dni (+ modyfikator immunosupresantów)",
+    "m": {
+     "TER": 1
+    }
+   }
+  },
+  {
+   "n": "Neurostymulatory – wojskowe",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Immunosupresanty i neurostymulatory",
+   "price": 6000,
+   "unit": "dawka",
+   "eff": "Modyfikator +2 do codziennego testu CUF przez 7 dni.",
+   "desc": "Wymagają codziennego testu na CUF przez 7dni, udane testy netto w sumie oznaczają udaną terapię stymulacyjną i odzyskanie poziomu cechy, punktu stresu, zniwelowania poziomu fobii lub uzależnienia. Mogą być łączone z immunosupresantami – modyfikatory sumują się.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Neurostymulatory",
+    "ther": 1,
+    "note": "codzienny test CUF przez 7 dni (+ modyfikator immunosupresantów)",
+    "m": {
+     "TER": 2
+    }
+   }
+  },
+  {
+   "n": "Neurostymulatory – eksperymentalne",
+   "cat": "Leki i farmaceutyki",
+   "fam": "Immunosupresanty i neurostymulatory",
+   "price": 15000,
+   "unit": "dawka",
+   "eff": "Modyfikator +3 do codziennego testu CUF przez 7 dni.",
+   "desc": "Wymagają codziennego testu na CUF przez 7dni, udane testy netto w sumie oznaczają udaną terapię stymulacyjną i odzyskanie poziomu cechy, punktu stresu, zniwelowania poziomu fobii lub uzależnienia. Mogą być łączone z immunosupresantami – modyfikatory sumują się.",
+   "kind": "drug",
+   "fx": {
+    "t": 604800,
+    "g": "Neurostymulatory",
+    "ther": 1,
+    "note": "codzienny test CUF przez 7 dni (+ modyfikator immunosupresantów)",
+    "m": {
+     "TER": 3
+    }
+   }
+  }
+ ]
+}

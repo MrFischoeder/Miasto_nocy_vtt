@@ -662,9 +662,9 @@ function cleanCat(d, g) {
   if (d.fx && typeof d.fx === 'object') {
     // działanie dragów i leków: czasy w sekundach gry, modyfikatory w poziomach kości
     const F = d.fx, mods = m => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).slice(0, 12)
-      .map(([k, v]) => [str(k, 30), n(v, -3, 3)]).filter(([k, v]) => k && v));
+      .map(([k, v]) => [str(k, 30), n(v, -4, 4)]).filter(([k, v]) => k && v));
     const f = { t: n(F.t, 0, 2592000), m: mods(F.m), note: str(F.note, 300), dt: n(F.dt, 0, 2592000), dm: mods(F.dm), ds: n(F.ds, 0, 5), dn: str(F.dn, 300),
-      ad: n(F.ad, 0, 6), wm: mods(F.wm), wn: str(F.wn, 300), heal: n(F.heal, 0, 10), hs: n(F.hs, 0, 10), g: str(F.g, 60),
+      ad: n(F.ad, 0, 6), adm: n(F.adm, 0, 3), wm: mods(F.wm), wf: F.wf ? 1 : 0, wn: str(F.wn, 300), heal: n(F.heal, 0, 10), hs: n(F.hs, 0, 10), g: str(F.g, 60),
       purge: F.purge ? 1 : 0, nw: F.nw ? 1 : 0, ther: F.ther ? 1 : 0, dep: F.dep ? 1 : 0 };
     for (const k of Object.keys(f)) if (!f[k] || typeof f[k] === 'object' && !Object.keys(f[k]).length) delete f[k];
     if (Object.keys(f).length) o.fx = f;
@@ -1153,12 +1153,14 @@ function verifyLog(doc, uid) {
   const x = Math.max(-10, Math.min(10, Math.trunc(+doc.x || 0)));
   Object.assign(doc, { vals, x, ok, uid, t: Date.now() });
   delete doc.rt;
-  if (doc.kind === 'ammo') { doc.s = vals.filter(v => v.v === 6).length; doc.f = 0; }
-  else if (doc.kind === 'hit' || doc.kind === 'info') { doc.s = 0; doc.f = 0; } // lokacja trafienia, ubytek pancerza, rana krytyczna
+  if (doc.kind === 'ammo') { doc.s = vals.filter(v => v.v === 6).length; doc.f = 0; delete doc.kp; }
+  else if (doc.kind === 'hit' || doc.kind === 'info') { doc.s = 0; doc.f = 0; delete doc.kp; } // lokacja trafienia, ubytek pancerza, rana krytyczna
   else {
     let s = x, f = 0;
     for (const v of vals) { s += v.v >= 10 ? 2 : v.v >= 6 ? 1 : 0; if (v.v === 1) f++; }
-    doc.s = Math.max(0, s); doc.f = f;
+    // zasady grupy: każdy fumbl redukuje sukces; gdy fumble zostają – krytyczna porażka
+    doc.s = Math.max(0, s - f); doc.f = f;
+    if (f > Math.max(0, s)) doc.kp = 1; else delete doc.kp;
   }
 }
 function trim(store, cap) {
@@ -1692,7 +1694,9 @@ setInterval(() => {
 // MG może go przejrzeć i dodać ręcznie (Katalog → pakiety). Pozycje o nazwach z zestawu startowego zostają.
 const RETIRED_PACKS = [{ key: 'pub:bron-i-pancerze.katalog.json', file: 'opcjonalne/bron-i-pancerze.katalog.json', id: 'bip',
   keep: ['Amunicja|Magazynek do pistoletu', 'Amunicja|Magazynek do pistoletu maszynowego', 'Amunicja|Magazynek do karabinu', 'Amunicja|Naboje do strzelby (6 szt.)',
-    'Pancerz|Kurtka kevlarowa', 'Pancerz|Kamizelka kuloodporna', 'Pancerz|Hełm', 'Pancerz|Ciężki pancerz'] }];
+    'Pancerz|Kurtka kevlarowa', 'Pancerz|Kamizelka kuloodporna', 'Pancerz|Hełm', 'Pancerz|Ciężki pancerz']  },
+  // wymyślone dragi i leki: zastąpione pakietem z dokumentu medycznego grupy (medyczne-cpyze)
+  { key: 'pub:dragi-i-leki.katalog.json', file: 'opcjonalne/dragi-i-leki.katalog.json', id: 'dragi', keep: [] }];
 function retirePacks() {
   let gn = 0, un = 0;
   for (const rp of RETIRED_PACKS) {
@@ -1715,6 +1719,32 @@ function retirePacks() {
   if (gn || un) { console.log(`Wycofane pakiety katalogu: usunięto ${gn} pozycji z gier i ${un} z baz sprzętu MG.`); save(); }
 }
 retirePacks();
+// wycofane pojedyncze pozycje pakietów (nowa wersja dokumentu grupy ich nie ma): znikają z katalogów gier i baz sprzętu MG raz,
+// tylko jeśli MG ich nie zmienił (ten sam efekt co w starej wersji pakietu)
+const RETIRED_ITEMS = [{ id: 'zab-systemy-2026-12', items: [
+    ["Systemy zabezpieczeń|Centralka – zabezpieczenie sprzętowe +1", "+1 zab. sprz. / +20% wyliczonej bazowej ceny centralki"],
+    ["Systemy zabezpieczeń|Centralka – zabezpieczenie sprzętowe +2", "+2 zab. sprz. / +60% wyliczonej bazowej ceny centralki"],
+    ["Systemy zabezpieczeń|Centralka – zabezpieczenie sprzętowe +3", "+3 zab. sprz. / +180% wyliczonej bazowej ceny centralki"],
+    ["Systemy zabezpieczeń|Centralka – zabezpieczenie sprzętowe +4", "+4 zab. sprz. / +360% wyliczonej bazowej ceny centralki"],
+    ["Systemy zabezpieczeń|Centralka – zabezpieczenie sprzętowe +5", "+5 zab. sprz. / +720% wyliczonej bazowej ceny centralki"],
+    ["Systemy zabezpieczeń|Centralka – zabezpieczenie sprzętowe +6", "+6 zab. sprz. / +1440% wyliczonej bazowej ceny centralki"],
+    ["Systemy zabezpieczeń|System sterujący / dozorujący – Mini AI", "+3 zab. sprz. +3 zab. sys. / Montaż 25 / +120% ceny centralki"],
+    ["Systemy zabezpieczeń|Zabezpieczenie sprzętowe +2", "+2 zab. sprz. (kamera albo czujnik)"],
+    ["Systemy zabezpieczeń|Zabezpieczenie sprzętowe +3", "+3 zab. sprz. (kamera albo czujnik)"]] }];
+function retireItems() {
+  let n = 0;
+  const drop = (st, set) => { let k = 0; for (const [id, e] of Object.entries(st || {})) if (e.kind !== 'kit' && set.get(ckey(e)) === e.eff) { delete st[id]; k++; }
+    if (k) for (const e of Object.values(st)) if (e.kind === 'kit' && Array.isArray(e.kit)) e.kit = e.kit.filter(x => st[x.id]); return k; };
+  for (const ri of RETIRED_ITEMS) {
+    const set = new Map(ri.items);
+    for (const g of Object.values(db.games)) { if ((g.retired ??= []).includes(ri.id)) continue; g.retired.push(ri.id); n += drop(g.colls.cat, set); }
+    if ((db.retired ??= []).includes(ri.id)) continue;
+    db.retired.push(ri.id);
+    for (const u of Object.values(db.users)) n += drop(u.lib, set);
+  }
+  if (n) { console.log(`Wycofane pozycje katalogu: usunięto ${n}.`); save(); }
+}
+retireItems();
 { const packs = catalogPacks(); for (const g of Object.values(db.games)) if (!g.demo) { seedCity(g); seedCatalog(g, packs); } libMigrate(); }
 demoClean();
 /* ---------------- administracja: właściciel, administratorzy, dziennik zmian, kopie bazy ---------------- */

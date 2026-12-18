@@ -117,7 +117,7 @@ const items = [
   ...LEKI.map(([n, fam, price, unit, where, eff, desc, fx]) => ({ n, cat: 'Leki i farmaceutyki', fam, price, unit, where, eff, desc, kind: 'drug', fx })),
 ];
 fs.mkdirSync(path.join(ROOT, 'public', 'katalog'), { recursive: true });
-fs.writeFileSync(path.join(ROOT, 'public', 'katalog', 'dragi-i-leki.katalog.json'), JSON.stringify({ format: 'miasto-nocy-katalog', v: 1, items }, null, 1) + '\n');
+fs.writeFileSync(path.join(ROOT, 'public', 'katalog', 'opcjonalne', 'dragi-i-leki.katalog.json'), JSON.stringify({ format: 'miasto-nocy-katalog', v: 1, items }, null, 1) + '\n');
 
 // opis do czytania
 const ATTR = { Cialo: 'Ciało', Refleks: 'Refleks', Umysl: 'Umysł', Psyche: 'Psyche' }, MODL = { CUF: 'CUF', CYB: 'testy cyberpsychozy', TER: 'test terapii' };
